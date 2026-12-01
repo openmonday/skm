@@ -35,13 +35,13 @@ If any drift changes or invalidates what `spec.md` asks for, stop and ask the us
 
 ## 4. Build and verify
 
-Read each spec module's code and tests, and its `.ir/mods/<module>/rules.md` when it exists; keep those rules except the ones the spec replaces. Pin each case with a test before changing the code, and run the full test suite at the end. If a failure remains that you cannot fix, stop and report it.
+Read each spec module's code and tests, and its `.ir/mods/<module>/rules.md` when it exists; keep those rules except the ones the spec replaces. Pin each case with a test before changing the code, and run the checks in `## Verification` and the full test suite at the end. If a failure remains that you cannot fix, stop and report it.
 
 **Done:** every case in the spec is met and the full suite passes.
 
 ## 5. Review and commit
 
-In the worktree, run `scripts/issue_scope.py changes <issue-slug> <review-base>` and revert any change outside the spec's modules. Review the diff against the spec, then **commit only this work**. Under the spec's `## Verification`, write the commit hash and each check with its result, and set `Status:` to `done`.
+In the worktree, run `scripts/issue_scope.py changes <issue-slug> <review-base>` and revert any change outside the spec's modules. Review the diff against the spec, then **commit only this work**. Under the spec's `## Verification`, replace `Commit: pending` with `Commit: <hash>`, mark each check `- [x] \`<check>\`: <result>` (adding any extra checks run), and set `Status:` to `done`.
 
 **Done:** the commit is on the issue's branch and the spec's Status is `done`.
 

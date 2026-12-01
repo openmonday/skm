@@ -36,7 +36,7 @@ Every module, and every issue, is described by two files: an outside view that o
 | Folder                      | Outside: `interface.md`                                                    | Inside                                                                   |
 | --------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `.ir/mods/<module>/`       | role, `inputs` and `outputs`, and one entry per exposed signature           | `rules.md`: the rules its code must keep, and the commits that broke them |
-| `.ir/issues/<slug>/`      | boundary entries and dependency chain                                      | `spec.md`: goal, then each module's changes, cases, and rules; open questions, verification |
+| `.ir/issues/<slug>/`      | boundary entries and dependency chain                                      | `spec.md`: goal, then each module's changes, cases, and rules; verification, open questions |
 
 Interface entries share one form everywhere, `` - `<signature>` (`<path>`): <behavior> ``, and rules share `- <rule>: <reason>`. `/to-issues` reads both map files of the modules an issue changes and only `interface.md` of the modules around them; `/implement` then reads the issue, the `rules.md` of its modules, and the Boundary entries instead of neighbor code. After the merge, `/code-review` copies the issue's rules and interface changes into the map folders of its modules.
 

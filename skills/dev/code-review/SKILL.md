@@ -12,7 +12,7 @@ Review one issue's branch, `issue/<issue-slug>`, merge it into `main` when clean
 
 ## 1. Review the branch
 
-Read the issue's `spec.md` and `interface.md`, and `git diff main...<branch>`. Run `scripts/issue_scope.py changes <issue-slug> main...<branch>` (exit `1` means files outside the spec's modules changed) and the project's tests in the branch's worktree. Record a finding for each unmet case or rule, each file outside the spec's modules, each public interface change in the diff missing from the spec's `### Changes`, and each failing check. Report findings as `<path>:<line>: <problem> (<case, rule, or check>)`.
+Read the issue's `spec.md` and `interface.md`, and `git diff main...<branch>`. Run `scripts/issue_scope.py changes <issue-slug> main...<branch>` (exit `1` means files outside the spec's modules changed) and the project's tests in the branch's worktree. Record a finding for each unmet case or rule, each unchecked item in `## Verification`, each file outside the spec's modules, each public interface change in the diff missing from the spec's `### Changes`, and each failing check. Report findings as `<path>:<line>: <problem> (<case, rule, or check>)`.
 
 **Done:** the review has no findings, or they are reported and you stopped.
 
@@ -24,7 +24,7 @@ Check out `main` in the main repository; stop if it has uncommitted changes or, 
 
 ## 3. Update the map
 
-Skip this step when `.ir/mods/` does not exist. For each module section in the spec, update `.ir/mods/<module>/`, creating it when missing, following [the map files](references/mod-files.md): replace or add each interface entry under its Changes by symbol and delete those on its `Removed:` line, apply its Rules to `rules.md` (for `(replaces "<old rule>")`, replace the old rule and drop the suffix; for `removes "<old rule>": <reason>`, delete the old rule), update `files` added or deleted by the merge, and keep `inputs`/`outputs` symmetric across affected modules. Then run `scripts/mods_fmt.py` and fix what it lists, and run `scripts/mods_stale.py` and set `since` of each of those module folders to its expected hash.
+Skip this step when `.ir/mods/` does not exist. For each module section in the spec, update `.ir/mods/<module>/`, creating it when missing, following [the map files](references/mod-files.md): replace or add each interface entry under its Changes by symbol and delete those on its `Removed:` line, apply its Rules to `rules.md` (for `[add] <rule>: <reason>`, copy `- <rule>: <reason>`; for `[replace] <new rule>: <reason> -> replaces: <old rule>`, replace the old rule with `- <new rule>: <reason>`; for `[remove] <old rule>: <reason>`, delete the old rule), update `files` added or deleted by the merge, and keep `inputs`/`outputs` symmetric across affected modules. Then run `scripts/mods_fmt.py` and fix what it lists, and run `scripts/mods_stale.py` and set `since` of each of those module folders to its expected hash.
 
 **Done:** neither check lists a module folder of the spec.
 

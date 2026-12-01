@@ -94,6 +94,19 @@ def check_spec(parts):
     for s in ('Goal', 'Open questions'):
         if s in parts and not any(line.strip() for line in parts[s]):
             problems.append(f'"## {s}" in spec.md is empty' + ('; write None when there is nothing' if s == 'Open questions' else ''))
+    if 'Verification' in parts:
+        v_lines = parts['Verification']
+        if not any(line.strip() for line in v_lines):
+            problems.append('"## Verification" in spec.md is empty; write Commit: pending and "- [ ] `<check>`" items')
+        else:
+            if not any(re.fullmatch(r'Commit:\s*\S+', line.strip()) for line in v_lines):
+                problems.append('"## Verification" in spec.md needs a "Commit:" line (e.g. Commit: pending)')
+            v_items = items(v_lines)
+            for line in v_items:
+                if not re.fullmatch(r'- \[[ x]\] \S.*', line):
+                    problems.append(f'Verification item {line!r} in spec.md must read: - [ ] `<check>` or - [x] `<check>`: <result>')
+            if not any(re.fullmatch(r'- \[[ x]\] \S.*', line) for line in v_items):
+                problems.append('"## Verification" in spec.md needs at least one "- [ ] `<check>`" item')
     modules = {name: blocks(lines) for name, lines in parts.items() if name not in FIXED_SECTIONS}
     if not modules:
         problems.append('spec.md has no "## <module>" section')
@@ -114,8 +127,14 @@ def check_spec(parts):
             if not ENTRY.fullmatch(line):
                 problems.append(f'Changes entry {line!r} under {where} must read: - `<signature>` (`<path>`): <behavior>')
         for line in items(subs.get('Rules', [])):
-            if ': ' not in line:
-                problems.append(f'Rules line {line!r} under {where} must read: - <rule>: <reason>')
+            if re.fullmatch(r'- \[(?:add|remove)\] .+?: \S.*', line):
+                continue
+            if re.fullmatch(r'- \[replace\] .+?: \S.* -> replaces: \S.*', line):
+                continue
+            problems.append(
+                f'Rules line {line!r} under {where} must read: '
+                '- [add] <rule>: <reason>, - [replace] <new rule>: <reason> -> replaces: <old rule>, or - [remove] <old rule>: <reason>'
+            )
     return problems, set(modules)
 
 

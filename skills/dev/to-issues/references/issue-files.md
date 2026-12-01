@@ -1,6 +1,6 @@
 # Issue files
 
-Each issue folder `.ir/issues/<issue-slug>/` holds `spec.md`, what to build and how, with one section per module it changes, and `interface.md`, the signatures of the modules around them, so the implementer never opens a Boundary module's code. A module's Changes list only the interface entries it adds or changes, in the map's form; each replaces the map entry for the same symbol. A module's Rules are copied into its map `rules.md` after the merge, so put one-off technical choices under Changes.
+Each issue folder `.ir/issues/<issue-slug>/` holds `spec.md`, what to build and how, with one section per module it changes, and `interface.md`, the signatures of the modules around them, so the implementer never opens a Boundary module's code. A module's Changes list only the interface entries it adds or changes, in the map's form; each replaces the map entry for the same symbol. A module's Rules are copied into its map `rules.md` after the merge, so put one-off technical choices under Changes. Write `## Verification` as a checklist with `Commit: pending` while `Status:` is `pending`; when `Status:` becomes `done`, fill in the commit hash and check off each item with its result.
 
 ## Shape
 
@@ -35,15 +35,18 @@ Removed: `<symbol>`, `<symbol>`
 
 ### Rules
 
-- <rule>: <reason>
-- <rule>: <reason> (replaces "<old rule>")
-- removes "<old rule>": <reason>
+- [add] <rule>: <reason>
+- [replace] <new rule>: <reason> -> replaces: <old rule>
+- [remove] <old rule>: <reason>
+
+## Verification
+
+Commit: pending
+- [ ] `<check>`
 
 ## Open questions
 
 - <question> (recommended: <answer>)
-
-## Verification
 ```
 
 `interface.md`:
@@ -102,14 +105,28 @@ Files: `src/auth/sessions/`, `test/auth/sessions/`
 
 ### Rules
 
-- Advance the idle deadline at most once a minute per session: writing on every request would overload the store.
-- Sessions end 30 days after login or 2 hours after the last request, whichever comes first: shared computers must not stay logged in. (replaces "Sessions end exactly 30 days after login")
+- [add] Advance the idle deadline at most once a minute per session: writing on every request would overload the store.
+- [replace] Sessions end 30 days after login or 2 hours after the last request, whichever comes first: shared computers must not stay logged in. -> replaces: Sessions end exactly 30 days after login
+
+## Verification
+
+Commit: pending
+- [ ] `npx vitest run`
+- [ ] `npm run typecheck`
 
 ## Open questions
 
 None
+```
 
+When `Status:` is `done`, `## Verification` records the commit and checks off each item:
+
+```markdown
 ## Verification
+
+Commit: 8c41a2b9f0e1d2c3b4a5968778695a4b3c2d1e0f
+- [x] `npx vitest run`: 18 passed
+- [x] `npm run typecheck`: clean
 ```
 
 `.ir/issues/expire-idle-sessions/interface.md`:
