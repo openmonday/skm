@@ -1,0 +1,5 @@
+interface:
+  display_name: "Polish CLI"
+  short_description: "Improve command-line output clarity"
+policy:
+  allow_implicit_invocation: false

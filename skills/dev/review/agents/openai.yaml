@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review"
+  short_description: "Review an issue branch, merge it, update the map, and clean up"
+policy:
+  allow_implicit_invocation: false

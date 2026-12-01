@@ -1,0 +1,5 @@
+interface:
+  display_name: "Next"
+  short_description: "Teach the next planned units of a course in .courses/<topic>/"
+policy:
+  allow_implicit_invocation: false

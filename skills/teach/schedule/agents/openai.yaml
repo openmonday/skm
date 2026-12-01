@@ -1,0 +1,5 @@
+interface:
+  display_name: "Schedule"
+  short_description: "Plan a deadline-bound learning goal into scheduled units"
+policy:
+  allow_implicit_invocation: false

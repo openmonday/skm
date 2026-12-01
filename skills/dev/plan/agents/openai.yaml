@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plan"
+  short_description: "Split a conversation into small issues with specs and interfaces"
+policy:
+  allow_implicit_invocation: false

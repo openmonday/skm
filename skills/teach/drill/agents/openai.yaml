@@ -1,0 +1,5 @@
+interface:
+  display_name: "Drill"
+  short_description: "Review concepts from finished units with spaced retrieval and deep probing"
+policy:
+  allow_implicit_invocation: false

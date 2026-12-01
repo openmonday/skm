@@ -1,0 +1,5 @@
+interface:
+  display_name: "Recap"
+  short_description: "Review the day's study sessions and re-ask stuck points"
+policy:
+  allow_implicit_invocation: false

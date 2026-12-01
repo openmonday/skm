@@ -1,0 +1,18 @@
+{
+  "groups": {
+    "dev": [
+      "review",
+      "map",
+      "grill",
+      "build",
+      "research",
+      "init-ir",
+      "show",
+      "plan",
+      "explain"
+    ],
+    "teach": ["schedule", "next", "notes", "recap", "drill", "exercise"],
+    "meta": ["extract", "lint-skill"],
+    "misc": ["polish-cli"]
+  }
+}
