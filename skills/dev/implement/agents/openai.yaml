@@ -1,0 +1,5 @@
+interface:
+  display_name: "Implement"
+  short_description: "Implement one issue from its spec and interface and commit it"
+policy:
+  allow_implicit_invocation: false

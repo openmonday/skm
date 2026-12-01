@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tighten Skill"
+  short_description: "Tighten a skill's instructions"
+policy:
+  allow_implicit_invocation: false

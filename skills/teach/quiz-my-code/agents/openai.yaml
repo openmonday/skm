@@ -1,0 +1,5 @@
+interface:
+  display_name: "Quiz My Code"
+  short_description: "Practice code written or changed in this session"
+policy:
+  allow_implicit_invocation: false

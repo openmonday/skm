@@ -1,0 +1,3 @@
+interface:
+  display_name: "Draw Map"
+  short_description: "Bring the map's interface and rules files in line with committed code"

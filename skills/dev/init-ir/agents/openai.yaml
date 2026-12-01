@@ -1,5 +1,0 @@
-interface:
-  display_name: "Init IR"
-  short_description: "Open the local .ir workspace"
-policy:
-  allow_implicit_invocation: false

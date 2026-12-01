@@ -22,16 +22,16 @@ The skill root is the directory containing the categories and `groups.json` dire
 skills/
 ├── groups.json
 ├── dev/
-│   ├── map/
+│   ├── draw-map/
 │   │   └── SKILL.md
 │   └── ...
 └── teach/
-    ├── next/
+    ├── keep-going/
     │   └── SKILL.md
     └── ...
 ```
 
-Set `SKM_HOME` to override this root. Skills are discovered recursively at directories containing `SKILL.md`; each directory's basename is its short skill name. Duplicate physical skill directories with the same basename are an error. Project symlinks use flat names, such as `.agents/skills/map`, regardless of category depth.
+Set `SKM_HOME` to override this root. Skills are discovered recursively at directories containing `SKILL.md`; each directory's basename is its short skill name. Duplicate physical skill directories with the same basename are an error. Project symlinks use flat names, such as `.agents/skills/draw-map`, regardless of category depth.
 
 `skm init` creates the root when needed. If `groups.json` is absent, it creates groups from the top-level category directories and their discovered skills. Rerunning it preserves an existing `groups.json`.
 
@@ -40,13 +40,13 @@ Set `SKM_HOME` to override this root. Skills are discovered recursively at direc
 ```json
 {
   "groups": {
-    "dev": ["map", "show", "explain"],
-    "teach": ["next", "show"]
+    "dev": ["draw-map", "show-me", "wait-what"],
+    "teach": ["keep-going", "show-me"]
   }
 }
 ```
 
-This example shows a subset of the bundled skills. Groups may share skills across categories; `show` belongs to both `dev` and `teach`. Edit `groups.json` to maintain group membership.
+This example shows a subset of the bundled skills. Groups may share skills across categories; `show-me` belongs to both `dev` and `teach`. Edit `groups.json` to maintain group membership.
 
 ## Commands
 
@@ -55,10 +55,10 @@ This example shows a subset of the bundled skills. Groups may share skills acros
 skm init
 
 # Install explicit skill names
-skm add grill build
+skm add grill-me implement
 
 # Copy complete skill directories when symlinks are unavailable
-skm add --copy grill build
+skm add --copy grill-me implement
 skm add @dev --copy
 
 # Install groups by shorthand or --group
@@ -66,7 +66,7 @@ skm add @dev @teach
 skm add --group dev --group teach
 
 # Mix explicit names and groups
-skm add @dev next
+skm add @dev keep-going
 
 # List local skills, groups, and project installation status
 skm list

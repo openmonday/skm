@@ -130,35 +130,35 @@ test('today carries overdue units over, pulls the next one forward, and closes a
     unit('c', '2025-12-02'),
     unit('d', '2025-12-03', { kind: 'test' }),
   ]);
-  const first = JSON.parse(node(script('next', 'units_today.mjs'), dir, '--date', '2025-12-01', '--json').stdout);
+  const first = JSON.parse(node(script('keep-going', 'units_today.mjs'), dir, '--date', '2025-12-01', '--json').stdout);
   assert.deepEqual(first.carried, []);
   assert.equal(first.pulled, null);
   assert.deepEqual(first.units.map(u => u.slug), ['b']);
   assert.equal(first.status, 'on track');
 
-  const result = JSON.parse(node(script('next', 'units_today.mjs'), dir, '--date', '2025-12-02', '--json', '--write').stdout);
+  const result = JSON.parse(node(script('keep-going', 'units_today.mjs'), dir, '--date', '2025-12-02', '--json', '--write').stdout);
   assert.deepEqual(result.carried, [{ slug: 'b', from: '2025-12-01' }]);
   assert.deepEqual(result.units.map(u => u.slug), ['b', 'c']);
   assert.equal(result.status, 'behind');
   assert.deepEqual(read(dir, 'plan.json').units.map(u => u.day), ['2025-12-01', '2025-12-02', '2025-12-02', '2025-12-03']);
 
-  const late = JSON.parse(node(script('next', 'units_today.mjs'), dir, '--date', '2025-12-05', '--json').stdout);
+  const late = JSON.parse(node(script('keep-going', 'units_today.mjs'), dir, '--date', '2025-12-05', '--json').stdout);
   assert.equal(late.status, 'deadline passed');
 
   const ahead = goal(t, [unit('a', '2025-12-01', { status: 'done' }), unit('b', '2025-12-03')]);
-  const pulled = JSON.parse(node(script('next', 'units_today.mjs'), ahead, '--date', '2025-12-01', '--json', '--write').stdout);
+  const pulled = JSON.parse(node(script('keep-going', 'units_today.mjs'), ahead, '--date', '2025-12-01', '--json', '--write').stdout);
   assert.deepEqual(pulled.pulled, { slug: 'b', from: '2025-12-03' });
   assert.deepEqual(pulled.units.map(u => u.slug), ['b']);
   assert.equal(read(ahead, 'plan.json').units[1].day, '2025-12-01');
 
   const finished = goal(t, [unit('a', '2025-12-01', { status: 'done' })]);
-  assert.equal(JSON.parse(node(script('next', 'units_today.mjs'), finished, '--date', '2025-12-02', '--json', '--write').stdout).status, 'all units done');
+  assert.equal(JSON.parse(node(script('keep-going', 'units_today.mjs'), finished, '--date', '2025-12-02', '--json', '--write').stdout).status, 'all units done');
   assert.equal(read(finished, 'plan.json').status, 'done');
 });
 
 test('unit_finish.mjs marks the unit done in plan.json and closes the course when none remain', t => {
   const dir = goal(t, [unit('a', '2025-12-02'), unit('t', '2025-12-03', { kind: 'test' })]);
-  const finish = (slug) => node(script('next', 'unit_finish.mjs'), dir, slug, '--date', '2025-12-01');
+  const finish = (slug) => node(script('keep-going', 'unit_finish.mjs'), dir, slug, '--date', '2025-12-01');
   assert.equal(finish('missing').status, 1);
   assert.equal(finish('a').status, 0);
   assert.equal(finish('a').status, 0);
@@ -173,7 +173,7 @@ test('unit_finish.mjs marks the unit done in plan.json and closes the course whe
 
 test('review_record.mjs moves Leitner boxes and rejects unfinished units', t => {
   const dir = goal(t, [unit('a', '2025-12-01', { status: 'done' }), unit('b', '2025-12-02')]);
-  const record = (slug, result, date) => node(script('drill', 'review_record.mjs'), dir, slug, result, '--date', date);
+  const record = (slug, result, date) => node(script('quiz-me', 'review_record.mjs'), dir, slug, result, '--date', date);
   assert.equal(record('a', 'pass', '2025-12-02').status, 0);
   assert.equal(record('a', 'pass', '2025-12-04').status, 0);
   assert.deepEqual(read(dir, 'reviews.json').items[0], {
@@ -202,7 +202,7 @@ test('due lists due units across courses first, including unreviewed done units 
   const note = join(dirname(dirname(two)), 'topic', 'mod', 'b.md');
   mkdirSync(dirname(note), { recursive: true });
   writeFileSync(note, 'note');
-  const due = (...args) => JSON.parse(node(script('drill', 'reviews_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
+  const due = (...args) => JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
   const all = due();
   assert.equal(all.dueCount, 3);
   assert.deepEqual(all.items.map(i => [i.unit, i.state]), [['b', 'due'], ['a', 'due'], ['d', 'due'], ['e', 'early'], ['c', 'early']]);
@@ -226,7 +226,7 @@ test('transcript prints one day of dialogue from the active branches of pi sessi
   const first = [
     { type: 'session', id: 's1', timestamp: at(9, 0), cwd },
     msg('u0', null, at(9, 0, 1), 'user', [{ type: 'text', text: 'yesterday' }]),
-    msg('u1', 'u0', at(9, 1), 'user', [{ type: 'text', text: '<skill name="next" location="x">\nlong prompt\n</skill>\n\ncontinue the plan' }]),
+    msg('u1', 'u0', at(9, 1), 'user', [{ type: 'text', text: '<skill name="keep-going" location="x">\nlong prompt\n</skill>\n\ncontinue the plan' }]),
     msg('a1', 'u1', at(9, 2), 'assistant', [{ type: 'thinking', thinking: 'hidden' }, { type: 'toolCall', name: 'read' }]),
     msg('r1', 'a1', at(9, 2), 'toolResult', [{ type: 'text', text: 'file body' }]),
     msg('a2', 'r1', at(9, 3), 'assistant', [{ type: 'text', text: 'What is 2+2?' }]),
@@ -245,7 +245,7 @@ test('transcript prints one day of dialogue from the active branches of pi sessi
   assert.equal(result.dir, sessions);
   assert.deepEqual(result.sessions.map(s => s.id), ['s1', 's2']);
   assert.deepEqual(result.sessions[0].messages.map(m => [m.role, m.text]), [
-    ['learner', '[skill next]\ncontinue the plan'],
+    ['learner', '[skill keep-going]\ncontinue the plan'],
     ['agent', 'What is 2+2?'],
     ['learner', '5'],
     ['agent', 'Wrong: 4.'],

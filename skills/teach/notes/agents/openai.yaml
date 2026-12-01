@@ -1,5 +1,0 @@
-interface:
-  display_name: "Notes"
-  short_description: "Summarize this study conversation as lesson notes"
-policy:
-  allow_implicit_invocation: false

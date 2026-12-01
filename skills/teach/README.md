@@ -5,22 +5,22 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
 | `schedule` | Plan a deadline-bound goal into scheduled units | `plan.json`, `learner.md`, `<topic>/` notes (when present) | `.courses/<topic>/plan.json` |
-| `next` | Teach planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes | `plan.json` (days/status), `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
-| `notes` | Summarize taught units from the conversation onto disk | Current conversation, `plan.json` (when present), existing note | `<topic>/<module>/<unit-slug>.md` |
-| `drill` | Review concepts from finished units | `plan.json`, `reviews.json`, `learner.md`, `<topic>/` notes, `logs/` | `.courses/<topic>/reviews.json` |
-| `exercise` | Practice code written or changed in the current session | Session code changes and project files | — |
+| `keep-going` | Teach planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes | `plan.json` (days/status), `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
+| `write-notes` | Summarize taught units from the conversation onto disk | Current conversation, `plan.json` (when present), existing note | `<topic>/<module>/<unit-slug>.md` |
+| `quiz-me` | Review concepts from finished units | `plan.json`, `reviews.json`, `learner.md`, `<topic>/` notes, `logs/` | `.courses/<topic>/reviews.json` |
+| `quiz-my-code` | Practice code written or changed in the current session | Session code changes and project files | — |
 | `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `logs/` | `logs/<YYYY-MM-DD>.md`, `.courses/<topic>/learner.md` |
 
 ```text
 .courses/<topic>/
-├── plan.json         # written by schedule; unit status/days updated by next; read by drill, notes, recap
-├── reviews.json      # Leitner spaced-retrieval state, owned by drill
-└── learner.md        # learner Commands and Gaps, written by recap; read by schedule, next, drill
+├── plan.json         # written by schedule; unit status/days updated by keep-going; read by quiz-me, write-notes, recap
+├── reviews.json      # Leitner spaced-retrieval state, owned by quiz-me
+└── learner.md        # learner Commands and Gaps, written by recap; read by schedule, keep-going, quiz-me
 <topic>/<module>/
-├── <unit-slug>.md    # lesson note, written by notes; read by schedule, next, drill
-├── assets/           # SVG diagrams rendered by next; linked by notes
-└── labs/<unit-slug>/ # lab starters and checks built by next; linked by notes
-logs/<YYYY-MM-DD>.md  # daily retrospective, written by recap; read by recap and drill
+├── <unit-slug>.md    # lesson note, written by write-notes; read by schedule, keep-going, quiz-me
+├── assets/           # SVG diagrams rendered by keep-going; linked by write-notes
+└── labs/<unit-slug>/ # lab starters and checks built by keep-going; linked by write-notes
+logs/<YYYY-MM-DD>.md  # daily retrospective, written by recap; read by recap and quiz-me
 ```
 
 The learning methods behind them:

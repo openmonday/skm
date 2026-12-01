@@ -1,18 +1,18 @@
 {
   "groups": {
     "dev": [
-      "review",
-      "map",
-      "grill",
-      "build",
+      "code-review",
+      "draw-map",
+      "grill-me",
+      "implement",
       "research",
-      "init-ir",
-      "show",
-      "plan",
-      "explain"
+      "init",
+      "show-me",
+      "to-issues",
+      "wait-what"
     ],
-    "teach": ["schedule", "next", "notes", "recap", "drill", "exercise"],
-    "meta": ["extract", "lint-skill"],
+    "teach": ["schedule", "keep-going", "write-notes", "recap", "quiz-me", "quiz-my-code"],
+    "meta": ["extract-skills", "tighten-skill"],
     "misc": ["polish-cli"]
   }
 }

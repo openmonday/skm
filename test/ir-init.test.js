@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
-const script = resolve('skills/dev/init-ir/scripts/ir_init.sh');
+const script = resolve('skills/dev/init/scripts/ir_init.sh');
 const run = cwd => spawnSync('bash', [script], { cwd, encoding: 'utf8' });
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 test('setup creates and preserves workspace, with idempotent local exclusion', () => {
