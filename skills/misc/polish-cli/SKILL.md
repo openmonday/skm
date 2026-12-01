@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Polish CLI
 
-Make CLI output look deliberate, quiet and easy to scan—not merely colorful. Use the concrete visual recipes in [style-recipes.md](references/style-recipes.md): they encode the spacing, hierarchy, symbols and exact styling of the reference programs. The target project's established conventions and an explicit user preference take precedence, but when asked to improve an inconsistent style, apply these recipes rather than preserving the inconsistency.
+Make CLI output look deliberate, quiet and easy to scan—not merely colorful. Use the concrete visual patterns in [output-styles.md](references/output-styles.md): they encode the spacing, hierarchy, symbols and exact styling of the reference programs. The target project's established conventions and an explicit user preference take precedence, but when asked to improve an inconsistent style, apply these patterns rather than preserving the inconsistency.
 
 ## 1. Inspect and choose
 
 Find the relevant commands, shared formatters, help, tests and existing output. Safely capture representative success, empty, warning and error cases, or use fixtures; do not run destructive commands to inspect output. Identify structured output, stdout/stderr routing, exit codes, color controls and known script consumers.
 
-Read [style-recipes.md](references/style-recipes.md), then choose a primary pattern per command: **inventory**, **batch changes**, **startup report**, **table**, or **single result**. Sketch the actual output with representative data before editing. Include the TTY styling of each element, not just the uncolored text. Prefer one cohesive treatment over a mixture of decorative elements. For a design-only request, present the sketch; for an implementation request, implement it.
+Read [output-styles.md](references/output-styles.md), then choose a primary pattern per command: **inventory**, **batch changes**, **startup report**, **table**, or **single result**. Sketch the actual output with representative data before editing. Include the TTY styling of each element, not just the uncolored text. Prefer one cohesive treatment over a mixture of decorative elements. For a design-only request, present the sketch; for an implementation request, implement it.
 
 Treat existing output as a compatibility surface: preserve structured output, stream routing and exit codes. If a visual change would break a known consumer or a documented contract, explain the tradeoff and ask before changing it. Do not alter operations, prompts, or permissions just to restyle them.
 
