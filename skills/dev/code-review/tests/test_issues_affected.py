@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 import unittest
@@ -81,9 +82,15 @@ class CheckAffected(unittest.TestCase):
         self.assertRegex(r.stdout, r'lib/c\.py\s+boundary')
         for absent in ('finished', 'unrelated', ' merged '):
             self.assertNotIn(absent, r.stdout)
+        self.assertNotIn('\x1b', r.stdout)
+        colored = subprocess.run(['python3', str(SCRIPT), 'merged', 'main...issue/merged'], cwd=self.root,
+                                 text=True, capture_output=True, env={**os.environ, 'FORCE_COLOR': '1'})
+        self.assertIn('\x1b[1mshares-file\x1b[0m', colored.stdout)
 
     def test_none_affected_and_failures(self):
-        self.assertEqual(self.check('merged', 'main...main').returncode, 0)
+        clean = self.check('merged', 'main...main')
+        self.assertEqual(clean.returncode, 0)
+        self.assertIn('changed files', clean.stdout)
         self.assertEqual(self.check('merged', 'no-such-ref...main').returncode, 2)
 
 

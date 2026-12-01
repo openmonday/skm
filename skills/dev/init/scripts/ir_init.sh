@@ -51,14 +51,20 @@ for path in .ir/mods .ir/issues .ir/repos .ir/terms.md; do
 done
 
 cyan='' bold='' green='' yellow='' dim='' reset=''
-if [ -t 1 ] && [ -z "${NO_COLOR+x}" ] && [ "${TERM:-}" != dumb ]; then
+use_color=false
+if [ -n "${FORCE_COLOR:-}" ]; then
+  [ "$FORCE_COLOR" != 0 ] && use_color=true
+elif [ -z "${NO_COLOR:-}" ] && [ -t 1 ] && [ "${TERM:-}" != dumb ]; then
+  use_color=true
+fi
+if [ "$use_color" = true ]; then
   cyan=$(printf '\033[36m'); bold=$(printf '\033[1m'); dim=$(printf '\033[2m')
   green=$(printf '\033[32m'); yellow=$(printf '\033[33m'); reset=$(printf '\033[0m')
 fi
 
 home_path() { case "$1" in "$root"/*) printf '%s' "${1#"$root"/}" ;; "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;; *) printf '%s' "$1" ;; esac; }
 
-printf '\n%s%s▸ ir%s  %s\n' "$bold" "$cyan" "$reset" "$(home_path "$root")"
+printf '\n%s%s▸ ir%s  %s%s%s\n' "$bold" "$cyan" "$reset" "$dim" "$(home_path "$root")" "$reset"
 for item in $rows; do
   state=${item%%:*} path=${item#*:}
   if [ "$state" = created ]; then

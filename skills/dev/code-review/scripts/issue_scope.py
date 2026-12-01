@@ -25,9 +25,17 @@ def git(*args):
     return result.stdout.decode()
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code):
     """Emphasize text only on a color-capable terminal."""
-    if sys.stdout.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(sys.stdout):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -100,6 +108,7 @@ def run():
         files = changed([base, 'HEAD', '--', *(':(literal)' + p for p in named)], False)
         outside = [f for f in files if not covers(change, f)]
         show("Changed in the issue's modules", [f for f in files if covers(change, f)], '•', '2')
+        print()
         show("Changed outside the issue's modules", outside, '!', '33')
         if outside:
             print('\n  ' + style('Read the boundary entries for these paths and correct them in interface.md.', '2'))
@@ -109,7 +118,10 @@ def run():
     files = changed([args.diff], '..' not in args.diff)
     outside = [f for f in files if not covers(change, f)]
     show("Changed in the issue's modules", [f for f in files if covers(change, f)], '✔', '32')
+    print()
     show("Changed outside the issue's modules", outside, '✘', '31')
+    if outside:
+        print('\n  ' + style('Revert changes outside the issue\'s modules or update the spec.', '2'))
     return 1 if outside else 0
 
 

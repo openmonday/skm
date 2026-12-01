@@ -16,13 +16,13 @@ Find the modules the change touches and read their code. Run `scripts/mods_of.py
 
 ## 2. Split into issues
 
-Cut the work into issues that each fit one commit, keep the build passing, and can be verified on their own. Present the split as a list of slug, title, blockers, and the behavior each delivers, and iterate with the user. **Write files ONLY after the user approves the split.**
+Cut new work into issues that each fit one commit, keep the build passing, and can be verified on their own. Present the split as a list of slug, title, blockers, and the behavior each delivers (or present the proposed changes when updating an existing issue), and iterate with the user. **Write files ONLY after the user approves the split or update.**
 
-**Done:** the user approved the issues and their blockers.
+**Done:** the user approved the issues, updates, and blockers.
 
 ## 3. Write the files
 
-Write each issue's `spec.md` and `interface.md` from [the issue files](references/issue-files.md), with `Base:` set to the full hash of `HEAD`. Put each decision the conversation did not make under Open questions with your recommended answer, instead of deciding it. When updating an issue, keep its confirmed decisions, Status, and Verification.
+Write each issue's `spec.md` and `interface.md` from [the issue files](references/issue-files.md), with `Base:` set to the full hash of `HEAD`. Put each decision the conversation did not make under Open questions with your recommended answer, instead of deciding it. When updating an issue, keep its confirmed decisions, `Status`, and `Verification`, remove answered Open questions (writing `None` when none remain), and update `Base:` to `HEAD` when refreshing against `main`.
 
 Then run `scripts/issues_ready.py`, fix each problem it lists, and rerun.
 

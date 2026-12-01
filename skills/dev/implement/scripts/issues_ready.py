@@ -24,9 +24,17 @@ def git(*args, cwd=None):
                           check=True).stdout.decode().strip()
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code):
     """Emphasize text only on a color-capable terminal."""
-    if sys.stdout.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(sys.stdout):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -219,17 +227,31 @@ def run():
     if not shown:
         print(style('✔', '32') + ' no issues under .ir/issues/')
         return 0
-    width = max(len(s) for s in shown)
+    slug_w = max(len(s) for s in shown)
+    status_w = max(len(issues[s]['status']) for s in shown)
     print(style('Issues', '1') + ' ' + style(f'({len(shown)})', '2'))
     for slug in shown:
         issue, state = issues[slug], readiness(issues, slug)
-        mark = style('✘', '31') if issue['problems'] else style('✔', '32') if state == 'ready' else style('•', '2')
-        print(f'  {mark} {slug.ljust(width)}  {issue["status"]:<11}  {state}'.rstrip())
+        status = issue['status']
+        if issue['problems']:
+            mark, name_text, state_text = style('✘', '31'), style(slug, '1'), style(state, '2')
+        elif state == 'ready':
+            mark, name_text, state_text = style('✔', '32'), style(slug, '1'), style(state, '32')
+        elif status in ('done', 'dropped'):
+            mark, name_text, state_text = style('•', '2'), style(slug, '2'), ''
+        else:
+            mark, name_text, state_text = style('•', '2'), slug, style(state, '2')
+        name_col = name_text + ' ' * (slug_w - len(slug))
+        status_col = style(status, '2') + (' ' * (status_w - len(status)) if state_text else '')
+        row_text = f'  {mark} {name_col}  {status_col}'
+        if state_text:
+            row_text += f'  {state_text}'
+        print(row_text)
     problems = [(s, p) for s in shown for p in issues[s]['problems']]
     if problems:
         print('\n' + style('Problems', '1') + ' ' + style(f'({len(problems)})', '2'))
         for slug, problem in problems:
-            print(f'  {style("✘", "31")} {slug}: {problem}')
+            print(f'  {style("✘", "31")} {style(slug, "1")}{style(":", "2")} {problem}')
     if args.slug and not problems and readiness(issues, args.slug) != 'ready':
         status = issues[args.slug]['status']
         print('\n  ' + style(f'not ready: {readiness(issues, args.slug) or "status is " + status}', '2'))

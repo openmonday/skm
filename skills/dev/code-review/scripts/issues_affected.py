@@ -21,9 +21,17 @@ def git(*args):
     return result.stdout.decode()
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code):
     """Emphasize text only on a color-capable terminal."""
-    if sys.stdout.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(sys.stdout):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -85,13 +93,15 @@ def run():
         if hits:
             affected.append((folder.name, status(spec), hits))
     if not affected:
-        print(style('✔', '32') + f' no unfinished issue names the {len(changed)} changed files')
+        noun = 'file' if len(changed) == 1 else 'files'
+        print(style('✔', '32') + f' no unfinished issue names the {len(changed)} changed {noun}')
         return 0
     print(style('Affected issues', '1') + ' ' + style(f'({len(affected)})', '2'))
     for slug, state, hits in affected:
-        print(f'  {style("!", "33")} {slug}  {style(state, "2")}')
+        print(f'  {style("!", "33")} {style(slug, "1")}  {style(state, "2")}')
+        hit_w = max(len(f) for f, _ in hits)
         for f, where in hits:
-            print(f'      {f}  {style(where, "2")}')
+            print(f'    {f.ljust(hit_w)}  {style(where, "2")}')
     return 1
 
 

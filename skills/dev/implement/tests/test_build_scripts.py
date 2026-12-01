@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 import unittest
@@ -77,6 +78,8 @@ class IssueScripts(unittest.TestCase):
         self.commit()
         r = self.run_script('issue_scope.py', 'drift', 'add-session')
         self.assertEqual(r.returncode, 1)
+        self.assertIn("Changed in the issue's modules (1)\n  • src/sessions.py\n\nChanged outside", r.stdout)
+        self.assertNotIn('\x1b', r.stdout)
         outside = r.stdout.split('Changed outside')[1]
         self.assertIn('src/cli.py', outside)
         self.assertNotIn('src/other.py', r.stdout)
@@ -90,7 +93,13 @@ class IssueScripts(unittest.TestCase):
         self.assertIn(str(worktree), r.stdout)
         self.assertIn(self.base, r.stdout)
         again = self.run_script('issue_worktree.py', 'add-session', cwd=worktree)
-        self.assertIn('reused', again.stdout)
+        self.assertIn('↻ reused worktree', again.stdout)
+        self.assertNotIn('\x1b', again.stdout)
+        colored = subprocess.run(['python3', str(SCRIPTS / 'issue_worktree.py'), 'add-session'],
+                                 cwd=worktree, text=True, capture_output=True,
+                                 env={**os.environ, 'FORCE_COLOR': '1'})
+        self.assertIn('\x1b[36m↻\x1b[0m', colored.stdout)
+        self.assertIn('\x1b[1mworktree\x1b[0m', colored.stdout)
 
         self.put('src/sessions.py', 'new', root=worktree)
         self.put('tests/test_new.py', 'new', root=worktree)

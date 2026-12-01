@@ -24,9 +24,14 @@ Run `scripts/issue_worktree.py <issue-slug>`. It prints the worktree path, branc
 
 ## 3. Check for drift
 
-In the worktree, run `scripts/issue_scope.py drift <issue-slug>`. For each changed path outside the spec's modules, correct its Boundary entry. If the drift changes what the spec asks for, ask the user. Then set the spec's `Status:` to `in-progress`.
+In the worktree, run `scripts/issue_scope.py drift <issue-slug>` to check whether any path named in `spec.md` or `interface.md` changed between `Base:` and `HEAD` (exit `1` means paths outside the spec's modules changed; exit `2` means the check could not run). For any listed path, inspect `git diff <Base>..HEAD -- <path>` or the worktree file:
 
-**Done:** every Boundary entry matches the code.
+- For paths under `Changed in the issue's modules`, check that `spec.md`'s Changes and Cases still hold.
+- For paths under `Changed outside the issue's modules`, read the changed code (or updated map) and update any outdated `Boundary` or `Dependency chain` entries in the main repository's `interface.md`; leave unaffected entries as is.
+
+If any drift changes or invalidates what `spec.md` asks for, stop and ask the user. Otherwise, set `Status:` to `in-progress` in the main repository's `spec.md`.
+
+**Done:** `interface.md` matches the worktree's code, no unresolved drift affects the spec, and `spec.md` has `Status: in-progress`.
 
 ## 4. Build and verify
 

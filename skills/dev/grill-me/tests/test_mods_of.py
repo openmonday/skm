@@ -30,7 +30,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         out = r.stdout
         self.assertIn('src/a\n  .ir/mods/module/one/interface.md\n  .ir/mods/module/one/rules.md\n', out)
-        self.assertIn('src/nested/file\n  .ir/mods/two/interface.md\n', out)
+        self.assertIn('src/a\n  .ir/mods/module/one/interface.md\n  .ir/mods/module/one/rules.md\n', out)
+        self.assertIn('\n\nsrc/nested/file\n  .ir/mods/two/interface.md\n', out)
+        self.assertNotIn('\x1b', out)
         self.assertIn('src2/file\n  (no module folder)\n', out)
         self.assertIn('lib/new\n  .ir/mods/module/one/interface.md\n', out)
 

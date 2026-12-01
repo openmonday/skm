@@ -15,10 +15,17 @@ def git(*args):
     return subprocess.run(['git', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code, stream=None):
     """Emphasize text only on a color-capable terminal."""
-    stream = stream or sys.stdout
-    if stream.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(stream):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -109,7 +116,9 @@ def main():
         print(f'{PROG}: .ir/mods must be a real directory', file=sys.stderr)
         return 2
     modules, problems = scan(root, directory) if directory.exists() else ([], [])
-    for query in args.files:
+    for i, query in enumerate(args.files):
+        if i:
+            print()
         found = [label for label, paths in modules
                  if any((query == p and not p.endswith('/')) or query.startswith(p.rstrip('/') + '/') for p in paths)]
         print(style(show(query), '1'))

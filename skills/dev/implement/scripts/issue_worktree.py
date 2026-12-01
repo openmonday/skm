@@ -21,9 +21,17 @@ def git(*args, cwd=None):
     return result.stdout.decode().strip()
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code):
     """Emphasize text only on a color-capable terminal."""
-    if sys.stdout.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(sys.stdout):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -67,10 +75,10 @@ def run():
             git('worktree', 'add', '-q', '-b', branch, str(path), 'HEAD', cwd=root)
         state = 'created'
     base = git('rev-parse', 'HEAD', cwd=path)
-    print(f'{style("✔", "32")} {state} worktree')
-    print(f'  path         {path}')
-    print(f'  branch       {branch}')
-    print(f'  review base  {base}')
+    icon, color = ('✔', '32') if state == 'created' else ('↻', '36')
+    print(f'{style(icon, color)} {style(state, color)} {style("worktree", "1")}')
+    for label, value in (('path', path), ('branch', branch), ('review base', base)):
+        print(f'  {style(label, "2")}{" " * (11 - len(label))}  {value}')
     return 0
 
 

@@ -27,10 +27,17 @@ def git(*args):
     return subprocess.run(['git', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
 
 
+def use_color(stream=None):
+    stream = stream or sys.stdout
+    force = os.environ.get('FORCE_COLOR')
+    if force:
+        return force != '0'
+    return not os.environ.get('NO_COLOR') and stream.isatty() and os.environ.get('TERM') != 'dumb'
+
+
 def style(text, code, stream=None):
     """Emphasize text only on a color-capable terminal."""
-    stream = stream or sys.stdout
-    if stream.isatty() and 'NO_COLOR' not in os.environ and os.environ.get('TERM') != 'dumb':
+    if use_color(stream):
         return f'\033[{code}m{text}\033[0m'
     return text
 
@@ -358,8 +365,8 @@ def run():
     elif expired:
         heading('Expired module folders', len(expired))
         for name, problem, expected, review in expired:
-            row('✘', '31', name, f'{problem}, expected {expected[:12]}')
-            print('      ' + style('review  ' + (review or 'compare the whole module folder with the code'), '2'))
+            row('✘', '31', style(name, '1'), style(f'{problem}, expected {expected[:12]}', '2'))
+            print('    ' + style('review  ' + (review or 'compare the whole module folder with the code'), '2'))
         hint('Reconcile each module folder with the changes shown, then set since in its interface.md to the expected hash.')
     if pending:
         print()

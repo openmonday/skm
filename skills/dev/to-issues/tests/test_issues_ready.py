@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 import unittest
@@ -81,6 +82,10 @@ class CheckIssues(unittest.TestCase):
         self.assertEqual(not_ready.returncode, 1)
         self.assertIn('not ready: blocked by second', not_ready.stdout)
         self.assertIn('status is done', self.check('first').stdout)
+        self.assertNotIn('\x1b', r.stdout)
+        colored = subprocess.run(['python3', str(SCRIPT)], cwd=self.root, text=True, capture_output=True,
+                                 env={**os.environ, 'FORCE_COLOR': '1'})
+        self.assertIn('\x1b[32mready\x1b[0m', colored.stdout)
 
     def test_open_questions_block_start(self):
         self.issue('first', status='done')
