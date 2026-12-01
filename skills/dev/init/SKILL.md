@@ -4,7 +4,7 @@ description: Create the local `.ir/` workspace and exclude it from Git.
 disable-model-invocation: true
 ---
 
-# Set up the `.ir` workspace
+# Init
 
 Run `scripts/ir_init.sh` from the project root. It creates the missing parts of `.ir/`, keeps existing content, adds `/.ir` to `.git/info/exclude`, and prints each path as `created` or `unchanged`.
 

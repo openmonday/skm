@@ -12,7 +12,7 @@
       "wait-what"
     ],
     "teach": ["schedule", "keep-going", "write-notes", "recap", "quiz-me", "quiz-my-code"],
-    "meta": ["extract-skills", "tighten-skill"],
+    "meta": ["extract-skills", "polish-skill"],
     "misc": ["polish-cli"]
   }
 }

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Polish Skill"
+  short_description: "Rewrite a skill's instructions so an agent follows them exactly"
+policy:
+  allow_implicit_invocation: false

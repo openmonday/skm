@@ -43,7 +43,7 @@ Install with `skm add @teach` and run the skills from the root of your study wor
 
 ## Meta
 
-Install with `skm add @meta`. `extract-skills` captures reusable workflows, and `tighten-skill` tightens an existing skill's instructions.
+Install with `skm add @meta`. `extract-skills` captures reusable workflows, and `polish-skill` rewrites an existing skill's instructions so an agent follows them exactly.
 
 ## Misc
 

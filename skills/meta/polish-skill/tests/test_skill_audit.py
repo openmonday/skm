@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/skill_lint.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/skill_audit.py'
 
 
 def audit(body, files=()):
