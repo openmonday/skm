@@ -5,17 +5,17 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
 | `schedule` | Plan a deadline-bound goal into scheduled units | `plan.json`, `learner.md`, `<topic>/` notes (when present) | `.courses/<topic>/plan.json` |
-| `keep-going` | Teach planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes | `plan.json` (days/status), `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
+| `keep-going` | Teach planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes | `plan.json` (days/status), `learner.md`, `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
 | `write-notes` | Summarize taught units from the conversation onto disk | Current conversation, `plan.json` (when present), existing note | `<topic>/<module>/<unit-slug>.md` |
 | `quiz-me` | Review concepts from finished units | `plan.json`, `reviews.json`, `learner.md`, `<topic>/` notes, `logs/` | `.courses/<topic>/reviews.json` |
 | `quiz-my-code` | Practice code written or changed in the current session | Session code changes and project files | — |
-| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `logs/` | `logs/<YYYY-MM-DD>.md`, `.courses/<topic>/learner.md` |
+| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `logs/` | `logs/<YYYY-MM-DD>.md` |
 
 ```text
 .courses/<topic>/
 ├── plan.json         # written by schedule; unit status/days updated by keep-going; read by quiz-me, write-notes, recap
 ├── reviews.json      # Leitner spaced-retrieval state, owned by quiz-me
-└── learner.md        # learner Commands and Gaps, written by recap; read by schedule, keep-going, quiz-me
+└── learner.md        # learner Commands and Gaps, updated by keep-going; read by schedule, keep-going, quiz-me, recap
 <topic>/<module>/
 ├── <unit-slug>.md    # lesson note, written by write-notes; read by schedule, keep-going, quiz-me
 ├── assets/           # SVG diagrams rendered by keep-going; linked by write-notes
