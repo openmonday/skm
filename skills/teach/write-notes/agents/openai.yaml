@@ -1,5 +1,5 @@
 interface:
   display_name: "Write Notes"
-  short_description: "Summarize this study conversation as lesson notes"
+  short_description: "Generate a lesson note from the conversation context"
 policy:
   allow_implicit_invocation: false

@@ -24,7 +24,8 @@
 }
 ```
 
-- `start` is today. Plan `status` starts `active`; unit `status` starts `planned`.
+- `start` is today for a new plan; keep the existing `start` when revising.
+- Plan `status` starts `active` (`done` or `abandoned` when closed); unit `status` starts `planned` (`done` when finished, `skipped` when dropped on revision).
 - List units in teaching order. `slug` is unique in the plan; `slug` and `module` are kebab-case.
-- `day` is the planned day, no later than `deadline`.
-- `requires` lists direct prerequisites only, each an earlier unit on the same or an earlier day. `sources` names exact sections, lectures, or exercise numbers.
+- `day` is the planned day, between `start` and `deadline` (for `planned` units).
+- `requires` lists direct prerequisites only, each an earlier unit on the same or an earlier day. `sources` names exact sections, lectures, or exercise numbers (or `[]` when no fixed source applies).

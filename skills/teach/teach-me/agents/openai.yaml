@@ -1,0 +1,5 @@
+interface:
+  display_name: "Teach Me"
+  short_description: "Teach any topic or problem on demand in conversation"
+policy:
+  allow_implicit_invocation: false

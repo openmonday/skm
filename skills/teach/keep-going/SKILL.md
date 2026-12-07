@@ -18,11 +18,11 @@ Run `node <skill-dir>/scripts/units_today.mjs .courses/<topic> --write`. It upda
 | Status | Action |
 | --- | --- |
 | `on track` | Continue. |
-| `behind` | Name the carried-over units in one line and continue with them first. |
+| `behind` | Name the carried-over units in one line. When carried-over units push today's agenda past 4 units, note the backlog and ask whether to work through them in order or revise `plan.json` first; otherwise continue with the carried-over units first. |
 | `deadline passed` | Ask whether to extend `deadline` in `plan.json` or mark `status` as `abandoned`, and wait. If extended, update `plan.json` and re-run `units_today.mjs`; if abandoned, update `plan.json` and stop. |
 | `all units done` | Report that the course is complete, and stop. |
 
-Read `.courses/<topic>/learner.md` when present to check `Commands` and `Gaps` for today's units and their `requires`.
+Read `.courses/<topic>/learner.md` when present to check `Commands` and `Gaps` for today's units and their `requires`. Also check the most recent file in `logs/` (when present) for `Retry` items or `Stuck points` tagged `<topic>/`, and treat them alongside `learner.md` `Gaps` in step 2.
 
 **Done:** `units_today.mjs` lists at least one unit for today.
 

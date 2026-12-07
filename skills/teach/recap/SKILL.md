@@ -53,4 +53,9 @@ Handle each answer as follows:
 
 Read [references/outputs.md](references/outputs.md) and write `logs/<YYYY-MM-DD>.md` for the reviewed day.
 
-**Done:** `logs/<YYYY-MM-DD>.md` is written. Show the log path and its `Retry` and `Tomorrow` sections.
+For each `<topic>` that had stuck points (whether from a planned course or standalone study), also update `.courses/<topic>/learner.md` (creating it if missing) for the reviewed date:
+
+- Add or append the date under `## Gaps` for each unresolved or recurring wrong model.
+- When a previously recorded gap from an earlier date was answered correctly unaided on a new case today, move it from `## Gaps` to `## Commands`.
+
+**Done:** `logs/<YYYY-MM-DD>.md` and any affected `learner.md` files are updated. Show the log path and its `Retry` and `Tomorrow` sections.

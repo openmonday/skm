@@ -4,23 +4,28 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
-| `schedule` | Plan a deadline-bound goal into scheduled units | `plan.json`, `learner.md`, `<topic>/` notes (when present) | `.courses/<topic>/plan.json` |
-| `keep-going` | Teach planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes | `plan.json` (days/status), `learner.md`, `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
-| `write-notes` | Summarize taught units from the conversation onto disk | Current conversation, `plan.json` (when present), existing note | `<topic>/<module>/<unit-slug>.md` |
-| `quiz-me` | Review concepts from finished units | `plan.json`, `reviews.json`, `learner.md`, `<topic>/` notes, `logs/` | `.courses/<topic>/reviews.json` |
-| `quiz-my-code` | Practice code written or changed in the current session | Session code changes and project files | — |
-| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `logs/` | `logs/<YYYY-MM-DD>.md` |
+| `schedule` | Break a deadline-bound goal into scheduled units | `plan.json`, `learner.md`, `<topic>/` notes (when present) | `.courses/<topic>/plan.json` |
+| `keep-going` | Execute planned units to completion | `plan.json`, `learner.md`, `<topic>/` prerequisite notes, latest `logs/` | `plan.json` (days/status), `learner.md`, `<topic>/<module>/assets/`, `<topic>/<module>/labs/` |
+| `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `learner.md`, `<topic>/` notes (when present) | `.courses/<topic>/learner.md`, `<topic>/assets/`, `<topic>/labs/` |
+| `write-notes` | Archive a lesson note from the conversation context | Current conversation, `plan.json` (when present), existing note | `<topic>/<module>/<slug>.md` or `<topic>/<slug>.md` |
+| `quiz-me` | Quiz all archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `reviews.json`, `learner.md`, all `<topic>/` notes, `logs/` | `.courses/<topic>/reviews.json`, `.courses/<topic>/learner.md` |
+| `quiz-my-code` | Quiz all archived notes in code form (implement, debug, trace, extend) | all `<topic>/` notes, `plan.json`, `learner.md`, `logs/` | `<topic>/.../labs/practice-<slug>/`, `.courses/<topic>/learner.md` |
+| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `logs/` | `logs/<YYYY-MM-DD>.md`, `.courses/<topic>/learner.md` |
 
 ```text
 .courses/<topic>/
-├── plan.json         # written by schedule; unit status/days updated by keep-going; read by quiz-me, write-notes, recap
-├── reviews.json      # Leitner spaced-retrieval state, owned by quiz-me
-└── learner.md        # learner Commands and Gaps, updated by keep-going; read by schedule, keep-going, quiz-me, recap
-<topic>/<module>/
-├── <unit-slug>.md    # lesson note, written by write-notes; read by schedule, keep-going, quiz-me
-├── assets/           # SVG diagrams rendered by keep-going; linked by write-notes
-└── labs/<unit-slug>/ # lab starters and checks built by keep-going; linked by write-notes
-logs/<YYYY-MM-DD>.md  # daily retrospective, written by recap; read by recap and quiz-me
+├── plan.json         # written by schedule; unit status/days updated by keep-going; read by write-notes, quiz-me, quiz-my-code, recap
+├── reviews.json      # Leitner spaced-retrieval state, owned by quiz-me (for both course units and standalone notes)
+└── learner.md        # learner Commands and Gaps, updated by keep-going, teach-me, quiz-me, quiz-my-code, recap; read by all
+<topic>/
+├── <slug>.md                 # standalone archived note (write-notes)
+├── assets/                   # SVG diagrams for standalone notes
+├── labs/<slug>/              # lab starters/checks for standalone notes (or practice-<slug>/)
+└── <module>/
+    ├── <unit-slug>.md        # course unit archived note (write-notes)
+    ├── assets/               # SVG diagrams rendered by keep-going; linked by write-notes
+    └── labs/<unit-slug>/     # lab starters/checks built by keep-going (or practice-<slug>/)
+logs/<YYYY-MM-DD>.md          # daily retrospective, written by recap; read by recap, keep-going, quiz-me, quiz-my-code
 ```
 
 The learning methods behind them:
@@ -28,9 +33,9 @@ The learning methods behind them:
 - **Pretesting:** every concept unit opens with an application question before teaching.
 - **Generation:** the learner answers every step and writes every line of lab code.
 - **Error analysis:** each recap names the mental model behind every wrong answer.
-- **Spaced retrieval:** finished units come due after 1, 2, 4, 8, then 16 days.
-- **Interleaving:** a drill mixes units and courses.
-- **Desirable difficulty:** a drill presses each unit deeper until it finds a miss.
+- **Spaced retrieval:** finished units and archived notes come due after 1, 2, 4, 8, then 16 days.
+- **Interleaving:** a drill mixes units and topics.
+- **Desirable difficulty:** a drill presses each item deeper until it finds a miss.
 - **Confidence tagging:** a correct guess still counts as a fail.
 - **Hypercorrection:** a confident error is examined before it is corrected.
 - **Successive relearning:** each missed idea is re-asked on new cases until answered correctly.

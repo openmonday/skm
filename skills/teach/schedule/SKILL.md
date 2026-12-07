@@ -7,50 +7,63 @@ argument-hint: "What do you want to master, and by when?"
 
 # Schedule a course
 
-Turn a goal with a deadline, such as "finish CS:APP chapters 2–3 and solve their homework problems within 7 days", into `.courses/<topic>/plan.json`: units with one objective each, grouped by module and scheduled from today, day 1, to the deadline.
+Turn a deadline-bound learning goal (such as "finish CS:APP chapters 2–3 and solve their homework problems within 7 days") into `.courses/<topic>/plan.json`: one-objective units grouped by module and scheduled from today (day 1) to the deadline.
 
 ## 1. Read the ground
 
-Pick a kebab-case `<topic>`, reusing an existing `.courses/<topic>/` or `<topic>/` folder when the goal belongs to it. When `.courses/<topic>/plan.json` exists, this run revises it: keep every unit's `slug`, `module`, and `status`, and change only what the learner asked.
+If the learner gave no goal or topic, ask what they want to master and by when, and wait.
 
-Read `.courses/<topic>/learner.md` and any notes under `<topic>/` when they exist. Gather the remaining facts from the material itself: the syllabus, table of contents, exercise sets, exams, and any local files the learner named.
+Pick a kebab-case `<topic>`, reusing an existing `.courses/<topic>/` or `<topic>/` folder when the goal belongs to it. When `.courses/<topic>/plan.json` already exists, this run revises it: keep `start` unchanged, keep every `done` unit's `slug`, `module`, `day`, and `status`, preserve unchanged units' `slug` and `module`, and change only what the learner asked.
 
-**Done:** you know every chapter, lecture, and exercise set the goal covers, plus what `learner.md` and `<topic>/` show the learner already commands.
+Read `.courses/<topic>/learner.md` and any notes under `<topic>/` when present. Gather the remaining facts from the material itself: syllabus, table of contents, exercise sets, exams, and any local files or links the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
+
+**Done:** you know the chapters, lectures, and exercise sets the goal covers, plus what `learner.md` and `<topic>/` show the learner already commands.
 
 ## 2. Fix the goal
 
-The plan needs three facts:
+Fix three facts before drafting units:
 
 - **Outcome**: the whole scope the goal names, at full depth.
-- **Deadline**: an absolute `YYYY-MM-DD` date. "In a week" ends six days after today.
-- **Done test**: evidence on the deadline that the outcome is reached, at the level of the material's hardest assessments: the course's final exam, every starred exercise, or a working build. Having read or watched everything is not evidence.
+- **Deadline**: an absolute `YYYY-MM-DD` date. Today is day 1, so a span of `N` days ends `N - 1` days after today ("in a week" = 7 days = 6 days after today).
+- **Done test**: evidence on the deadline that the outcome is reached, at the level of the material's hardest assessments (final exam, starred exercises, or a working build). Having read or watched everything is not evidence.
 
-Infer what the request and the material state. Ask about the rest in one round, each question with a recommended answer so "yes" accepts it, and wait.
+Infer what the request, the material, or an existing `plan.json` already states. Ask about any missing or ambiguous facts in one round—each with a recommended answer so "yes" accepts it—and wait. When `ask_user` is available, use it with the recommended answer preselected.
 
-**Done:** all three facts are fixed.
+**Done:** outcome, deadline, and done test are all fixed.
 
 ## 3. Draft the units
 
-Plot for a fast, capable learner, aiming at mastery of the whole scope:
+Plan for a fast, capable learner aiming at mastery of the whole scope:
 
-- Group units into modules that follow the material's own chapters or parts.
-- Give each unit one checkable objective ("derive the IEEE 754 encoding of -6.25", "write a malloc that passes the trace tests") that a focused learner finishes in one sitting.
-- Make an objective to build, run, or compute a `lab` unit, and one to explain or derive a `concept` unit, using the material's own exercises and labs. When the done test is an exam or a graded build, end the last day with a `test` unit that runs it.
-- Schedule prerequisites first, spread units evenly over the days to the deadline, and leave the last day light for the test and catch-up.
-- Leave out material that `learner.md`, existing notes under `<topic>/`, or the learner's request show they already command.
+<unit_rules>
+- **Modules:** group units into kebab-case modules matching the material's chapters or parts.
+- **Objectives:** give each unit one checkable objective (e.g., "derive the IEEE 754 encoding of -6.25", "write a malloc that passes the trace tests") finishable in one sitting.
+- **Kinds:** use `concept` for objectives to explain or derive, and `lab` for objectives to build, run, or compute, drawing from the material's own exercises and labs. Always teach before practice: every `lab` unit must follow an earlier `concept` unit (scheduled on the same or an earlier day) listed in `requires` (directly or through an earlier `lab`).
+- **Final test:** when `doneTest` is an exam or graded build, end the last day with a `test` unit that runs it, with `requires` listing the terminal units it assesses.
+- **Pacing:** schedule prerequisites first and spread units evenly across the days to the deadline. On multi-day plans, leave the last day light (only the `test` unit, or at most one new unit when there is no `test` unit) for testing and catch-up.
+- **Exclusions:** omit material that `learner.md`, existing notes under `<topic>/`, or the learner's request show they already command.
+</unit_rules>
 
-When the scope does not fit before the deadline, keep the outcome and the done test, show the units per day it would take, and ask the learner to choose a named cut of the lowest-value units or a later deadline; recommend one.
+If the scope does not fit before the deadline, keep the outcome and done test, show the units per day it would take, ask the learner to choose between a named cut of the lowest-value units or a later deadline (recommending one), and wait.
 
-**Done:** every unit has a module, kind, checkable objective, sources, prerequisites, and day within the deadline.
+**Done:** every unit has a module, kind, checkable objective, sources, prerequisites, and a day on or before the deadline.
 
 ## 4. Confirm once
 
-Show the course compactly: outcome, done test, deadline, one line per day listing its units (kind, module, title), and any material left out. Ask the learner to approve it or name changes. Apply requested changes without showing the plan again, unless a change alters the done test or the deadline.
+Present the plan compactly: outcome, done test, deadline, one line per day listing its units (`kind`, `module`, `title`), and any omitted material. Ask the learner to approve or name changes, and wait.
+
+Apply requested changes and move to step 5 without re-confirming, unless a change alters `doneTest` or `deadline`—in that case, confirm once more.
 
 **Done:** the learner approved, or named changes you applied.
 
 ## 5. Save and check
 
-Write `.courses/<topic>/plan.json` in the format of [references/plan.md](references/plan.md), then run `node <skill-dir>/scripts/plan_check.mjs .courses/<topic>/plan.json` and fix every problem it reports.
+Read [references/plan.md](references/plan.md) and write `.courses/<topic>/plan.json`. Run:
+
+```bash
+node <skill-dir>/scripts/plan_check.mjs .courses/<topic>/plan.json
+```
+
+The script exits 1 with one problem per line when invalid, or exits 0 with a summary line when valid. Fix every reported problem and re-run until it exits 0.
 
 **Done:** `plan_check.mjs` exits 0. Report `.courses/<topic>/plan.json` and today's scheduled units.

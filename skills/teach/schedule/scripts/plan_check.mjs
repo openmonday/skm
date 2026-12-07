@@ -31,7 +31,7 @@ export function checkPlan(plan) {
     return problems;
   }
 
-  const days = new Map();
+  const seen = new Map();
   plan.units.forEach((unit, i) => {
     const at = `units[${i}]`;
     if (!unit || typeof unit !== "object" || Array.isArray(unit)) {
@@ -41,7 +41,7 @@ export function checkPlan(plan) {
     const name = text(unit.slug) ? `${at} (${unit.slug})` : at;
     for (const key of Object.keys(unit)) if (!UNIT_FIELDS.has(key)) problems.push(`${name}: unknown field "${key}"`);
     if (!text(unit.slug) || !SLUG.test(unit.slug)) problems.push(`${name}: slug must be kebab-case`);
-    else if (days.has(unit.slug)) problems.push(`${name}: duplicate slug`);
+    else if (seen.has(unit.slug)) problems.push(`${name}: duplicate slug`);
     if (!text(unit.module) || !SLUG.test(unit.module)) problems.push(`${name}: module must be kebab-case`);
     for (const key of ["title", "objective"]) if (!text(unit[key])) problems.push(`${name}: ${key} must be a non-empty string`);
     if (!KINDS.has(unit.kind)) problems.push(`${name}: kind must be concept, lab, or test`);
@@ -56,17 +56,25 @@ export function checkPlan(plan) {
       }
     }
 
+    let hasConcept = unit.kind === "concept";
     if (!Array.isArray(unit.requires)) problems.push(`${name}: requires must be an array of slugs`);
     else {
       for (const req of unit.requires) {
         if (req === unit.slug) problems.push(`${name}: requires itself`);
-        else if (!days.has(req)) problems.push(`${name}: requires "${req}", which is not an earlier unit`);
-        else if (isDate(unit.day) && isDate(days.get(req)) && days.get(req) > unit.day && unit.status === "planned") {
-          problems.push(`${name}: scheduled ${unit.day}, before required "${req}" on ${days.get(req)}`);
+        else if (!seen.has(req)) problems.push(`${name}: requires "${req}", which is not an earlier unit`);
+        else {
+          const prev = seen.get(req);
+          if (prev.hasConcept) hasConcept = true;
+          if (isDate(unit.day) && isDate(prev.day) && prev.day > unit.day && unit.status === "planned") {
+            problems.push(`${name}: scheduled ${unit.day}, before required "${req}" on ${prev.day}`);
+          }
         }
       }
+      if (unit.kind === "lab" && !hasConcept) {
+        problems.push(`${name}: lab must require an earlier concept unit`);
+      }
     }
-    if (text(unit.slug) && !days.has(unit.slug)) days.set(unit.slug, unit.day);
+    if (text(unit.slug) && !seen.has(unit.slug)) seen.set(unit.slug, { day: unit.day, kind: unit.kind, hasConcept });
   });
   return problems;
 }

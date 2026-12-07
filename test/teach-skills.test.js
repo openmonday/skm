@@ -105,7 +105,11 @@ test('copies shared by several teach skills stay identical', () => {
 });
 
 test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
-  const ok = goal(t, [unit('a', '2025-12-01'), unit('b', '2025-12-02', { requires: ['a'] })]);
+  const ok = goal(t, [
+    unit('a', '2025-12-01'),
+    unit('b', '2025-12-02', { kind: 'lab', requires: ['a'] }),
+    unit('c', '2025-12-02', { kind: 'lab', requires: ['b'] }),
+  ]);
   assert.equal(node(script('schedule', 'plan_check.mjs'), join(ok, 'plan.json')).status, 0);
 
   const bad = goal(t, [
@@ -115,10 +119,21 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     unit('d', '2025-12-01', { requires: ['e'], status: 'done', extra: 1 }),
     unit('e', '2025-12-01', { module: 'Not Kebab' }),
     unit('f', '2025-12-01', { minutes: 30 }),
+    unit('g', '2025-12-01', { kind: 'lab' }),
+    unit('h', '2025-12-02', { kind: 'lab', requires: ['g'] }),
   ], { dailyMinutes: 100 });
   const result = node(script('schedule', 'plan_check.mjs'), join(bad, 'plan.json'));
   assert.equal(result.status, 1);
-  for (const problem of ['requires "b", which is not an earlier unit', 'after the deadline', 'unknown field "extra"', 'module must be kebab-case', 'unknown field "minutes"', 'unknown field "dailyMinutes"']) {
+  for (const problem of [
+    'requires "b", which is not an earlier unit',
+    'after the deadline',
+    'unknown field "extra"',
+    'module must be kebab-case',
+    'unknown field "minutes"',
+    'unknown field "dailyMinutes"',
+    'units[6] (g): lab must require an earlier concept unit',
+    'units[7] (h): lab must require an earlier concept unit',
+  ]) {
     assert.ok(result.stderr.includes(problem), problem);
   }
 });
@@ -213,6 +228,30 @@ test('due lists due units across courses first, including unreviewed done units 
   assert.equal(all.items[0].noteExists, true);
   assert.equal(all.items[1].noteExists, false);
   assert.deepEqual(due('--limit', '1').items.map(i => i.unit), ['b']);
+});
+
+test('reviews_due --workspace and review_record include standalone archived notes', t => {
+  const ws = temp(t, 'workspace-notes-');
+  const courseDir = join(ws, '.courses', 'cs');
+  mkdirSync(courseDir, { recursive: true });
+  writeFileSync(join(courseDir, 'plan.json'), JSON.stringify({
+    title: 'CS', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-05', status: 'active',
+    units: [unit('u1', '2025-12-01', { status: 'done' }), unit('u2', '2025-12-02')],
+  }));
+  mkdirSync(join(ws, 'http', 'labs', 'cors'), { recursive: true });
+  writeFileSync(join(ws, 'http', 'cors.md'), '# CORS\n');
+  writeFileSync(join(ws, 'http', 'labs', 'cors', 'README.md'), '# ignore lab readme\n');
+  mkdirSync(join(ws, 'logs'), { recursive: true });
+  writeFileSync(join(ws, 'logs', '2025-12-01.md'), '# ignore log\n');
+
+  const out = JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), '--workspace', ws, '--date', '2099-01-01', '--json').stdout);
+  assert.deepEqual(out.items.map(i => i.unit).sort(), ['cors', 'u1']);
+  assert.equal(out.items.find(i => i.unit === 'cors').noteExists, true);
+
+  const httpCourse = join(ws, '.courses', 'http');
+  assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'cors', 'pass', '--date', '2025-12-02').status, 0);
+  assert.equal(read(httpCourse, 'reviews.json').items[0].box, 2);
+  assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'missing', 'pass', '--date', '2025-12-02').status, 1);
 });
 
 test('transcript prints one day of dialogue from the active branches of pi sessions', t => {
