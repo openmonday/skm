@@ -36,10 +36,10 @@ Infer what the request, the material, or an existing `plan.json` already states.
 Plan for a fast, capable learner aiming at mastery of the whole scope:
 
 <unit_rules>
-- **Modules:** group units into kebab-case modules matching the material's chapters or parts.
+- **Modules:** group units into modules matching the material's chapters or parts.
 - **Objectives:** give each unit one checkable objective (e.g., "derive the IEEE 754 encoding of -6.25", "write a malloc that passes the trace tests") finishable in one sitting.
-- **Kinds:** use `concept` for objectives to explain or derive, and `lab` for objectives to build, run, or compute, drawing from the material's own exercises and labs. Always teach before practice: every `lab` unit must follow an earlier `concept` unit (scheduled on the same or an earlier day) listed in `requires` (directly or through an earlier `lab`).
-- **Final test:** when `doneTest` is an exam or graded build, end the last day with a `test` unit that runs it, with `requires` listing the terminal units it assesses.
+- **Kinds:** use `concept` for objectives to explain, derive, or work out by hand, and `lab` only for parts that require writing and running code (drawing from the material's coding exercises and labs—avoid adding unnecessary `lab` units). Always teach before practice: never bundle new theory into a `lab` unit, and make every `lab` directly practice or verify earlier `concept` units.
+- **Final test:** when `doneTest` is an exam or graded build, end the last day with a `test` unit that runs it, assessing the terminal units.
 - **Pacing:** schedule prerequisites first and spread units evenly across the days to the deadline. On multi-day plans, leave the last day light (only the `test` unit, or at most one new unit when there is no `test` unit) for testing and catch-up.
 - **Exclusions:** omit material that `learner.md`, existing notes under `<topic>/`, or the learner's request show they already command.
 </unit_rules>

@@ -22,7 +22,7 @@ Run `node <skill-dir>/scripts/units_today.mjs .courses/<topic> --write`. It upda
 | `deadline passed` | Ask whether to extend `deadline` in `plan.json` or mark `status` as `abandoned`, and wait. If extended, update `plan.json` and re-run `units_today.mjs`; if abandoned, update `plan.json` and stop. |
 | `all units done` | Report that the course is complete, and stop. |
 
-Read `.courses/<topic>/learner.md` when present to check `Commands` and `Gaps` for today's units and their `requires`. Also check the most recent file in `logs/` (when present) for `Retry` items or `Stuck points` tagged `<topic>/`, and treat them alongside `learner.md` `Gaps` in step 2.
+Read `.courses/<topic>/learner.md` when present to check `Commands` and `Gaps` for today's units, their `requires`, and any `concepts` they practice. Also check the most recent file in `logs/` (when present) for `Retry` items or `Stuck points` tagged `<topic>/`, and treat them alongside `learner.md` `Gaps` in step 2.
 
 **Done:** `units_today.mjs` lists at least one unit for today.
 
@@ -40,7 +40,7 @@ For the first unit of the session, list today's agenda (one line per unit: `kind
 
 For `concept` and `lab` units, set the starting point from `learner.md`:
 
-- **Recorded gap** on this unit or a unit in `requires`: ask that idea on a new case first, and teach it when the answer is wrong.
+- **Recorded gap** on this unit, a unit in `requires`, or a unit in `concepts`: ask that idea on a new case first, and teach it when the answer is wrong.
 - **Prerequisites in `Commands`** with no `Gaps`: start directly at the unit's objective.
 - **Level unclear** (`learner.md` missing or silent on the prerequisites): ask one diagnostic question (up to two if needed) on a prerequisite the objective rests on, and start teaching from where the answer lands.
 

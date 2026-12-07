@@ -126,7 +126,8 @@ function discoverWorkspace(workspaceDir) {
   return [...topics].sort().map((topic) => loadTopic(path.join(workspaceDir, ".courses", topic)));
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const realpath = (file) => { try { return fs.realpathSync(file); } catch { return path.resolve(file); } };
+const isMain = process.argv[1] && realpath(process.argv[1]) === realpath(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
   const valueOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);

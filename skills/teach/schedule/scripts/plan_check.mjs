@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLAN_FIELDS = new Set(["title", "outcome", "doneTest", "start", "deadline", "status", "units"]);
-const UNIT_FIELDS = new Set(["slug", "title", "module", "objective", "kind", "day", "requires", "sources", "status"]);
+const UNIT_FIELDS = new Set(["slug", "title", "module", "objective", "kind", "day", "concepts", "requires", "sources", "status"]);
 const GOAL_STATUSES = new Set(["active", "done", "abandoned"]);
 const UNIT_STATUSES = new Set(["planned", "done", "skipped"]);
 const KINDS = new Set(["concept", "lab", "test"]);
@@ -56,7 +56,7 @@ export function checkPlan(plan) {
       }
     }
 
-    let hasConcept = unit.kind === "concept";
+    const ancestors = new Set();
     if (!Array.isArray(unit.requires)) problems.push(`${name}: requires must be an array of slugs`);
     else {
       for (const req of unit.requires) {
@@ -64,22 +64,49 @@ export function checkPlan(plan) {
         else if (!seen.has(req)) problems.push(`${name}: requires "${req}", which is not an earlier unit`);
         else {
           const prev = seen.get(req);
-          if (prev.hasConcept) hasConcept = true;
+          ancestors.add(req);
+          for (const a of prev.ancestors) ancestors.add(a);
           if (isDate(unit.day) && isDate(prev.day) && prev.day > unit.day && unit.status === "planned") {
             problems.push(`${name}: scheduled ${unit.day}, before required "${req}" on ${prev.day}`);
           }
         }
       }
-      if (unit.kind === "lab" && !hasConcept) {
-        problems.push(`${name}: lab must require an earlier concept unit`);
+    }
+
+    if (unit.kind === "lab") {
+      if (!Array.isArray(unit.concepts) || unit.concepts.length === 0) {
+        problems.push(`${name}: lab must list at least one concept slug in concepts`);
+      }
+    } else if (unit.concepts !== undefined) {
+      problems.push(`${name}: concepts is only valid on lab units`);
+    }
+
+    if (Array.isArray(unit.concepts)) {
+      for (const c of unit.concepts) {
+        if (!text(c)) problems.push(`${name}: concepts must contain non-empty strings`);
+        else if (c === unit.slug) problems.push(`${name}: concepts cannot include itself`);
+        else if (!seen.has(c)) problems.push(`${name}: concepts "${c}", which is not an earlier unit`);
+        else {
+          const target = seen.get(c);
+          if (target.kind !== "concept") {
+            problems.push(`${name}: concepts "${c}" is ${target.kind}, not a concept unit`);
+          }
+          if (isDate(unit.day) && isDate(target.day) && target.day > unit.day && unit.status === "planned") {
+            problems.push(`${name}: scheduled ${unit.day}, before concept "${c}" on ${target.day}`);
+          }
+          if (Array.isArray(unit.requires) && !ancestors.has(c)) {
+            problems.push(`${name}: concepts "${c}" must be in requires (directly or through an earlier unit)`);
+          }
+        }
       }
     }
-    if (text(unit.slug) && !seen.has(unit.slug)) seen.set(unit.slug, { day: unit.day, kind: unit.kind, hasConcept });
+    if (text(unit.slug) && !seen.has(unit.slug)) seen.set(unit.slug, { day: unit.day, kind: unit.kind, ancestors });
   });
   return problems;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const realpath = (file) => { try { return fs.realpathSync(file); } catch { return path.resolve(file); } };
+const isMain = process.argv[1] && realpath(process.argv[1]) === realpath(fileURLToPath(import.meta.url));
 if (isMain) {
   const file = process.argv[2];
   if (!file) {

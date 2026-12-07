@@ -4,7 +4,7 @@ The learner solves a real problem in `<topic>/<module>/labs/<slug>/`, and an exe
 
 ## 1. Choose the task
 
-Use the unit's `objective` and `sources` in `plan.json`. Prefer the material's own exercise (a problem set, a lab, or the hardest-rated end-of-chapter problem) over an invented one. The task must make the learner use the objective, not restate it.
+Use the unit's `objective` and `sources` in `plan.json`, and read any archived notes of its `concepts` units (`<topic>/<module>/<slug>.md`) when present to keep terms and notation consistent. Prefer the material's own exercise (a problem set, a lab, or the hardest-rated end-of-chapter problem) over an invented one. The task must make the learner use the objective, not restate it.
 
 ## 2. Build and hand over
 
