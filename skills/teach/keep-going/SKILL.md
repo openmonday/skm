@@ -1,6 +1,6 @@
 ---
 name: keep-going
-description: Teach the next planned units of a course in courses/<topic>/ (generating Folio study units for concepts and running labs/tests), updating plan.json and learner.md as each unit finishes.
+description: Teach the next planned units of a course in courses/<topic>/ (generating linked concept study pages and running labs/tests), updating plan.json and learner.md as each unit finishes.
 disable-model-invocation: true
 argument-hint: "Course path or topic (e.g. courses/<topic>/)"
 ---

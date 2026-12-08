@@ -1,14 +1,14 @@
 # Concept unit
 
-Generate a folder of linked pure-Markdown knowledge points in `courses/<topic>/<module>/<slug>/` (one `.md` file per knowledge point, chained via `prev` / `next` front matter) for Folio to render interactively, then resolve only the points where the learner gets stuck.
+Write the unit as a chain of pure-Markdown files in `courses/<topic>/<module>/<slug>/` (**one file per knowledge point**), then resolve only the points where the learner gets stuck.
 
 ## 1. Load the unit
 
-Read the unit's `objective`, `module`, and `sources` in `plan.json`, plus any prior study units of its `requires` units (`courses/<topic>/<req-module>/<req-slug>/`) when present to keep terms and notation consistent.
+Read the unit's `objective`, `module`, and `sources` in `plan.json`, plus prior units in `requires` (`courses/<topic>/<req-module>/<req-slug>/`) when present to keep notation consistent.
 
-## 2. Write the knowledge-point files
+## 2. Generate the knowledge points
 
-Break the unit's objective into 3–6 focused knowledge points, ordered from motivation/intuition to mechanism and edge cases. Write one pure-Markdown file per knowledge point in `courses/<topic>/<module>/<slug>/`:
+Split the objective into focused knowledge points (one `.md` file per knowledge point):
 
 ```text
 courses/<topic>/<module>/<slug>/
@@ -18,7 +18,7 @@ courses/<topic>/<module>/<slug>/
   assets/               # optional SVG diagrams
 ```
 
-Each file uses `prev` / `next` in front matter (no `mode` flag needed — Folio detects study chains automatically from `prev` / `next`):
+File format (omit `prev` on the first file, `next` on the last):
 
 ```markdown
 ---
@@ -47,19 +47,17 @@ next: 03-<next-point>.md
 > <Reference answer revealed on click.>
 ```
 
-Authoring rules:
+- **Why before how:** introduce each mechanism by the problem it solves or what breaks without it before stating the rule.
+- **Concrete before abstract:** trace a small concrete example step by step first, then generalize to the formula—unpack multi-step expressions instead of writing dense summaries.
+- **Zero assumed vocabulary:** define every abbreviation, symbol, and operator in plain language on first use (e.g. `DES (Data Encryption Standard)`, `||` for concatenation).
+- **Draw diagrams liberally:** whenever a concept involves data flow, structure, state transitions, or geometry, render an SVG to `courses/<topic>/<module>/<slug>/assets/` (per [diagrams.md](diagrams.md)) and embed it via `![...](assets/<name>.svg)`.
+- Run `node <skill-dir>/scripts/check_unit.mjs courses/<topic>/<module>/<slug>` and fix any reported issues.
 
-- **Chain every file cleanly:** Omit `prev` (or set `prev: null`) on the first file, omit `next` (or set `next: null`) on the last file, and link every adjacent pair with exact sibling filenames (`01-....md`, `02-....md`).
-- **One idea per file:** Keep each file concise (~2–4 minutes of reading). Start from zero with intuition and a concrete small example. Expand abbreviations on first use (e.g., `OFB (Output Feedback)`) and define every formula symbol before using it in a check.
-- **Diagrams when structure matters:** For data flow, module wiring, state transitions, or encrypt/decrypt symmetry, render an SVG diagram to `courses/<topic>/<module>/<slug>/assets/` (read [diagrams.md](diagrams.md) first) and link it with a relative path `assets/<file>.svg`.
-- **End each file with `## Check`:** Include 1–2 targeted `###` questions (MCQ via GFM checkboxes `- [ ]` / `- [x]` + `>` explanation, or open-ended reflection via `>` alone). No raw HTML or custom code fences.
-- **Verify against sources:** Take facts from the unit's `sources`; verify specialized or easy-to-misremember claims against a primary source.
-
-After writing the files, tell the learner the folder path `courses/<topic>/<module>/<slug>/` and list the generated files with one-line summaries, then wait for them to study in Folio and reply (either pasting doubts from Folio's Review drawer or confirming they are done).
+Share the folder path and a one-line list of the files, then wait for the learner to review them and reply.
 
 ## 3. Resolve doubts & confirm
 
-- **Learner pastes doubts:** Address only the flagged files directly in chat using concrete numbers, bit-level traces, or a simpler diagram — never repeat the same abstract wording. If a file in `courses/<topic>/<module>/<slug>/` was unclear, refine it in place so Folio live-reloads the improved version. Ask one brief follow-up check only for the repaired gap.
-- **Learner reports no doubts (or clears all doubts):** The unit passes. Proceed to Section 3 of `SKILL.md` to finish the unit.
+- **Learner sends doubts:** Explain only the flagged points using concrete examples, traces, or a simpler diagram, and refine the corresponding `.md` file if its explanation was unclear.
+- **No doubts left:** Proceed to Section 3 of `SKILL.md` to finish the unit.
 
-**Done:** the study folder `courses/<topic>/<module>/<slug>/` is written and the learner has cleared all doubts.
+**Done:** `check_unit.mjs` passes on `courses/<topic>/<module>/<slug>/` and all learner doubts are resolved.
