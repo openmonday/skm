@@ -1,6 +1,6 @@
 # Outputs
 
-## logs/<YYYY-MM-DD>.md
+## notes/logs/<YYYY-MM-DD>.md
 
 ```markdown
 # 2025-12-03 review

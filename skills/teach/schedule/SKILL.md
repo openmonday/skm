@@ -1,23 +1,23 @@
 ---
 name: schedule
-description: Plan a deadline-bound learning goal as scheduled units in .courses/<topic>/plan.json.
+description: Plan a deadline-bound learning goal as scheduled units in courses/<topic>/plan.json.
 disable-model-invocation: true
 argument-hint: "What do you want to master, and by when?"
 ---
 
 # Schedule a course
 
-Turn a deadline-bound learning goal (such as "finish CS:APP chapters 2–3 and solve their homework problems within 7 days") into `.courses/<topic>/plan.json`: one-objective units grouped by module and scheduled from today (day 1) to the deadline.
+Turn a deadline-bound learning goal (such as "finish CS:APP chapters 2–3 and solve their homework problems within 7 days") into `courses/<topic>/plan.json`: one-objective units grouped by module and scheduled from today (day 1) to the deadline.
 
 ## 1. Read the ground
 
 If the learner gave no goal or topic, ask what they want to master and by when, and wait.
 
-Pick a kebab-case `<topic>`, reusing an existing `.courses/<topic>/` or `<topic>/` folder when the goal belongs to it. When `.courses/<topic>/plan.json` already exists, this run revises it: keep `start` unchanged, keep every `done` unit's `slug`, `module`, `day`, and `status`, preserve unchanged units' `slug` and `module`, and change only what the learner asked.
+Pick a kebab-case `<topic>`, reusing an existing `courses/<topic>/` or `notes/<topic>/` folder when the goal belongs to it. When `courses/<topic>/plan.json` already exists, this run revises it: keep `start` unchanged, keep every `done` unit's `slug`, `module`, `day`, and `status`, preserve unchanged units' `slug` and `module`, and change only what the learner asked.
 
-Read `.courses/<topic>/learner.md` and any notes under `<topic>/` when present. Gather the remaining facts from the material itself: syllabus, table of contents, exercise sets, exams, and any local files or links the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
+Read `courses/<topic>/learner.md` and any notes under `notes/<topic>/` when present. Gather the remaining facts from the material itself: syllabus, table of contents, exercise sets, exams, and any local files or links the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
 
-**Done:** you know the chapters, lectures, and exercise sets the goal covers, plus what `learner.md` and `<topic>/` show the learner already commands.
+**Done:** you know the chapters, lectures, and exercise sets the goal covers, plus what `learner.md` and `notes/<topic>/` show the learner already commands.
 
 ## 2. Fix the goal
 
@@ -41,7 +41,7 @@ Plan for a fast, capable learner aiming at mastery of the whole scope:
 - **Kinds:** use `concept` for objectives to explain, derive, or work out by hand, and `lab` only for parts that require writing and running code (drawing from the material's coding exercises and labs—avoid adding unnecessary `lab` units). Always teach before practice: never bundle new theory into a `lab` unit, and make every `lab` directly practice or verify earlier `concept` units.
 - **Final test:** when `doneTest` is an exam or graded build, end the last day with a `test` unit that runs it, assessing the terminal units.
 - **Pacing:** schedule prerequisites first and spread units evenly across the days to the deadline. On multi-day plans, leave the last day light (only the `test` unit, or at most one new unit when there is no `test` unit) for testing and catch-up.
-- **Exclusions:** omit material that `learner.md`, existing notes under `<topic>/`, or the learner's request show they already command.
+- **Exclusions:** omit material that `learner.md`, existing notes under `notes/<topic>/`, or the learner's request show they already command.
 </unit_rules>
 
 If the scope does not fit before the deadline, keep the outcome and done test, show the units per day it would take, ask the learner to choose between a named cut of the lowest-value units or a later deadline (recommending one), and wait.
@@ -58,12 +58,12 @@ Apply requested changes and move to step 5 without re-confirming, unless a chang
 
 ## 5. Save and check
 
-Read [references/plan.md](references/plan.md) and write `.courses/<topic>/plan.json`. Run:
+Read [references/plan.md](references/plan.md) and write `courses/<topic>/plan.json`. Run:
 
 ```bash
-node <skill-dir>/scripts/plan_check.mjs .courses/<topic>/plan.json
+node <skill-dir>/scripts/plan_check.mjs courses/<topic>/plan.json
 ```
 
 The script exits 1 with one problem per line when invalid, or exits 0 with a summary line when valid. Fix every reported problem and re-run until it exits 0.
 
-**Done:** `plan_check.mjs` exits 0. Report `.courses/<topic>/plan.json` and today's scheduled units.
+**Done:** `plan_check.mjs` exits 0. Report `courses/<topic>/plan.json` and today's scheduled units.

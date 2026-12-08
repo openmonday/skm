@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // List finished course units and archived standalone notes in drill order.
 // Usage: node reviews_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]
-// A course dir is .courses/<topic>. Finished non-test units in plan.json and archived
-// notes under <topic>/ default to box 1, due the day after completion (or note mtime),
-// until .courses/<topic>/reviews.json records a review for them.
+// A course dir is courses/<topic>. Finished non-test units in plan.json and archived
+// notes under notes/<topic>/ default to box 1, due the day after completion (or note mtime),
+// until courses/<topic>/reviews.json records a review for them.
 // Due items come first (oldest due date, then lowest box), then not-yet-due items
 // (lowest box first), marked early.
 import fs from "node:fs";
@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DAY_MS = 86400000;
-const SKIP_DIRS = new Set([".courses", "logs", "node_modules", "labs", "assets"]);
+const SKIP_DIRS = new Set(["courses", "logs", "node_modules", "labs", "assets"]);
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 const byDueThenBox = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.box - b.box);
@@ -24,7 +24,7 @@ function localDate(now = new Date()) {
 
 export function notePath(courseDir, module, slug) {
   const dir = path.resolve(courseDir);
-  return path.join(path.dirname(path.dirname(dir)), path.basename(dir), module ?? "", `${slug}.md`);
+  return path.join(path.dirname(path.dirname(dir)), "notes", path.basename(dir), module ?? "", `${slug}.md`);
 }
 
 export function discoverNotes(topicDir, relModule = null) {
@@ -99,31 +99,37 @@ function loadTopic(courseDir) {
   const reviewsFile = path.join(courseDir, "reviews.json");
   const plan = fs.existsSync(planFile) ? JSON.parse(fs.readFileSync(planFile, "utf8")) : { units: [] };
   const reviews = fs.existsSync(reviewsFile) ? JSON.parse(fs.readFileSync(reviewsFile, "utf8")) : { items: [] };
-  const topicDir = path.join(path.dirname(path.dirname(path.resolve(courseDir))), path.basename(path.resolve(courseDir)));
+  const resolved = path.resolve(courseDir);
+  const topicDir = path.join(path.dirname(path.dirname(resolved)), "notes", path.basename(resolved));
   const notes = discoverNotes(topicDir);
   return { dir: courseDir, plan, reviews, notes };
 }
 
 function resolveCourseDir(dir) {
   const resolved = path.resolve(dir);
-  if (path.basename(path.dirname(resolved)) === ".courses") return dir;
-  return path.join(path.dirname(resolved), ".courses", path.basename(resolved));
+  const parent = path.basename(path.dirname(resolved));
+  if (parent === "courses") return dir;
+  if (parent === "notes") return path.join(path.dirname(path.dirname(resolved)), "courses", path.basename(resolved));
+  return path.join(path.dirname(resolved), "courses", path.basename(resolved));
 }
 
 function discoverWorkspace(workspaceDir) {
   const root = path.resolve(workspaceDir);
   const topics = new Set();
-  const coursesRoot = path.join(root, ".courses");
+  const coursesRoot = path.join(root, "courses");
   if (fs.existsSync(coursesRoot)) {
     for (const entry of fs.readdirSync(coursesRoot, { withFileTypes: true })) {
       if (entry.isDirectory() && !entry.name.startsWith(".")) topics.add(entry.name);
     }
   }
-  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
-    if (discoverNotes(path.join(root, entry.name)).length > 0) topics.add(entry.name);
+  const notesRoot = path.join(root, "notes");
+  if (fs.existsSync(notesRoot)) {
+    for (const entry of fs.readdirSync(notesRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
+      if (discoverNotes(path.join(notesRoot, entry.name)).length > 0) topics.add(entry.name);
+    }
   }
-  return [...topics].sort().map((topic) => loadTopic(path.join(workspaceDir, ".courses", topic)));
+  return [...topics].sort().map((topic) => loadTopic(path.join(workspaceDir, "courses", topic)));
 }
 
 const realpath = (file) => { try { return fs.realpathSync(file); } catch { return path.resolve(file); } };

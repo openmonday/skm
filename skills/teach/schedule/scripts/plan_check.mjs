@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validate a .courses/<topic>/plan.json file.
+// Validate a courses/<topic>/plan.json file.
 // Usage: node plan_check.mjs <plan.json>
 // Exits 1 with one line per problem.
 import fs from "node:fs";

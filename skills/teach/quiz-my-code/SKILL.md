@@ -11,12 +11,12 @@ Turn archived study notes into hands-on coding exercises so the learner proves u
 
 ## 1. Load archived notes
 
-Scan archived study notes across the workspace (`<topic>/<module>/<slug>.md` and `<topic>/<slug>.md`, ignoring `.courses/`, `logs/`, `labs/`, `assets/`, hidden directories, and root `README.md`). When the learner named a topic, folder, or note, filter to it. If no archived notes exist, say so and stop.
+Scan archived study notes across the workspace (`notes/<topic>/<module>/<slug>.md` and `notes/<topic>/<slug>.md`, ignoring `notes/logs/`, `assets/`, hidden directories, and `README.md`). When the learner named a topic, folder, or note, filter to it. If no archived notes exist, say so and stop.
 
-Read `.courses/<topic>/learner.md`, `.courses/<topic>/plan.json`, and recent `logs/` files when present. Prioritize notes that have:
+Read `courses/<topic>/learner.md`, `courses/<topic>/plan.json`, and recent `notes/logs/` files when present. Prioritize notes that have:
 
-1. Recorded `Gaps` in `learner.md` or recurring stuck points in `logs/`.
-2. Mechanisms, algorithms, invariants, or protocols that have not yet been proven in code (`labs/`).
+1. Recorded `Gaps` in `learner.md` or recurring stuck points in `notes/logs/`.
+2. Mechanisms, algorithms, invariants, or protocols that have not yet been proven in code (`labs/<topic>/`).
 3. Ideas that connect across two archived notes when the learner asks for a combined drill.
 
 Pick one target note (or ask the learner to choose when they requested a menu), state the chosen note and exercise goal in one line, and open the exercise in step 2 in the same message.
@@ -36,7 +36,7 @@ Pick the exercise form that best tests the note's mechanism:
 
 For **Implement**, **Debug**, and **Extend**:
 
-- Place starter files and an executable check in a practice directory beside the note (`<topic>/<module>/labs/practice-<slug>/` for a course note, `<topic>/labs/practice-<slug>/` for a standalone note), using tools already installed with no added dependencies.
+- Place starter files and an executable check in the mirrored lab directory (`labs/<topic>/<module>/practice-<slug>/` for a course note, `labs/<topic>/practice-<slug>/` for a standalone note), using tools already installed with no added dependencies.
 - Run the check against the starter first to confirm it runs and fails for the expected reason, then present the task, path, and check command.
 - Use unseen cases that do not appear in the archived note or logs.
 
@@ -51,7 +51,7 @@ Follow these coaching rules throughout the exercise:
 
 ## 3. Update learner state and report
 
-Update `.courses/<topic>/learner.md` (creating `.courses/<topic>/` and `learner.md` if missing) for today's date (`YYYY-MM-DD`):
+Update `courses/<topic>/learner.md` (creating `courses/<topic>/` and `learner.md` if missing) for today's date (`YYYY-MM-DD`):
 
 - Record unaided passing implementations or fixes under `## Commands` by slug.
 - Move a previously recorded gap from an earlier date to `## Commands` when the learner solved it unaided in code today.

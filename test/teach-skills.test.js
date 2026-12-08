@@ -31,7 +31,7 @@ function unit(slug, day, extra = {}) {
 }
 
 function goal(t, units, extra = {}) {
-  const dir = join(temp(t, 'workspace-'), '.courses', 'topic');
+  const dir = join(temp(t, 'workspace-'), 'courses', 'topic');
   mkdirSync(dir, { recursive: true });
   const plan = { title: 'T', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-03', status: 'active', units, ...extra };
   writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan));
@@ -107,8 +107,8 @@ test('copies shared by several teach skills stay identical', () => {
 test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
   const ok = goal(t, [
     unit('a', '2025-12-01'),
-    unit('b', '2025-12-02', { kind: 'lab', requires: ['a'] }),
-    unit('c', '2025-12-02', { kind: 'lab', requires: ['b'] }),
+    unit('b', '2025-12-02', { kind: 'lab', requires: ['a'], concepts: ['a'] }),
+    unit('c', '2025-12-02', { kind: 'lab', module: 'other', requires: ['b'], concepts: ['a'] }),
   ]);
   assert.equal(node(script('schedule', 'plan_check.mjs'), join(ok, 'plan.json')).status, 0);
 
@@ -118,9 +118,10 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     unit('c', '2025-12-04', { requires: ['b'] }),
     unit('d', '2025-12-01', { requires: ['e'], status: 'done', extra: 1 }),
     unit('e', '2025-12-01', { module: 'Not Kebab' }),
-    unit('f', '2025-12-01', { minutes: 30 }),
+    unit('f', '2025-12-01', { minutes: 30, concepts: ['b'] }),
     unit('g', '2025-12-01', { kind: 'lab' }),
-    unit('h', '2025-12-02', { kind: 'lab', requires: ['g'] }),
+    unit('h', '2025-12-02', { kind: 'lab', requires: ['g'], concepts: ['g'] }),
+    unit('i', '2025-12-02', { kind: 'lab', requires: ['a'], concepts: ['b'] }),
   ], { dailyMinutes: 100 });
   const result = node(script('schedule', 'plan_check.mjs'), join(bad, 'plan.json'));
   assert.equal(result.status, 1);
@@ -131,8 +132,10 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     'module must be kebab-case',
     'unknown field "minutes"',
     'unknown field "dailyMinutes"',
-    'units[6] (g): lab must require an earlier concept unit',
-    'units[7] (h): lab must require an earlier concept unit',
+    'units[5] (f): concepts is only valid on lab units',
+    'units[6] (g): lab must list at least one concept slug in concepts',
+    'units[7] (h): concepts "g" is lab, not a concept unit',
+    'units[8] (i): concepts "b" must be in requires (directly or through an earlier unit)',
   ]) {
     assert.ok(result.stderr.includes(problem), problem);
   }
@@ -214,7 +217,7 @@ test('due lists due units across courses first, including unreviewed done units 
     { unit: 'b', box: 1, due: '2025-12-02', history: [] },
     { unit: 'c', box: 3, due: '2025-12-09', history: [] },
   ] }));
-  const note = join(dirname(dirname(two)), 'topic', 'mod', 'b.md');
+  const note = join(dirname(dirname(two)), 'notes', 'topic', 'mod', 'b.md');
   mkdirSync(dirname(note), { recursive: true });
   writeFileSync(note, 'note');
   const due = (...args) => JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
@@ -232,23 +235,24 @@ test('due lists due units across courses first, including unreviewed done units 
 
 test('reviews_due --workspace and review_record include standalone archived notes', t => {
   const ws = temp(t, 'workspace-notes-');
-  const courseDir = join(ws, '.courses', 'cs');
+  const courseDir = join(ws, 'courses', 'cs');
   mkdirSync(courseDir, { recursive: true });
   writeFileSync(join(courseDir, 'plan.json'), JSON.stringify({
     title: 'CS', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-05', status: 'active',
     units: [unit('u1', '2025-12-01', { status: 'done' }), unit('u2', '2025-12-02')],
   }));
-  mkdirSync(join(ws, 'http', 'labs', 'cors'), { recursive: true });
-  writeFileSync(join(ws, 'http', 'cors.md'), '# CORS\n');
-  writeFileSync(join(ws, 'http', 'labs', 'cors', 'README.md'), '# ignore lab readme\n');
-  mkdirSync(join(ws, 'logs'), { recursive: true });
-  writeFileSync(join(ws, 'logs', '2025-12-01.md'), '# ignore log\n');
+  mkdirSync(join(ws, 'notes', 'http'), { recursive: true });
+  mkdirSync(join(ws, 'labs', 'http', 'cors'), { recursive: true });
+  writeFileSync(join(ws, 'notes', 'http', 'cors.md'), '# CORS\n');
+  writeFileSync(join(ws, 'labs', 'http', 'cors', 'README.md'), '# ignore lab readme\n');
+  mkdirSync(join(ws, 'notes', 'logs'), { recursive: true });
+  writeFileSync(join(ws, 'notes', 'logs', '2025-12-01.md'), '# ignore log\n');
 
   const out = JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), '--workspace', ws, '--date', '2099-01-01', '--json').stdout);
   assert.deepEqual(out.items.map(i => i.unit).sort(), ['cors', 'u1']);
   assert.equal(out.items.find(i => i.unit === 'cors').noteExists, true);
 
-  const httpCourse = join(ws, '.courses', 'http');
+  const httpCourse = join(ws, 'courses', 'http');
   assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'cors', 'pass', '--date', '2025-12-02').status, 0);
   assert.equal(read(httpCourse, 'reviews.json').items[0].box, 2);
   assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'missing', 'pass', '--date', '2025-12-02').status, 1);
@@ -291,4 +295,41 @@ test('transcript prints one day of dialogue from the active branches of pi sessi
   ]);
   assert.deepEqual(result.sessions[1].messages.map(m => m.text), ['again']);
   assert.match(run('--date', '2025-12-03').stdout, /No study messages/);
+});
+
+test('teach skill CLI scripts execute when invoked through project-local symlinks', t => {
+  const ws = temp(t, 'symlink-scripts-');
+  const env = { ...process.env };
+  delete env.SKM_HOME;
+  delete env.SKM_TARGET_DIR;
+  execFileSync(process.execPath, [cli, 'add', 'schedule', 'keep-going', 'quiz-me', 'recap'], { cwd: ws, env });
+
+  const courseDir = join(ws, 'courses', 'topic');
+  mkdirSync(courseDir, { recursive: true });
+  writeFileSync(join(courseDir, 'plan.json'), JSON.stringify({
+    title: 'T', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-02', status: 'active',
+    units: [unit('a', '2025-12-01')],
+  }));
+
+  const linked = (skill, name) => join(ws, '.agents/skills', skill, 'scripts', name);
+  const check = node(linked('schedule', 'plan_check.mjs'), join(courseDir, 'plan.json'));
+  assert.equal(check.status, 0);
+  assert.match(check.stdout, /ok, 0\/1 units done/);
+
+  const today = node(linked('keep-going', 'units_today.mjs'), courseDir, '--date', '2025-12-01', '--json');
+  assert.equal(today.status, 0);
+  assert.deepEqual(JSON.parse(today.stdout).units.map(u => u.slug), ['a']);
+
+  assert.equal(node(linked('keep-going', 'unit_finish.mjs'), courseDir, 'a', '--date', '2025-12-01').status, 0);
+  assert.equal(node(linked('quiz-me', 'review_record.mjs'), courseDir, 'a', 'pass', '--date', '2025-12-01').status, 0);
+
+  const due = node(linked('quiz-me', 'reviews_due.mjs'), courseDir, '--date', '2025-12-02', '--json');
+  assert.equal(due.status, 0);
+  assert.equal(JSON.parse(due.stdout).items.length, 1);
+
+  const sessions = join(ws, 'agent', 'sessions', '--empty--');
+  mkdirSync(sessions, { recursive: true });
+  const tr = node(linked('recap', 'transcript.mjs'), '--sessions', sessions, '--date', '2025-12-02');
+  assert.equal(tr.status, 0);
+  assert.match(tr.stdout, /No study messages/);
 });

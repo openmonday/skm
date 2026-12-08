@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mark a unit done in .courses/<topic>/plan.json.
+// Mark a unit done in courses/<topic>/plan.json.
 // Usage: node unit_finish.mjs <course-dir> <unit-slug> [--date YYYY-MM-DD]
 // Sets the unit's status to done and its day to the completion date. When no
 // planned unit remains, sets the plan's status to done.

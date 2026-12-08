@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const INTERVALS = [1, 2, 4, 8, 16];
 const DAY_MS = 86400000;
-const SKIP_DIRS = new Set([".courses", "logs", "node_modules", "labs", "assets"]);
+const SKIP_DIRS = new Set(["courses", "logs", "node_modules", "labs", "assets"]);
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
 function localDate(now = new Date()) {
@@ -48,7 +48,7 @@ if (isMain) {
   const planFile = path.join(courseDir, "plan.json");
   const reviewsFile = path.join(courseDir, "reviews.json");
   const resolvedCourse = path.resolve(courseDir);
-  const topicDir = path.join(path.dirname(path.dirname(resolvedCourse)), path.basename(resolvedCourse));
+  const topicDir = path.join(path.dirname(path.dirname(resolvedCourse)), "notes", path.basename(resolvedCourse));
 
   let plan = null;
   let reviews = { items: [] };

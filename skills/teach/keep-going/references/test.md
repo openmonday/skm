@@ -1,6 +1,6 @@
 # Test unit
 
-The test unit runs the plan's `doneTest`. Read `doneTest` and the `objective` of every `done` unit in `plan.json`, plus any notes under `<topic>/` when present.
+The test unit runs the plan's `doneTest`. Read `doneTest` and the `objective` of every `done` unit in `plan.json`, plus any notes under `notes/<topic>/` when present.
 
 1. Present the whole test at once under `doneTest`'s conditions: unseen problems at the material's assessment level across the finished units, timed when `doneTest` is timed. Tell the learner to work without notes.
 2. Grade after the learner submits every answer. A correct, complete answer passes; anything else fails.

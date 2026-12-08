@@ -1,6 +1,6 @@
 ---
 name: recap
-description: Review a day's study dialogue, re-ask stuck points, and write logs/<date>.md.
+description: Review a day's study dialogue, re-ask stuck points, and write notes/logs/<date>.md.
 disable-model-invocation: true
 argument-hint: "Which day? (default: today)"
 ---
@@ -13,7 +13,7 @@ Retrospect a day of study from what was actually said: where the learner got stu
 
 Run `node <skill-dir>/scripts/transcript.mjs [--date YYYY-MM-DD] > <temp-file>` from the workspace root and read the whole file. It prints the learner's and the agent's messages from that day's sessions in this directory, in order, defaulting to today unless the learner names another date. When it reports no messages, say so and stop.
 
-Also read `plan.json` and `learner.md` (when present) of each course under `.courses/` whose subject or units appear in the day's dialogue, plus any `logs/` files from the seven days before the reviewed date.
+Also read `plan.json` and `learner.md` (when present) of each course under `courses/` whose subject or units appear in the day's dialogue, plus any `notes/logs/` files from the seven days before the reviewed date.
 
 **Done:** you have read every message of the day, the matching course files, and the recent logs.
 
@@ -51,11 +51,11 @@ Handle each answer as follows:
 
 ## 4. Write the log
 
-Read [references/outputs.md](references/outputs.md) and write `logs/<YYYY-MM-DD>.md` for the reviewed day.
+Read [references/outputs.md](references/outputs.md) and write `notes/logs/<YYYY-MM-DD>.md` for the reviewed day.
 
-For each `<topic>` that had stuck points (whether from a planned course or standalone study), also update `.courses/<topic>/learner.md` (creating it if missing) for the reviewed date:
+For each `<topic>` that had stuck points (whether from a planned course or standalone study), also update `courses/<topic>/learner.md` (creating it if missing) for the reviewed date:
 
 - Add or append the date under `## Gaps` for each unresolved or recurring wrong model.
 - When a previously recorded gap from an earlier date was answered correctly unaided on a new case today, move it from `## Gaps` to `## Commands`.
 
-**Done:** `logs/<YYYY-MM-DD>.md` and any affected `learner.md` files are updated. Show the log path and its `Retry` and `Tomorrow` sections.
+**Done:** `notes/logs/<YYYY-MM-DD>.md` and any affected `learner.md` files are updated. Show the log path and its `Retry` and `Tomorrow` sections.

@@ -11,15 +11,15 @@ Review all archived study notes through Q&A to find the edge of what the learner
 
 ## 1. Load archived notes
 
-When the learner names specific topics or folders (such as `.courses/<topic>/` or `<topic>/`), pass them; otherwise scan the whole workspace:
+When the learner names specific topics or folders (such as `courses/<topic>/` or `notes/<topic>/`), pass them; otherwise scan the whole workspace:
 
 ```bash
 node <skill-dir>/scripts/reviews_due.mjs --workspace .
 ```
 
-It lists every finished course unit from `.courses/*/plan.json` and every archived standalone note under `<topic>/` in drill order (`due` items first, then `early`), paired with its note path and `.courses/<topic>/reviews.json` state. If it lists 0 items, say no archived notes or finished units were found and stop.
+It lists every finished course unit from `courses/*/plan.json` and every archived standalone note under `notes/<topic>/` in drill order (`due` items first, then `early`), paired with its note path and `courses/<topic>/reviews.json` state. If it lists 0 items, say no archived notes or finished units were found and stop.
 
-Read each existing note, each topic's `.courses/<topic>/learner.md` when present, and any files in `logs/`, and list the wrong models and stuck points that concern these items.
+Read each existing note, each topic's `courses/<topic>/learner.md` when present, and any files in `notes/logs/`, and list the wrong models and stuck points that concern these items.
 
 **Done:** you have the drill order and the list of known weak points.
 
@@ -48,7 +48,7 @@ Ask one question per `due` item at the level of its objective (for a `lab` unit,
 When a `fail` was answered `sure`, ask what made the wrong answer feel right before correcting it. Record the first question's result for each item with:
 
 ```bash
-node <skill-dir>/scripts/review_record.mjs .courses/<topic> <slug> pass|fail
+node <skill-dir>/scripts/review_record.mjs courses/<topic> <slug> pass|fail
 ```
 
 ### Go deeper
@@ -67,7 +67,7 @@ Leave an item after repairing its first miss, or after level 5 without one.
 
 ## 3. Update learner state and report
 
-For each quizzed `<topic>`, update `.courses/<topic>/learner.md` (creating it if missing) for today's date (`YYYY-MM-DD`):
+For each quizzed `<topic>`, update `courses/<topic>/learner.md` (creating it if missing) for today's date (`YYYY-MM-DD`):
 
 - Move any previously recorded gap from an earlier date to `## Commands` when the learner answered it unaided and `sure` on a new case today.
 - Add or append today's date under `## Gaps` for any new or recurring wrong model exposed during due review or deeper probing.
