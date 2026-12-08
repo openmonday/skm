@@ -11,7 +11,15 @@
       "to-issues",
       "wait-what"
     ],
-    "teach": ["schedule", "keep-going", "write-notes", "recap", "quiz-me", "quiz-my-code"],
+    "teach": [
+      "schedule",
+      "keep-going",
+      "teach-me",
+      "write-notes",
+      "recap",
+      "quiz-me",
+      "quiz-my-code"
+    ],
     "meta": ["extract-skills", "polish-skill"],
     "misc": ["polish-cli"]
   }
