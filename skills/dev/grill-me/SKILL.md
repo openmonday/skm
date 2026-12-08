@@ -27,6 +27,8 @@ Each round, ask every open decision whose prerequisites are settled, then wait f
 
 </round-format>
 
+When the `ask_user` tool is available, ask each round with it instead: one question per open decision, with the choices as options and your recommended answer as `recommended` (preselected). Otherwise use the format above.
+
 **Done:** every branch of the design tree is visited and nothing is silently assumed.
 
 ## 3. Close
