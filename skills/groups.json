@@ -20,6 +20,7 @@
       "quiz-me",
       "quiz-my-code"
     ],
+    "web": ["agent-browser", "browser-debug"],
     "meta": ["extract-skills", "polish-skill"],
     "misc": ["optimize", "polish-cli"]
   }
