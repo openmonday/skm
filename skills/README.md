@@ -48,4 +48,7 @@ Install with `skm add @meta`. `extract-skills` captures reusable workflows, and 
 
 ## Misc
 
-Install with `skm add @misc`. `polish-cli` improves human-facing CLI output while preserving scripting interfaces.
+Install both with `skm add @misc` or choose one by name, such as `skm add optimize`.
+
+- `/optimize` chooses, implements, and verifies the most valuable project improvements. Add a goal or bug report to focus the work.
+- `/polish-cli` improves human-facing CLI output while preserving scripting interfaces.

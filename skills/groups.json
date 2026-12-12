@@ -21,6 +21,6 @@
       "quiz-my-code"
     ],
     "meta": ["extract-skills", "polish-skill"],
-    "misc": ["polish-cli"]
+    "misc": ["optimize", "polish-cli"]
   }
 }
