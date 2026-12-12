@@ -30,17 +30,17 @@ A possible workflow is `/draw-map` once → `/research` (optional) → `/grill-m
 
 ## Teach
 
-Install with `skm add @teach` and run the skills from the root of your study workspace. Each skill has one job and hands off only through workspace documents: `/schedule` plans into `.courses/<topic>/plan.json`, `/keep-going` teaches planned units to completion, `/teach-me` teaches any topic on demand, `/write-notes` generates lesson notes from conversation context, `/quiz-me` reviews concepts across finished units, `/quiz-my-code` runs an exercise on session code changes, and `/recap` retrospects the day into `logs/<date>.md` and `learner.md`. See the [study workflow](teach/README.md).
+Install with `skm add @teach` and run from the root of your study workspace. See the [study workflow](teach/README.md) for file locations and handoffs.
 
-| Skill          | Purpose                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `schedule`     | Plan a deadline-bound goal as scheduled units in `.courses/<topic>/plan.json`                     |
-| `keep-going`   | Teach planned units to completion and mark them done in `plan.json`                               |
-| `teach-me`     | Teach any topic or problem on demand in conversation and record notes                             |
-| `write-notes`  | Generate lesson notes from the current conversation context                                       |
-| `quiz-me`      | Review concepts from finished units with spaced retrieval and deep probing                        |
-| `quiz-my-code` | Practice code written or changed in the current session                                           |
-| `recap`        | Retrospect the day's study dialogue, re-ask stuck points, write `logs/<date>.md` and `learner.md` |
+| Skill | Purpose |
+| --- | --- |
+| `schedule` | Plan units at the agreed depth and deadline in `courses/<topic>/plan.json` |
+| `keep-going` | Generate concept pages, run labs and tests, and track progress |
+| `teach-me` | Teach a concept or problem on demand without a plan |
+| `write-notes` | Archive a lesson from the conversation under `notes/<topic>/` |
+| `quiz-me` | Review finished units and standalone notes with spaced retrieval |
+| `quiz-my-code` | Turn archived notes into hands-on coding exercises |
+| `recap` | Revisit the day's sticking points and update `notes/logs/` and `learner.md` |
 
 ## Meta
 
