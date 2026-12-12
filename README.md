@@ -25,10 +25,9 @@ skills/
 │   ├── draw-map/
 │   │   └── SKILL.md
 │   └── ...
+├── meta/
+├── misc/
 └── teach/
-    ├── keep-going/
-    │   └── SKILL.md
-    └── ...
 ```
 
 Set `SKM_HOME` to override this root. Skills are discovered recursively at directories containing `SKILL.md`; each directory's basename is its short skill name. Duplicate physical skill directories with the same basename are an error. Project symlinks use flat names, such as `.agents/skills/draw-map`, regardless of category depth.
@@ -41,12 +40,12 @@ Set `SKM_HOME` to override this root. Skills are discovered recursively at direc
 {
   "groups": {
     "dev": ["draw-map", "show-me", "wait-what"],
-    "teach": ["keep-going", "show-me"]
+    "teach": ["schedule", "keep-going"]
   }
 }
 ```
 
-This example shows a subset of the bundled skills. Groups may share skills across categories; `show-me` belongs to both `dev` and `teach`. Edit `groups.json` to maintain group membership.
+This example shows a subset of the bundled skills. Custom groups can share skills across categories. Edit `groups.json` to maintain group membership.
 
 ## Commands
 
@@ -79,4 +78,4 @@ When a command selects the same skill more than once, `add` warns on stderr with
 
 Project installations default to `.agents/skills`. Set `SKM_TARGET_DIR` to change that directory, using a path relative to the current project or an absolute path.
 
-For the bundled skills and the dev workflow, see [skills/README.md](skills/README.md).
+For the bundled groups and workflows, see [skills/README.md](skills/README.md).
