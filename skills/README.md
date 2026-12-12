@@ -1,6 +1,6 @@
 # Skills
 
-This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. `groups.json` defines the `dev`, `teach`, `meta`, and `misc` groups.
+This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. `groups.json` defines the `dev`, `teach`, `web`, `meta`, and `misc` groups.
 
 ## Development
 
@@ -41,6 +41,10 @@ Install with `skm add @teach` and run from the root of your study workspace. See
 | `quiz-me` | Review finished units and standalone notes with spaced retrieval |
 | `quiz-my-code` | Turn archived notes into hands-on coding exercises |
 | `recap` | Revisit the day's sticking points and update `notes/logs/` and `learner.md` |
+
+## Web
+
+Install `skm add @web` for browser interaction, DevTools inspection, debugging and frontend acceptance checks. See [Web workflows](web/README.md) for setup and task selection.
 
 ## Meta
 

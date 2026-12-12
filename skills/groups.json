@@ -20,7 +20,12 @@
       "quiz-me",
       "quiz-my-code"
     ],
-    "web": ["agent-browser", "browser-debug"],
+    "web": [
+      "agent-browser",
+      "chrome-devtools",
+      "browser-debug",
+      "browser-check"
+    ],
     "meta": ["extract-skills", "polish-skill"],
     "misc": ["optimize", "polish-cli"]
   }
