@@ -1,5 +1,7 @@
 # plan.json
 
+Record the agreed scope and target depth together in `outcome`. Use `doneTest` to describe how the learner will demonstrate that level of understanding.
+
 ```json
 {
   "title": "CS:APP data representation",
