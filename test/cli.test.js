@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { getConfig } from '../src/config.js';
+import { readCatalog } from '../src/catalog.js';
+import { installSkills } from '../src/links.js';
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL('..', import.meta.url));
@@ -419,6 +421,90 @@ for (const args of [['alpha', '--copy'], ['--copy', '--group', 'core'], ['@core'
     assert.equal(installed.skills.find(({ name }) => name === 'alpha').installed, true);
   });
 }
+
+test('a broken supporting link leaves a fresh project untouched and allows a retry', async (t) => {
+  const data = await fixture(t);
+  await fs.symlink('missing.md', path.join(data.beta, 'guide.md'));
+  const before = await snapshot(data.root);
+  await expectFailure(['add', '--copy', '@core'], data, (stderr) => {
+    assert.match(stderr, /beta/);
+    assert.match(stderr, /guide\.md|missing\.md/);
+  });
+  assert.deepEqual(await snapshot(data.root), before);
+
+  await fs.writeFile(path.join(data.beta, 'missing.md'), 'guide\n');
+  const { stdout } = await run(['add', '--copy', '@core'], data);
+  assert.match(stdout, /copied alpha\n.*copied beta/);
+  assert.deepEqual((await fs.readdir(target(data))).sort(), ['alpha', 'beta']);
+  const guide = target(data, 'beta/guide.md');
+  assert.ok((await fs.lstat(guide)).isFile());
+  assert.equal(await fs.readFile(guide, 'utf8'), 'guide\n');
+});
+
+test('a failed copy preserves existing links for the whole selection', async (t) => {
+  const data = await fixture(t);
+  await run(['add', '@core'], data);
+  await fs.symlink('missing.md', path.join(data.beta, 'guide.md'));
+  const before = await snapshot(data.root);
+  await expectFailure(['add', '--copy', '@core'], data, (stderr) => assert.match(stderr, /beta/));
+  assert.deepEqual(await snapshot(data.root), before);
+});
+
+for (const copy of [false, true]) {
+  test(`a late ${copy ? 'copy' : 'link'} failure restores replaced links and removes new installs`, async (t) => {
+    const data = await fixture(t);
+    const config = getConfig(data.project, { SKM_HOME: data.home });
+    await createSkill(data.home, 'engineering/gamma');
+    await fs.mkdir(target(data), { recursive: true });
+    await fs.symlink('../old-alpha', target(data, 'alpha'), 'dir');
+    await fs.symlink('../old-gamma', target(data, 'gamma'), 'dir');
+    const before = await snapshot(data.root);
+    const output = [];
+    const rename = fs.rename;
+    let failed = false;
+    t.mock.method(fs, 'rename', async (from, to) => {
+      if (!failed && to === target(data, 'gamma')) {
+        failed = true;
+        throw new Error('simulated rename failure');
+      }
+      return rename(from, to);
+    });
+    const catalog = await readCatalog(config);
+    await assert.rejects(
+      installSkills(config, catalog, ['@core', 'gamma'], (line) => output.push(line), console.warn, { copy }),
+      /simulated rename failure/,
+    );
+    assert.deepEqual(output, []);
+    assert.deepEqual(await snapshot(data.root), before);
+  });
+}
+
+test('if one link cannot be restored, other installs roll back and the backup is reported', async (t) => {
+  const data = await fixture(t);
+  await run(['add', '@core'], data);
+  const config = getConfig(data.project, { SKM_HOME: data.home });
+  const catalog = await readCatalog(config);
+  const rename = fs.rename;
+  let blocked = false;
+  t.mock.method(fs, 'rename', async (from, to) => {
+    if (!blocked && to === target(data, 'beta')) {
+      blocked = true;
+      await fs.writeFile(to, 'project content\n', { flag: 'wx' });
+    }
+    return rename(from, to);
+  });
+
+  let message;
+  await assert.rejects(installSkills(config, catalog, ['@core'], assert.fail, assert.fail, { copy: true }), (error) => {
+    message = error.message;
+    return /Rollback failed: .*beta.*not a symlink/.test(message);
+  });
+  await assertLink(target(data, 'alpha'), data.alpha);
+  const staging = (await fs.readdir(target(data))).find((entry) => entry.startsWith('.skm-'));
+  assert.equal(await fs.readFile(target(data, 'beta'), 'utf8'), 'project content\n');
+  assert.ok(staging && message.includes(target(data, staging)));
+  await assertLink(path.join(target(data, staging), '.previous', 'beta'), data.beta);
+});
 
 test('copy mode replaces an existing link without changing its source', async (t) => {
   const data = await fixture(t);

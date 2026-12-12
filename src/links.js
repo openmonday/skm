@@ -1,13 +1,21 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-async function pathExists(filePath) {
+async function existingLink(name, destination) {
   try {
-    await fs.lstat(filePath);
-    return true;
+    if (!(await fs.lstat(destination)).isSymbolicLink()) {
+      throw new Error(`Cannot install "${name}": ${destination} already exists and is not a symlink.`);
+    }
+    return await fs.readlink(destination);
   } catch (error) {
-    if (error.code === 'ENOENT') return false;
+    if (error.code === 'ENOENT') return null;
     throw error;
+  }
+}
+
+async function checkDestination(name, destination, expected) {
+  if (await existingLink(name, destination) !== expected) {
+    throw new Error(`Cannot install "${name}": ${destination} changed during installation.`);
   }
 }
 
@@ -15,51 +23,97 @@ export function linkPointsTo(linkPath, linkTarget, sourcePath) {
   return path.resolve(path.dirname(linkPath), linkTarget) === path.resolve(sourcePath);
 }
 
+async function removeCreatedDirs(targetDir, firstCreated) {
+  // mkdir reports the first directory it created. Never remove its parent.
+  let dir = targetDir;
+  while (dir === firstCreated || dir.startsWith(firstCreated + path.sep)) {
+    try {
+      await fs.rmdir(dir);
+    } catch (error) {
+      if (error.code === 'ENOTEMPTY' || error.code === 'ENOENT') return;
+      throw error;
+    }
+    dir = path.dirname(dir);
+  }
+}
+
+async function stageChanges(staging, changes, copy) {
+  for (const { name, source } of changes) {
+    const staged = path.join(staging, name);
+    if (copy) {
+      await fs.cp(source, staged, { recursive: true, dereference: true, force: false, errorOnExist: true });
+    } else {
+      await fs.symlink(source, staged, 'dir');
+    }
+  }
+}
+
+async function applyChanges(targetDir, changes, copy) {
+  const created = await fs.mkdir(targetDir, { recursive: true });
+  const undo = [];
+  let staging;
+  try {
+    // Stage on the target filesystem so publishing only needs renames.
+    staging = await fs.mkdtemp(path.join(targetDir, '.skm-'));
+    const backups = path.join(staging, '.previous');
+    if (changes.some(({ previous }) => previous !== null)) await fs.mkdir(backups);
+    await stageChanges(staging, changes, copy);
+
+    for (const { name, destination, previous } of changes) {
+      await checkDestination(name, destination, previous);
+      const staged = path.join(staging, name);
+      const backup = path.join(backups, name);
+      // Keep the link itself, including its exact relative or dangling target.
+      if (previous !== null) await fs.rename(destination, backup);
+      let installed = false;
+      undo.push(async () => {
+        if (installed) await fs.rename(destination, staged);
+        if (previous !== null) {
+          await checkDestination(name, destination, null);
+          await fs.rename(backup, destination);
+        }
+      });
+      await fs.rename(staged, destination);
+      installed = true;
+    }
+  } catch (error) {
+    const failures = [];
+    for (const restore of undo.reverse()) {
+      try {
+        await restore();
+      } catch (rollbackError) {
+        failures.push(rollbackError.message);
+      }
+    }
+    if (failures.length) {
+      throw new Error(`${error.message}. Rollback failed: ${failures.join('; ')}. Backups kept in ${staging}.`);
+    }
+    if (staging) await fs.rm(staging, { recursive: true, force: true });
+    if (created) await removeCreatedDirs(targetDir, created);
+    throw error;
+  }
+  await fs.rm(staging, { recursive: true, force: true });
+}
+
 export async function installSkills(config, catalog, names, output = console.log, warn = console.warn, { copy = false } = {}) {
   const selected = resolveNames(catalog, names, warn);
-  await fs.mkdir(config.targetDir, { recursive: true });
+  const changes = [];
+  const messages = [];
   for (const name of selected) {
-    const linkPath = path.join(config.targetDir, name);
-    if (await pathExists(linkPath) && !(await fs.lstat(linkPath)).isSymbolicLink()) {
-      throw new Error(`Cannot install "${name}": ${linkPath} already exists and is not a symlink.`);
-    }
-  }
-
-  for (const name of selected) {
-    const linkPath = path.join(config.targetDir, name);
-    const sourcePath = catalog.skills.get(name);
-    const exists = await pathExists(linkPath);
-
-    if (exists) {
-      const stat = await fs.lstat(linkPath);
-      if (!stat.isSymbolicLink()) {
-        throw new Error(`Cannot install "${name}": ${linkPath} already exists and is not a symlink.`);
-      }
-      const currentTarget = await fs.readlink(linkPath);
-      if (!copy && linkPointsTo(linkPath, currentTarget, sourcePath)) {
-        output(`already linked ${name}`);
-        continue;
-      }
-      await fs.unlink(linkPath);
-      if (copy) {
-        await fs.cp(sourcePath, linkPath, { recursive: true, dereference: true, force: false, errorOnExist: true });
-        output(`copied ${name}`);
-      } else {
-        await fs.symlink(sourcePath, linkPath, 'dir');
-        output(`updated ${name}`);
-      }
+    const destination = path.join(config.targetDir, name);
+    const source = catalog.skills.get(name);
+    const previous = await existingLink(name, destination);
+    if (!copy && previous !== null && linkPointsTo(destination, previous, source)) {
+      messages.push(`already linked ${name}`);
       continue;
     }
-
-    if (copy) {
-      await fs.cp(sourcePath, linkPath, { recursive: true, dereference: true, force: false, errorOnExist: true });
-      output(`copied ${name}`);
-    } else {
-      await fs.symlink(sourcePath, linkPath, 'dir');
-      output(`linked ${name}`);
-    }
+    changes.push({ name, source, destination, previous });
+    const action = copy ? 'copied' : previous === null ? 'linked' : 'updated';
+    messages.push(`${action} ${name}`);
   }
 
+  if (changes.length) await applyChanges(path.resolve(config.targetDir), changes, copy);
+  for (const message of messages) output(message);
   return selected;
 }
 

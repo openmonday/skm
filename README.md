@@ -76,6 +76,8 @@ When a command selects the same skill more than once, `add` warns on stderr with
 
 `--copy` copies the complete skill directory, including supporting files and subdirectories, and dereferences source symlinks so the installed files do not require symlink support. It can replace an existing project symlink with a copy. Existing real files and directories are never overwritten; to refresh a copied skill or switch it back to a symlink, remove its installed directory first and run `add` again. Copies do not receive source edits automatically. `list` recognizes same-name directories containing a `SKILL.md` file as installed.
 
+`add` prepares the entire selection before replacing any project links. If a source file can’t be copied, fix the source and retry the same command. If a later install step fails, `add` rolls back earlier changes. If it can’t restore a link, it reports where it kept the backup.
+
 Project installations default to `.agents/skills`. Set `SKM_TARGET_DIR` to change that directory, using a path relative to the current project or an absolute path.
 
 For the bundled groups and workflows, see [skills/README.md](skills/README.md).
