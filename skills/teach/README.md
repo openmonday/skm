@@ -5,7 +5,7 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
 | `schedule` | Lay down the critical path (`outcome`, `proof`, and 3–6 capability `landmark`s) | `plan.json`, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/plan.json` |
-| `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `profile.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `profile.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
+| `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `profile.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `profile.md`, `notes/<topic>/<landmark>.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
 | `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/profile.md`, `notes/<topic>/assets/` |
 | `write-notes` | Archive a lesson note from the conversation context | Current conversation, `plan.json` (when present), existing note | `notes/<topic>/<slug>.md` |
 | `quiz-me` | Quiz finished landmarks and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `profile.md`, all `notes/<topic>/` notes, `notes/logs/` | `plan.json` (landmark `box`/`due`), `courses/<topic>/profile.md` |

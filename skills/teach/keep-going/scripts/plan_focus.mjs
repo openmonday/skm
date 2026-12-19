@@ -31,13 +31,14 @@ export function focus(plan, today) {
 
   let active = spine.find((n) => n.status === "active") ?? null;
   let promoted = null;
-  if (!active) {
-    const nextReady = spine.find(isReady) ?? openSpine[0] ?? null;
-    if (nextReady) {
-      nextReady.status = "active";
-      active = nextReady;
-      promoted = nextReady.slug;
+  if (!active && openSpine.length > 0) {
+    const nextReady = spine.find(isReady) ?? null;
+    if (!nextReady) {
+      throw new Error(`no ready landmark or proof among open critical nodes (${openSpine.map((n) => n.slug).join(", ")}); check requires in plan.json`);
     }
+    nextReady.status = "active";
+    active = nextReady;
+    promoted = nextReady.slug;
   }
 
   let status = "on track";
@@ -111,13 +112,15 @@ if (isMain) {
   }
   const planFile = path.join(courseDir, "plan.json");
   let plan;
+  let focused;
   try {
     plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
+    focused = focus(plan, today);
   } catch (err) {
     console.error(`plan_focus.mjs: ${err.message}`);
     process.exit(1);
   }
-  const { _dirty, ...result } = focus(plan, today);
+  const { _dirty, ...result } = focused;
   if (flag("--write") && _dirty) fs.writeFileSync(planFile, `${JSON.stringify(plan, null, 2)}\n`);
   console.log(flag("--json") ? JSON.stringify(result, null, 2) : format(result));
 }

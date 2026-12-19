@@ -13,7 +13,7 @@ Turn a multi-session learning goal into `courses/<topic>/plan.json`: a concise *
 
 If the learner gave no goal or topic, ask what capability they want to build and wait. If the request is just one isolated question or quick concept with no multi-session goal, explain it directly instead of creating a course plan.
 
-Pick a kebab-case `<topic>`, reusing an existing `courses/<topic>/` or `notes/<topic>/` folder when the goal belongs to it. When `courses/<topic>/plan.json` already exists, this run revises it: preserve `start` and all `done` nodes (`slug`, `day`, `status`, `around`), keep existing `slug`s where unchanged, and modify only what the learner asked.
+Pick a kebab-case `<topic>`, reusing an existing `courses/<topic>/` or `notes/<topic>/` folder when the goal belongs to it. When `courses/<topic>/plan.json` already exists, this run revises it: preserve `start`, keep all `done` nodes (`slug`, `day`, `status`, `around`, `box`, `due`), keep existing `slug`s where unchanged, and modify only what the learner asked.
 
 Read `courses/<topic>/profile.md` and any notes under `notes/<topic>/` when present. Inspect any local files, syllabi, exams, or project targets the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
 

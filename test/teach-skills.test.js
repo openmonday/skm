@@ -153,6 +153,7 @@ test('plan_check.mjs accepts critical path + branch plans and reports schema pro
 test('plan_focus.mjs promotes ready landmarks, lists branches, and detects deadline/completion', t => {
   const dir = goal(t, [
     landmark('l1'),
+    branch('b1', 'l1', { status: 'done', day: '2025-12-01' }),
     landmark('l2', { requires: ['l1'] }),
     { slug: 'final-proof', title: 'Final proof', objective: 'Pass', kind: 'proof', requires: ['l2'], sources: [], status: 'planned' },
   ]);
@@ -160,12 +161,12 @@ test('plan_focus.mjs promotes ready landmarks, lists branches, and detects deadl
   const first = JSON.parse(node(script('keep-going', 'plan_focus.mjs'), dir, '--date', '2025-12-01', '--json', '--write').stdout);
   assert.equal(first.promoted, 'l1');
   assert.equal(first.focus.slug, 'l1');
+  assert.deepEqual(first.branches.map(b => b.slug), ['b1']);
   assert.equal(first.status, 'on track');
   assert.equal(read(dir, 'plan.json').nodes[0].status, 'active');
 
-  assert.equal(node(script('keep-going', 'node_add.mjs'), dir, '--slug', 'b1', '--title', 'Why X', '--objective', 'Explain X', '--kind', 'concept', '--around', 'l1', '--status', 'done', '--date', '2025-12-01').status, 0);
-  const withBranch = JSON.parse(node(script('keep-going', 'plan_focus.mjs'), dir, '--date', '2025-12-02', '--json').stdout);
-  assert.deepEqual(withBranch.branches.map(b => b.slug), ['b1']);
+  const blocked = goal(t, [landmark('l1', { requires: ['missing'] })]);
+  assert.equal(node(script('keep-going', 'plan_focus.mjs'), blocked, '--date', '2025-12-01').status, 1);
 
   const dated = goal(t, [landmark('l1')], { deadline: '2025-12-03' });
   const late = JSON.parse(node(script('keep-going', 'plan_focus.mjs'), dated, '--date', '2025-12-05', '--json').stdout);
@@ -177,26 +178,20 @@ test('plan_focus.mjs promotes ready landmarks, lists branches, and detects deadl
   assert.equal(read(done, 'plan.json').status, 'done');
 });
 
-test('node_add.mjs and node_finish.mjs grow diverging branches and close completed courses', t => {
+test('node_finish.mjs marks nodes done and closes completed courses', t => {
   const dir = goal(t, [
     landmark('l1', { status: 'active' }),
+    branch('b1', 'l1', { status: 'active' }),
     landmark('l2', { requires: ['l1'] }),
     { slug: 'final-proof', title: 'Final proof', objective: 'Pass', kind: 'proof', requires: ['l2'], sources: [], status: 'planned' },
   ]);
-
-  assert.equal(node(script('keep-going', 'node_add.mjs'), dir, '--slug', 'b1', '--title', 'Trace 1', '--objective', 'Trace', '--kind', 'concept', '--around', 'l1').status, 0);
-  assert.equal(node(script('keep-going', 'node_add.mjs'), dir, '--slug', 'b2', '--title', 'Lab 1', '--objective', 'Build', '--kind', 'lab', '--around', 'l1', '--requires', 'b1').status, 0);
-  assert.equal(node(script('keep-going', 'node_add.mjs'), dir, '--slug', 'l15', '--title', 'Bridge', '--objective', 'Bridge', '--kind', 'landmark', '--requires', 'l1').status, 0);
-  assert.equal(node(script('keep-going', 'node_add.mjs'), dir, '--slug', 'bad', '--title', 'Bad', '--objective', 'X', '--kind', 'concept', '--around', 'l1', '--requires', 'ghost').status, 1);
-
-  assert.deepEqual(read(dir, 'plan.json').nodes.map(n => n.slug), ['l1', 'b1', 'b2', 'l2', 'l15', 'final-proof']);
 
   assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'missing').status, 1);
   assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'b1', '--date', '2025-12-01').status, 0);
   assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'l1', '--date', '2025-12-01').status, 0);
   assert.equal(read(dir, 'plan.json').status, 'active');
 
-  for (const s of ['l2', 'l15', 'final-proof']) {
+  for (const s of ['l2', 'final-proof']) {
     assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, s, '--date', '2025-12-03').status, 0);
   }
   assert.equal(read(dir, 'plan.json').status, 'done');
@@ -335,7 +330,10 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   assert.equal(focusOut.status, 0);
   assert.equal(JSON.parse(focusOut.stdout).focus.slug, 'a');
 
-  assert.equal(node(linked('keep-going', 'node_add.mjs'), courseDir, '--slug', 'b1', '--title', 'Branch', '--objective', 'Explore', '--kind', 'concept', '--around', 'a').status, 0);
+  const withBranch = read(courseDir, 'plan.json');
+  withBranch.nodes.push(branch('b1', 'a', { status: 'active' }));
+  writeFileSync(join(courseDir, 'plan.json'), JSON.stringify(withBranch));
+  assert.equal(node(linked('keep-going', 'plan_check.mjs'), join(courseDir, 'plan.json')).status, 0);
   assert.equal(node(linked('keep-going', 'node_finish.mjs'), courseDir, 'b1', '--date', '2025-12-01').status, 0);
   assert.equal(node(linked('keep-going', 'node_finish.mjs'), courseDir, 'a', '--date', '2025-12-01').status, 0);
   assert.equal(node(linked('quiz-me', 'review_record.mjs'), courseDir, 'a', 'pass', '--date', '2025-12-01').status, 0);

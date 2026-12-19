@@ -22,19 +22,13 @@ Follow these rules throughout the dialogue:
 - **Judge plainly and repair.** Say "wrong" and exactly what breaks when an answer misses, give the missing link in a few lines, then ask a follow-up that applies it.
 - **Light up neighbors naturally.** When comparing against an adjacent mechanism clarifies why this design works (or where its boundary breaks), contrast them concretely rather than artificially hiding related ideas.
 - **Draw when state or flow demands it.** Render static SVGs to `notes/<topic>/assets/<diagram>.svg` (per [diagrams.md](diagrams.md)) and display them whenever structure, data flow, or multi-step transitions would overload working memory.
-- **Record diverging branches in `plan.json`.** Whenever a distinct sub-mechanism, misconception repair, neighbor contrast, or hands-on coding need emerges while working on the landmark, sprout it into the graph:
+- **Record diverging branches in `plan.json`.** Whenever a distinct sub-mechanism, misconception repair, neighbor contrast, or hands-on coding need emerges while working on the landmark, add a `concept` or `lab` branch node to `nodes` in `courses/<topic>/plan.json` (`around: "<landmark-slug>"`, `status: "active"` or `"done"` with today's `day`, plus `requires` when ordered after another branch), and run:
 
 ```bash
-node <skill-dir>/scripts/node_add.mjs courses/<topic> \
-  --slug <branch-slug> \
-  --title "<Short title>" \
-  --objective "<Checkable objective>" \
-  --kind concept|lab \
-  --around <landmark-slug> \
-  --status active|done
+node <skill-dir>/scripts/plan_check.mjs courses/<topic>/plan.json
 ```
 
-Use `--requires <earlier-branch-slug>` when one branch builds on another, and run `node_finish.mjs courses/<topic> <branch-slug>` once an `active` branch is resolved. If a coding exercise is needed to build or debug the mechanism, switch to [lab.md](lab.md).
+Run `node_finish.mjs courses/<topic> <branch-slug>` once an `active` branch is resolved. If a coding exercise is needed to build or debug the mechanism, switch to [lab.md](lab.md).
 
 ## 3. Verify the capability boundary
 
