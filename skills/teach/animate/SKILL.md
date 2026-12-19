@@ -1,11 +1,11 @@
 ---
-name: animate-this
+name: animate
 description: Render a focused, continuous MP4 teaching animation with HyperFrames to courses/<topic>/<slug>/assets/<slug>.mp4 when a concept or mechanism is still unclear.
 disable-model-invocation: true
 argument-hint: "Optional: what is unclear, or <topic>/<slug>"
 ---
 
-# Animate this
+# Animate
 
 Turn the specific mechanism or sticking point from the current conversation into a short, continuous 1920x1080 MP4 teaching animation at `courses/<topic>/<slug>/assets/<slug>.mp4` using the `hyperframes` CLI.
 
