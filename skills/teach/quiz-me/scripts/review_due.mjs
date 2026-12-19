@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // List finished course landmarks (scheduled by completion day / box / due in plan.json)
 // and archived standalone notes in drill order.
-// Usage: node reviews_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]
+// Usage: node review_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -141,7 +141,7 @@ if (isMain) {
   const today = valueOf("--date") ?? localDate();
   const limit = valueOf("--limit") === undefined ? Infinity : Number(valueOf("--limit"));
   if ((!dirs.length && !workspace) || !/^\d{4}-\d{2}-\d{2}$/.test(today) || !(limit === Infinity || (Number.isInteger(limit) && limit > 0))) {
-    console.error("usage: node reviews_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]");
+    console.error("usage: node review_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]");
     process.exit(2);
   }
   const courses = [];
@@ -149,7 +149,7 @@ if (isMain) {
     if (workspace) courses.push(...discoverWorkspace(workspace));
     else for (const dir of dirs) courses.push(loadTopic(resolveCourseDir(dir)));
   } catch (err) {
-    console.error(`reviews_due.mjs: ${err.message}`);
+    console.error(`review_due.mjs: ${err.message}`);
     process.exit(1);
   }
   const result = pick(courses, today, limit);

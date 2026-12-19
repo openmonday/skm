@@ -1,11 +1,11 @@
 ---
-name: schedule
+name: roadmap
 description: Plan a learning goal as a critical path of capability landmarks toward a final proof in courses/<topic>/plan.json.
 disable-model-invocation: true
 argument-hint: "What do you want to master, and what should you be able to prove?"
 ---
 
-# Schedule a course
+# Plan a roadmap
 
 Turn a multi-session learning goal into `courses/<topic>/plan.json`: a concise **critical path** of 3–6 load-bearing capability **landmarks** leading to a final **proof**. Do not pre-slice the entire subject into daily micro-lessons up front; diverging `concept` and `lab` branches grow around each landmark during study.
 

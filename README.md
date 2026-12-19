@@ -40,7 +40,7 @@ Set `SKM_HOME` to override this root. Skills are discovered recursively at direc
 {
   "groups": {
     "dev": ["draw-map", "show-me", "wait-what"],
-    "teach": ["schedule", "keep-going"]
+    "teach": ["roadmap", "keep-going"]
   }
 }
 ```

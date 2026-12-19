@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Mark a node done in courses/<topic>/plan.json.
-// Usage: node node_finish.mjs <course-dir> <slug> [--date YYYY-MM-DD]
+// Usage: node plan_done.mjs <course-dir> <slug> [--date YYYY-MM-DD]
 // Sets the node's status to done and its day to the completion date. When no
 // planned or active landmark/proof remains, sets the plan's status to done.
 import fs from "node:fs";
@@ -16,7 +16,7 @@ function localDate(now = new Date()) {
 }
 
 function fail(message) {
-  console.error(`node_finish.mjs: ${message}`);
+  console.error(`plan_done.mjs: ${message}`);
   process.exit(1);
 }
 
@@ -28,7 +28,7 @@ if (isMain) {
   const date = dateAt >= 0 ? args[dateAt + 1] : localDate();
   const [courseDir, slug] = args.filter((arg, i) => !arg.startsWith("--") && (dateAt < 0 || i !== dateAt + 1));
   if (!courseDir || !slug || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) {
-    console.error("usage: node node_finish.mjs <course-dir> <slug> [--date YYYY-MM-DD]");
+    console.error("usage: node plan_done.mjs <course-dir> <slug> [--date YYYY-MM-DD]");
     process.exit(2);
   }
 

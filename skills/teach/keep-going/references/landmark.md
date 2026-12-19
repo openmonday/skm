@@ -28,7 +28,7 @@ Follow these rules throughout the dialogue:
 node <skill-dir>/scripts/plan_check.mjs courses/<topic>/plan.json
 ```
 
-Run `node_finish.mjs courses/<topic> <branch-slug>` once an `active` branch is resolved. If a coding exercise is needed to build or debug the mechanism, switch to [lab.md](lab.md).
+Run `plan_done.mjs courses/<topic> <branch-slug>` once an `active` branch is resolved. If a coding exercise is needed to build or debug the mechanism, switch to [lab.md](lab.md).
 
 ## 3. Verify the capability boundary
 

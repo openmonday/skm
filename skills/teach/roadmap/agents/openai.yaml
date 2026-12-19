@@ -1,5 +1,5 @@
 interface:
-  display_name: "Schedule"
+  display_name: "Roadmap"
   short_description: "Plan a learning goal as capability landmarks toward a final proof"
 policy:
   allow_implicit_invocation: false

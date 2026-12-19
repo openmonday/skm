@@ -1,11 +1,11 @@
 ---
-name: quiz-my-code
+name: quiz-code
 description: Quiz archived study notes in code form through short hands-on coding exercises (implement, debug, trace, or extend).
 disable-model-invocation: true
 argument-hint: "Optional: topic, note path, or concept to practice in code"
 ---
 
-# Quiz my code
+# Quiz code
 
 Turn archived study notes into hands-on coding exercises so the learner proves understanding in working code rather than prose.
 

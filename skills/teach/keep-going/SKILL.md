@@ -48,7 +48,7 @@ Do not pre-dump static multi-file lecture walls before teaching. Keep explanatio
 
 ## 3. Advance the boundary
 
-1. Run `node <skill-dir>/scripts/node_finish.mjs courses/<topic> <slug>`. It marks the node `done` on today's date in `plan.json` and sets `plan.status` to `done` when no critical-path node remains unfinished.
+1. Run `node <skill-dir>/scripts/plan_done.mjs courses/<topic> <slug>`. It marks the node `done` on today's date in `plan.json` and sets `plan.status` to `done` when no critical-path node remains unfinished.
 2. Read [references/profile.md](references/profile.md) and update `courses/<topic>/profile.md` (creating it if missing) for today's date.
 3. When a `landmark` finishes, archive a concise self-contained note at `notes/<topic>/<slug>.md` (covering the causal chain, concrete examples, neighbor contrast, any SVGs in `notes/<topic>/assets/`, and stuck points resolved) unless a current note already covers it.
 4. Summarize in two or three lines how the learner's capability boundary moved forward and any misconception resolved.

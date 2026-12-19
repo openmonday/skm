@@ -14,7 +14,7 @@ Review finished landmarks and archived notes through Q&A to find the edge of wha
 When the learner names specific topics or folders (such as `courses/<topic>/` or `notes/<topic>/`), pass them; otherwise scan the whole workspace:
 
 ```bash
-node <skill-dir>/scripts/reviews_due.mjs --workspace .
+node <skill-dir>/scripts/review_due.mjs --workspace .
 ```
 
 It lists every finished `landmark` from `courses/*/plan.json` (defaulting to box 1 due one day after completion `day`, or using `box` and `due` on the landmark node) followed by any other archived notes under `notes/<topic>/` (`due` landmarks first, then `early` landmarks, then archived `note`s). If it lists 0 items, say no finished landmarks or archived notes were found and stop.

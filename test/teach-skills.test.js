@@ -116,13 +116,13 @@ test('plan_check.mjs accepts critical path + branch plans and reports schema pro
     landmark('l2', { requires: ['l1'] }),
     { slug: 'final-proof', title: 'Final proof', objective: 'Pass', kind: 'proof', requires: ['l2'], sources: [], status: 'planned' },
   ]);
-  assert.equal(node(script('schedule', 'plan_check.mjs'), join(openEnded, 'plan.json')).status, 0);
+  assert.equal(node(script('roadmap', 'plan_check.mjs'), join(openEnded, 'plan.json')).status, 0);
 
   const dated = goal(t, [
     landmark('l1', { day: '2025-12-01' }),
     landmark('l2', { requires: ['l1'], day: '2025-12-03' }),
   ], { deadline: '2025-12-05' });
-  assert.equal(node(script('schedule', 'plan_check.mjs'), join(dated, 'plan.json')).status, 0);
+  assert.equal(node(script('roadmap', 'plan_check.mjs'), join(dated, 'plan.json')).status, 0);
 
   const bad = goal(t, [
     landmark('a', { requires: ['missing'], day: '2025-12-02' }),
@@ -132,7 +132,7 @@ test('plan_check.mjs accepts critical path + branch plans and reports schema pro
     branch('e', 'd', { day: '2025-12-10' }),
     branch('f', 'ghost', { minutes: 30 }),
   ], { deadline: '2025-12-05', dailyMinutes: 100 });
-  const result = node(script('schedule', 'plan_check.mjs'), join(bad, 'plan.json'));
+  const result = node(script('roadmap', 'plan_check.mjs'), join(bad, 'plan.json'));
   assert.equal(result.status, 1);
   for (const problem of [
     'requires "missing", which is not in this plan',
@@ -178,7 +178,7 @@ test('plan_focus.mjs promotes ready landmarks, lists branches, and detects deadl
   assert.equal(read(done, 'plan.json').status, 'done');
 });
 
-test('node_finish.mjs marks nodes done and closes completed courses', t => {
+test('plan_done.mjs marks nodes done and closes completed courses', t => {
   const dir = goal(t, [
     landmark('l1', { status: 'active' }),
     branch('b1', 'l1', { status: 'active' }),
@@ -186,13 +186,13 @@ test('node_finish.mjs marks nodes done and closes completed courses', t => {
     { slug: 'final-proof', title: 'Final proof', objective: 'Pass', kind: 'proof', requires: ['l2'], sources: [], status: 'planned' },
   ]);
 
-  assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'missing').status, 1);
-  assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'b1', '--date', '2025-12-01').status, 0);
-  assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, 'l1', '--date', '2025-12-01').status, 0);
+  assert.equal(node(script('keep-going', 'plan_done.mjs'), dir, 'missing').status, 1);
+  assert.equal(node(script('keep-going', 'plan_done.mjs'), dir, 'b1', '--date', '2025-12-01').status, 0);
+  assert.equal(node(script('keep-going', 'plan_done.mjs'), dir, 'l1', '--date', '2025-12-01').status, 0);
   assert.equal(read(dir, 'plan.json').status, 'active');
 
   for (const s of ['l2', 'final-proof']) {
-    assert.equal(node(script('keep-going', 'node_finish.mjs'), dir, s, '--date', '2025-12-03').status, 0);
+    assert.equal(node(script('keep-going', 'plan_done.mjs'), dir, s, '--date', '2025-12-03').status, 0);
   }
   assert.equal(read(dir, 'plan.json').status, 'done');
 });
@@ -210,7 +210,7 @@ test('review_record.mjs updates landmark box and due directly in plan.json', t =
   const first = read(dir, 'plan.json').nodes.find(n => n.slug === 'a');
   assert.equal(first.box, 3);
   assert.equal(first.due, '2025-12-08');
-  assert.equal(node(script('schedule', 'plan_check.mjs'), join(dir, 'plan.json')).status, 0);
+  assert.equal(node(script('roadmap', 'plan_check.mjs'), join(dir, 'plan.json')).status, 0);
 
   assert.equal(record('a', 'fail', '2025-12-08').status, 0);
   assert.equal(read(dir, 'plan.json').nodes.find(n => n.slug === 'a').due, '2025-12-09');
@@ -234,7 +234,7 @@ test('due lists finished landmarks by completion/due date, excluding branches an
   const note = join(dirname(dirname(two)), 'notes', 'topic', 'b.md');
   mkdirSync(dirname(note), { recursive: true });
   writeFileSync(note, 'note');
-  const due = (...args) => JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
+  const due = (...args) => JSON.parse(node(script('quiz-me', 'review_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
   const all = due();
   assert.equal(all.dueCount, 3);
   assert.deepEqual(all.items.map(i => [i.node, i.state]), [['b', 'due'], ['a', 'due'], ['d', 'due'], ['e', 'early'], ['l1', 'early']]);
@@ -247,7 +247,7 @@ test('due lists finished landmarks by completion/due date, excluding branches an
   assert.deepEqual(due('--limit', '1').items.map(i => i.node), ['b']);
 });
 
-test('reviews_due --workspace includes standalone archived notes without creating reviews.json', t => {
+test('review_due --workspace includes standalone archived notes without creating reviews.json', t => {
   const ws = temp(t, 'workspace-notes-');
   const courseDir = join(ws, 'courses', 'cs');
   mkdirSync(courseDir, { recursive: true });
@@ -262,7 +262,7 @@ test('reviews_due --workspace includes standalone archived notes without creatin
   mkdirSync(join(ws, 'notes', 'logs'), { recursive: true });
   writeFileSync(join(ws, 'notes', 'logs', '2025-12-01.md'), '# ignore log\n');
 
-  const out = JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), '--workspace', ws, '--date', '2099-01-01', '--json').stdout);
+  const out = JSON.parse(node(script('quiz-me', 'review_due.mjs'), '--workspace', ws, '--date', '2099-01-01', '--json').stdout);
   assert.deepEqual(out.items.map(i => [i.node, i.state]), [['u1', 'due'], ['cors', 'note']]);
   assert.equal(out.items.find(i => i.node === 'cors').noteExists, true);
   assert.equal(existsSync(join(ws, 'courses', 'http', 'reviews.json')), false);
@@ -312,7 +312,7 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   const env = { ...process.env };
   delete env.SKM_HOME;
   delete env.SKM_TARGET_DIR;
-  execFileSync(process.execPath, [cli, 'add', 'schedule', 'keep-going', 'quiz-me', 'recap'], { cwd: ws, env });
+  execFileSync(process.execPath, [cli, 'add', 'roadmap', 'keep-going', 'quiz-me', 'recap'], { cwd: ws, env });
 
   const courseDir = join(ws, 'courses', 'topic');
   mkdirSync(courseDir, { recursive: true });
@@ -322,7 +322,7 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   }));
 
   const linked = (skill, name) => join(ws, '.agents/skills', skill, 'scripts', name);
-  const check = node(linked('schedule', 'plan_check.mjs'), join(courseDir, 'plan.json'));
+  const check = node(linked('roadmap', 'plan_check.mjs'), join(courseDir, 'plan.json'));
   assert.equal(check.status, 0);
   assert.match(check.stdout, /ok, 0\/1 critical nodes done/);
 
@@ -334,11 +334,11 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   withBranch.nodes.push(branch('b1', 'a', { status: 'active' }));
   writeFileSync(join(courseDir, 'plan.json'), JSON.stringify(withBranch));
   assert.equal(node(linked('keep-going', 'plan_check.mjs'), join(courseDir, 'plan.json')).status, 0);
-  assert.equal(node(linked('keep-going', 'node_finish.mjs'), courseDir, 'b1', '--date', '2025-12-01').status, 0);
-  assert.equal(node(linked('keep-going', 'node_finish.mjs'), courseDir, 'a', '--date', '2025-12-01').status, 0);
+  assert.equal(node(linked('keep-going', 'plan_done.mjs'), courseDir, 'b1', '--date', '2025-12-01').status, 0);
+  assert.equal(node(linked('keep-going', 'plan_done.mjs'), courseDir, 'a', '--date', '2025-12-01').status, 0);
   assert.equal(node(linked('quiz-me', 'review_record.mjs'), courseDir, 'a', 'pass', '--date', '2025-12-01').status, 0);
 
-  const due = node(linked('quiz-me', 'reviews_due.mjs'), courseDir, '--date', '2025-12-02', '--json');
+  const due = node(linked('quiz-me', 'review_due.mjs'), courseDir, '--date', '2025-12-02', '--json');
   assert.equal(due.status, 0);
   assert.equal(JSON.parse(due.stdout).items.length, 1);
 

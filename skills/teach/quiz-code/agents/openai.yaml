@@ -1,5 +1,5 @@
 interface:
-  display_name: "Quiz My Code"
+  display_name: "Quiz Code"
   short_description: "Quiz archived study notes in code form through hands-on coding exercises"
 policy:
   allow_implicit_invocation: false

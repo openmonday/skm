@@ -12,14 +12,14 @@
       "wait-what"
     ],
     "teach": [
-      "schedule",
+      "roadmap",
       "keep-going",
       "teach-me",
       "animate",
       "write-notes",
       "recap",
       "quiz-me",
-      "quiz-my-code"
+      "quiz-code"
     ],
     "web": [
       "agent-browser",
