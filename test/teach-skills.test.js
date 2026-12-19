@@ -202,25 +202,32 @@ test('node_add.mjs and node_finish.mjs grow diverging branches and close complet
   assert.equal(read(dir, 'plan.json').status, 'done');
 });
 
-test('review_record.mjs moves Leitner boxes and rejects unfinished nodes', t => {
-  const dir = goal(t, [landmark('a', { status: 'done', day: '2025-12-01' }), landmark('b')]);
+test('review_record.mjs updates landmark box and due directly in plan.json', t => {
+  const dir = goal(t, [
+    landmark('a', { status: 'done', day: '2025-12-01' }),
+    branch('br', 'a', { status: 'done', day: '2025-12-01' }),
+    landmark('b', { requires: ['a'] }),
+  ]);
   const record = (slug, result, date) => node(script('quiz-me', 'review_record.mjs'), dir, slug, result, '--date', date);
   assert.equal(record('a', 'pass', '2025-12-02').status, 0);
   assert.equal(record('a', 'pass', '2025-12-04').status, 0);
-  assert.deepEqual(read(dir, 'reviews.json').items[0], {
-    node: 'a', box: 3, due: '2025-12-08',
-    history: [{ date: '2025-12-02', result: 'pass' }, { date: '2025-12-04', result: 'pass' }],
-  });
+  assert.equal(existsSync(join(dir, 'reviews.json')), false, 'no reviews.json file should be created');
+  const first = read(dir, 'plan.json').nodes.find(n => n.slug === 'a');
+  assert.equal(first.box, 3);
+  assert.equal(first.due, '2025-12-08');
+  assert.equal(node(script('schedule', 'plan_check.mjs'), join(dir, 'plan.json')).status, 0);
+
   assert.equal(record('a', 'fail', '2025-12-08').status, 0);
-  assert.equal(read(dir, 'reviews.json').items[0].due, '2025-12-09');
-  assert.equal(record('b', 'pass', '2025-12-02').status, 1);
+  assert.equal(read(dir, 'plan.json').nodes.find(n => n.slug === 'a').due, '2025-12-09');
+  assert.equal(record('br', 'pass', '2025-12-02').status, 1, 'branches are not scheduled for review');
+  assert.equal(record('b', 'pass', '2025-12-02').status, 1, 'unfinished landmarks are rejected');
 });
 
-test('due lists finished nodes across courses first, excluding proof nodes', t => {
-  const one = goal(t, [landmark('a', { status: 'done', day: '2025-12-01' })]);
+test('due lists finished landmarks by completion/due date, excluding branches and proof nodes', t => {
+  const one = goal(t, [landmark('a', { status: 'done', day: '2025-12-01', box: 2, due: '2025-12-03' })]);
   const two = goal(t, [
-    landmark('l1', { status: 'done', day: '2025-12-01' }),
-    branch('b', 'l1', { status: 'done', day: '2025-12-01' }),
+    landmark('l1', { status: 'done', day: '2025-12-01', box: 3, due: '2025-12-10' }),
+    landmark('b', { status: 'done', day: '2025-12-01', box: 1, due: '2025-12-02' }),
     branch('c', 'l1', { status: 'done', day: '2025-12-01' }),
   ]);
   const three = goal(t, [
@@ -229,19 +236,13 @@ test('due lists finished nodes across courses first, excluding proof nodes', t =
     landmark('p'),
     { slug: 't', title: 't', objective: 't', kind: 'proof', requires: [], sources: [], status: 'done', day: '2025-12-03' },
   ]);
-  writeFileSync(join(one, 'reviews.json'), JSON.stringify({ items: [{ node: 'a', box: 2, due: '2025-12-03', history: [] }] }));
-  writeFileSync(join(two, 'reviews.json'), JSON.stringify({ items: [
-    { node: 'l1', box: 3, due: '2025-12-10', history: [] },
-    { node: 'b', box: 1, due: '2025-12-02', history: [] },
-    { node: 'c', box: 3, due: '2025-12-09', history: [] },
-  ] }));
   const note = join(dirname(dirname(two)), 'notes', 'topic', 'b.md');
   mkdirSync(dirname(note), { recursive: true });
   writeFileSync(note, 'note');
   const due = (...args) => JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), one, two, three, '--date', '2025-12-04', '--json', ...args).stdout);
   const all = due();
   assert.equal(all.dueCount, 3);
-  assert.deepEqual(all.items.map(i => [i.node, i.state]), [['b', 'due'], ['a', 'due'], ['d', 'due'], ['e', 'early'], ['c', 'early'], ['l1', 'early']]);
+  assert.deepEqual(all.items.map(i => [i.node, i.state]), [['b', 'due'], ['a', 'due'], ['d', 'due'], ['e', 'early'], ['l1', 'early']]);
   assert.equal(all.items[0].overdueDays, 2);
   assert.equal(all.items[2].box, 1);
   assert.equal(all.items[2].due, '2025-12-04');
@@ -251,7 +252,7 @@ test('due lists finished nodes across courses first, excluding proof nodes', t =
   assert.deepEqual(due('--limit', '1').items.map(i => i.node), ['b']);
 });
 
-test('reviews_due --workspace and review_record include standalone archived notes', t => {
+test('reviews_due --workspace includes standalone archived notes without creating reviews.json', t => {
   const ws = temp(t, 'workspace-notes-');
   const courseDir = join(ws, 'courses', 'cs');
   mkdirSync(courseDir, { recursive: true });
@@ -267,13 +268,9 @@ test('reviews_due --workspace and review_record include standalone archived note
   writeFileSync(join(ws, 'notes', 'logs', '2025-12-01.md'), '# ignore log\n');
 
   const out = JSON.parse(node(script('quiz-me', 'reviews_due.mjs'), '--workspace', ws, '--date', '2099-01-01', '--json').stdout);
-  assert.deepEqual(out.items.map(i => i.node).sort(), ['cors', 'u1']);
+  assert.deepEqual(out.items.map(i => [i.node, i.state]), [['u1', 'due'], ['cors', 'note']]);
   assert.equal(out.items.find(i => i.node === 'cors').noteExists, true);
-
-  const httpCourse = join(ws, 'courses', 'http');
-  assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'cors', 'pass', '--date', '2025-12-02').status, 0);
-  assert.equal(read(httpCourse, 'reviews.json').items[0].box, 2);
-  assert.equal(node(script('quiz-me', 'review_record.mjs'), httpCourse, 'missing', 'pass', '--date', '2025-12-02').status, 1);
+  assert.equal(existsSync(join(ws, 'courses', 'http', 'reviews.json')), false);
 });
 
 test('transcript prints one day of dialogue from the active branches of pi sessions', t => {
@@ -345,7 +342,7 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
 
   const due = node(linked('quiz-me', 'reviews_due.mjs'), courseDir, '--date', '2025-12-02', '--json');
   assert.equal(due.status, 0);
-  assert.equal(JSON.parse(due.stdout).items.length, 2);
+  assert.equal(JSON.parse(due.stdout).items.length, 1);
 
   const sessions = join(ws, 'agent', 'sessions', '--empty--');
   mkdirSync(sessions, { recursive: true });

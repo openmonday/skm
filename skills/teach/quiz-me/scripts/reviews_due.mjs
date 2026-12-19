@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// List finished course nodes and archived standalone notes in drill order.
+// List finished course landmarks (scheduled by completion day / box / due in plan.json)
+// and archived standalone notes in drill order.
 // Usage: node reviews_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]
-// Finished non-proof nodes in plan.json and archived notes under notes/<topic>/
-// default to box 1, due the day after completion (or note mtime), until
-// courses/<topic>/reviews.json records a review for them.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,67 +40,67 @@ export function discoverNotes(topicDir) {
   return found;
 }
 
-function entry(dir, node, box, due, explicitNote = null) {
-  const note = explicitNote ?? notePath(dir, node.slug);
-  return {
-    course: dir,
-    node: node.slug,
-    kind: node.kind ?? null,
-    around: node.around ?? null,
-    objective: node.objective ?? null,
-    box,
-    due,
-    note,
-    noteExists: fs.existsSync(note),
-  };
-}
-
 export function pick(courses, today, limit = Infinity) {
-  const items = courses.flatMap(({ dir, plan, reviews, notes = [] }) => {
-    const saved = new Map((reviews?.items ?? []).map((item) => [item.node, item]));
+  const landmarks = [];
+  const standalone = [];
+
+  for (const { dir, plan, notes = [] } of courses) {
     const nodes = plan?.nodes ?? [];
     const noteBySlug = new Map(notes.map((n) => [n.slug, n]));
-    const seen = new Set();
-    const list = [];
+    const landmarkSlugs = new Set();
+
     for (const node of nodes) {
-      seen.add(node.slug);
-      if (node.status !== "done" || node.kind === "proof") continue;
-      const item = saved.get(node.slug);
-      saved.delete(node.slug);
-      const due = item?.due ?? (node.day ? addDays(node.day, 1) : today);
-      list.push(entry(dir, node, item?.box ?? 1, due, noteBySlug.get(node.slug)?.note ?? null));
+      if (node.kind !== "landmark" || node.status !== "done") continue;
+      landmarkSlugs.add(node.slug);
+      const box = node.box ?? 1;
+      const due = node.due ?? (node.day ? addDays(node.day, 1) : today);
+      const note = noteBySlug.get(node.slug)?.note ?? notePath(dir, node.slug);
+      landmarks.push({
+        course: dir,
+        node: node.slug,
+        kind: "landmark",
+        objective: node.objective ?? null,
+        box,
+        due,
+        note,
+        noteExists: fs.existsSync(note),
+      });
     }
+
     for (const n of notes) {
-      if (seen.has(n.slug)) continue;
-      seen.add(n.slug);
-      const item = saved.get(n.slug);
-      saved.delete(n.slug);
-      list.push(entry(dir, n, item?.box ?? 1, item?.due ?? addDays(n.day, 1), n.note));
+      if (landmarkSlugs.has(n.slug)) continue;
+      standalone.push({
+        course: dir,
+        node: n.slug,
+        kind: "note",
+        objective: null,
+        box: null,
+        due: null,
+        note: n.note,
+        noteExists: true,
+        state: "note",
+      });
     }
-    for (const item of saved.values()) {
-      const node = nodes.find((u) => u.slug === item.node) ?? { slug: item.node };
-      list.push(entry(dir, node, item.box, item.due, noteBySlug.get(item.node)?.note ?? null));
-    }
-    return list;
-  });
-  const due = items.filter((item) => item.due <= today).sort(byDueThenBox);
-  const early = items.filter((item) => item.due > today).sort(byBoxThenDue);
+  }
+
+  const due = landmarks.filter((item) => item.due <= today).sort(byDueThenBox);
+  const early = landmarks.filter((item) => item.due > today).sort(byBoxThenDue);
   const chosen = [
-    ...due.slice(0, limit).map((item) => ({ ...item, state: "due", overdueDays: daysBetween(item.due, today) })),
-    ...early.slice(0, Math.max(0, limit - due.length)).map((item) => ({ ...item, state: "early" })),
-  ];
-  return { today, dueCount: due.length, total: items.length, items: chosen };
+    ...due.map((item) => ({ ...item, state: "due", overdueDays: daysBetween(item.due, today) })),
+    ...early.map((item) => ({ ...item, state: "early" })),
+    ...standalone,
+  ].slice(0, limit);
+
+  return { today, dueCount: due.length, total: landmarks.length + standalone.length, items: chosen };
 }
 
 function loadTopic(courseDir) {
   const planFile = path.join(courseDir, "plan.json");
-  const reviewsFile = path.join(courseDir, "reviews.json");
   const plan = fs.existsSync(planFile) ? JSON.parse(fs.readFileSync(planFile, "utf8")) : { nodes: [] };
-  const reviews = fs.existsSync(reviewsFile) ? JSON.parse(fs.readFileSync(reviewsFile, "utf8")) : { items: [] };
   const resolved = path.resolve(courseDir);
   const topicDir = path.join(path.dirname(path.dirname(resolved)), "notes", path.basename(resolved));
   const notes = discoverNotes(topicDir);
-  return { dir: courseDir, plan, reviews, notes };
+  return { dir: courseDir, plan, notes };
 }
 
 function resolveCourseDir(dir) {
@@ -158,9 +156,14 @@ if (isMain) {
   if (args.includes("--json")) console.log(JSON.stringify(result, null, 2));
   else {
     for (const item of result.items) {
-      const when = item.state === "due" ? (item.overdueDays ? `${item.overdueDays}d overdue` : "due today") : `early, due ${item.due}`;
+      const boxPart = item.box ? `box ${item.box}  ` : "";
+      const when = item.state === "due"
+        ? (item.overdueDays ? `${item.overdueDays}d overdue` : "due today")
+        : item.state === "early"
+          ? `early, due ${item.due}`
+          : "archived note";
       const note = item.noteExists ? item.note : `${item.note} (missing)`;
-      console.log(`${item.state.padEnd(5)}  ${item.course}  ${item.node}  box ${item.box}  ${when}  ${note}`);
+      console.log(`${item.state.padEnd(5)}  ${item.course}  ${item.node}  ${boxPart}${when}  ${note}`);
     }
     console.log(`${result.dueCount} due, ${result.items.length} listed, ${result.total} items in total`);
   }

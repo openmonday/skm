@@ -8,14 +8,13 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 | `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `profile.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `profile.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
 | `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/profile.md`, `notes/<topic>/assets/` |
 | `write-notes` | Archive a lesson note from the conversation context | Current conversation, `plan.json` (when present), existing note | `notes/<topic>/<slug>.md` |
-| `quiz-me` | Quiz finished nodes and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `reviews.json`, `profile.md`, all `notes/<topic>/` notes, `notes/logs/` | `courses/<topic>/reviews.json`, `courses/<topic>/profile.md` |
+| `quiz-me` | Quiz finished landmarks and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `profile.md`, all `notes/<topic>/` notes, `notes/logs/` | `plan.json` (landmark `box`/`due`), `courses/<topic>/profile.md` |
 | `quiz-my-code` | Quiz archived notes in code form (implement, debug, trace, extend) | all `notes/<topic>/` notes, `plan.json`, `profile.md`, `notes/logs/` | `labs/<topic>/practice-<slug>/`, `courses/<topic>/profile.md` |
 | `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `profile.md`, `notes/logs/` | `notes/logs/<YYYY-MM-DD>.md`, `courses/<topic>/profile.md` |
 
 ```text
 courses/<topic>/
-├── plan.json         # critical path landmarks + diverging branch nodes (schedule, keep-going)
-├── reviews.json      # Leitner spaced-retrieval state, keyed by node (quiz-me)
+├── plan.json         # critical path landmarks, diverging branches, and landmark box/due review state
 └── profile.md        # learner Commands and Gaps, updated by keep-going, teach-me, quiz-me, quiz-my-code, recap
 notes/
 ├── logs/<YYYY-MM-DD>.md      # daily retrospective, written by recap; read by recap, quiz-me, quiz-my-code
@@ -33,7 +32,7 @@ The learning methods behind them:
 - **Capability boundaries:** a landmark completes only when an unseen problem or build matching its objective is solved unaided.
 - **Generation:** the learner writes the lab solution and checks it against executable tests.
 - **Error analysis:** each recap names the mental model behind every wrong answer.
-- **Spaced retrieval:** finished nodes and archived notes come due after 1, 2, 4, 8, then 16 days.
+- **Spaced retrieval:** finished landmarks come due after 1, 2, 4, 8, then 16 days (tracked on the landmark in `plan.json`).
 - **Interleaving & desirable difficulty:** drills mix topics and press deeper until finding a miss.
 - **Confidence tagging & hypercorrection:** a correct guess counts as a fail; a confident error is examined before correction.
 - **Successive relearning:** each missed idea is re-asked on new cases until answered correctly.

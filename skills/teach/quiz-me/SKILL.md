@@ -1,15 +1,15 @@
 ---
 name: quiz-me
-description: Quiz archived study notes and finished course nodes in Q&A form, checking due spaced-retrieval items first and then probing deeper until a miss.
+description: Quiz finished landmarks and archived study notes in Q&A form, reviewing due landmarks first (from completion time and box/due in plan.json) and probing deeper until a miss.
 disable-model-invocation: true
-argument-hint: "Which topics or note folders? (default: all archived notes)"
+argument-hint: "Which topics or note folders? (default: all finished landmarks and archived notes)"
 ---
 
 # Quiz me
 
-Review all archived study notes through Q&A to find the edge of what the learner knows: check items due for spaced retrieval first, then press each item deeper until a question finds a miss.
+Review finished landmarks and archived notes through Q&A to find the edge of what the learner knows: check landmarks due for spaced retrieval first, then press each item deeper until a question finds a miss.
 
-## 1. Load archived notes
+## 1. Load review items
 
 When the learner names specific topics or folders (such as `courses/<topic>/` or `notes/<topic>/`), pass them; otherwise scan the whole workspace:
 
@@ -17,9 +17,9 @@ When the learner names specific topics or folders (such as `courses/<topic>/` or
 node <skill-dir>/scripts/reviews_due.mjs --workspace .
 ```
 
-It lists every finished course node from `courses/*/plan.json` and every archived standalone note under `notes/<topic>/` in drill order (`due` items first, then `early`), paired with its note path and `courses/<topic>/reviews.json` state. If it lists 0 items, say no archived notes or finished nodes were found and stop.
+It lists every finished `landmark` from `courses/*/plan.json` (defaulting to box 1 due one day after completion `day`, or using `box` and `due` on the landmark node) followed by any other archived notes under `notes/<topic>/` (`due` landmarks first, then `early` landmarks, then archived `note`s). If it lists 0 items, say no finished landmarks or archived notes were found and stop.
 
-Read each existing note, each topic's `courses/<topic>/profile.md` when present, and any files in `notes/logs/`, and list the wrong models and stuck points that concern these items.
+Read each existing note, `courses/<topic>/plan.json`, `courses/<topic>/profile.md` when present, and any files in `notes/logs/`, and list the wrong models and stuck points that concern these items.
 
 **Done:** you have the drill order and the list of known weak points.
 
@@ -33,11 +33,11 @@ Follow these rules for every question and answer throughout the drill:
 - **Judge plainly in the subject's terms.** Say "wrong" and exactly what is wrong, using the subject's real values and parts; analogies from other domains stay out.
 - **Repair every miss.** Give the correct idea with its reason in a few lines, then ask the same idea on a new case until the learner answers it correctly once.
 
-### Review due items
+### Review due landmarks
 
-Skip this part when no items are `due`. Otherwise tell the learner once: answer from memory, without notes, and end each answer with `sure` or `guess`.
+Skip this part when no landmarks are `due`. Otherwise tell the learner once: answer from memory, without notes, and end each answer with `sure` or `guess`.
 
-- **Interleave** across `due` items when more than one is due so no two questions in a row come from the same item. Ask one question per `due` item at the level of its objective (for a `lab` node, test the mechanism, invariant, or edge case behind what it built), aimed at its known weak point when it has one. Grade:
+- **Interleave** across `due` landmarks when more than one is due so no two questions in a row come from the same landmark. Ask one question per `due` landmark at the level of its capability objective, aimed at its known weak point when it has one. Grade:
 
 | Answer | Result |
 | --- | --- |
@@ -45,25 +45,25 @@ Skip this part when no items are `due`. Otherwise tell the learner once: answer 
 | Correct but `guess` | `fail`; confirm it is right and say what makes it right |
 | Wrong, vague, or recognition-level | `fail` |
 
-When a `fail` was answered `sure`, ask what made the wrong answer feel right before correcting it. Record the first question's result for each item with:
+When a `fail` was answered `sure`, ask what made the wrong answer feel right before correcting it. Record the first question's result directly in `plan.json` with:
 
 ```bash
-node <skill-dir>/scripts/review_record.mjs courses/<topic> <slug> pass|fail
+node <skill-dir>/scripts/review_record.mjs courses/<topic> <landmark-slug> pass|fail
 ```
 
 ### Go deeper
 
-Take every listed item in drill order. Ask follow-ups that each go one level further than the last answer reached:
+Take every listed item in drill order (landmarks and archived notes). Ask follow-ups that each go one level further than the last answer reached:
 
 1. The reason behind the last answer: why it holds, and what it depends on.
 2. Boundary and edge cases: the smallest, largest, empty, overflowing, concurrent, or degenerate case.
 3. A changed assumption: what breaks when one condition of the mechanism is removed or reversed.
-4. Combination: a problem that needs this item together with another archived note, across topics when they connect.
+4. Combination: a problem that needs this item together with another landmark or archived note, across topics when they connect.
 5. The hardest problems in the item's sources, or counterexamples the learner must construct.
 
 Leave an item after repairing its first miss, or after level 5 without one.
 
-**Done:** every `due` item (if any) has a recorded result in `reviews.json`, and either every item has been pressed or the learner chose to stop.
+**Done:** every `due` landmark (if any) has an updated `box` and `due` in `plan.json`, and either every item has been pressed or the learner chose to stop.
 
 ## 3. Update learner state and report
 
@@ -74,5 +74,5 @@ For each quizzed `<topic>`, update `courses/<topic>/profile.md` (creating it if 
 
 Report:
 
-- For each topic with `due` items reviewed: the due-review score and the next due date of each failed item.
+- For each topic with `due` landmarks reviewed: the due-review score and the next `due` date of each updated landmark.
 - For each item pressed: the deepest level answered and the miss that stopped it (if any).

@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLAN_FIELDS = new Set(["title", "outcome", "proof", "start", "deadline", "status", "nodes"]);
-const NODE_FIELDS = new Set(["slug", "title", "objective", "kind", "around", "day", "requires", "sources", "status"]);
+const NODE_FIELDS = new Set(["slug", "title", "objective", "kind", "around", "day", "box", "due", "requires", "sources", "status"]);
 const GOAL_STATUSES = new Set(["active", "done", "abandoned"]);
 const NODE_STATUSES = new Set(["planned", "active", "done", "skipped"]);
 const KINDS = new Set(["landmark", "proof", "concept", "lab"]);
@@ -89,6 +89,14 @@ export function checkPlan(plan) {
           problems.push(`${name}: day ${node.day} is after the deadline`);
         }
       }
+    }
+    if (node.box !== undefined) {
+      if (node.kind !== "landmark" || node.status !== "done") problems.push(`${name}: box is only valid on done landmarks`);
+      else if (!Number.isInteger(node.box) || node.box < 1 || node.box > 5) problems.push(`${name}: box must be an integer from 1 to 5`);
+    }
+    if (node.due !== undefined) {
+      if (node.kind !== "landmark" || node.status !== "done") problems.push(`${name}: due is only valid on done landmarks`);
+      else if (!isDate(node.due)) problems.push(`${name}: due must be a YYYY-MM-DD date`);
     }
     if (!Array.isArray(node.requires)) problems.push(`${name}: requires must be an array of slugs`);
   });

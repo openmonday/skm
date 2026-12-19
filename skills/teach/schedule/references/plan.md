@@ -71,5 +71,6 @@ A plan holds the goal (`outcome`, `proof`), optional `deadline`, and a growing `
 - `around` (`concept` and `lab` only): slug of the `landmark` this branch diverged from.
 - `status`: `planned` | `active` | `done` | `skipped`.
 - `day` (optional): `YYYY-MM-DD` completion date (or milestone date when a `deadline` exists).
+- `box` / `due` (optional, `done` `landmark` only): Leitner review level (`1`–`5`) and next review date (`YYYY-MM-DD`), updated when quizzed.
 - `requires`: prerequisite slugs (acyclic across `nodes`).
 - `sources`: relevant sections, specs, or exercises (`[]` when none).
