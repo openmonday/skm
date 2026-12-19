@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-// Mark a unit done in courses/<topic>/plan.json.
-// Usage: node unit_finish.mjs <course-dir> <unit-slug> [--date YYYY-MM-DD]
-// Sets the unit's status to done and its day to the completion date. When no
-// planned unit remains, sets the plan's status to done.
+// Mark a node done in courses/<topic>/plan.json.
+// Usage: node node_finish.mjs <course-dir> <slug> [--date YYYY-MM-DD]
+// Sets the node's status to done and its day to the completion date. When no
+// planned or active landmark/proof remains, sets the plan's status to done.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const SPINE = new Set(["landmark", "proof"]);
+const SATISFIED = new Set(["done", "skipped"]);
 
 function localDate(now = new Date()) {
   const pad = (n) => String(n).padStart(2, "0");
@@ -13,7 +16,7 @@ function localDate(now = new Date()) {
 }
 
 function fail(message) {
-  console.error(`unit_finish.mjs: ${message}`);
+  console.error(`node_finish.mjs: ${message}`);
   process.exit(1);
 }
 
@@ -25,7 +28,7 @@ if (isMain) {
   const date = dateAt >= 0 ? args[dateAt + 1] : localDate();
   const [courseDir, slug] = args.filter((arg, i) => !arg.startsWith("--") && (dateAt < 0 || i !== dateAt + 1));
   if (!courseDir || !slug || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) {
-    console.error("usage: node unit_finish.mjs <course-dir> <unit-slug> [--date YYYY-MM-DD]");
+    console.error("usage: node node_finish.mjs <course-dir> <slug> [--date YYYY-MM-DD]");
     process.exit(2);
   }
 
@@ -37,15 +40,15 @@ if (isMain) {
     fail(err.message);
   }
 
-  const unit = plan.units?.find((u) => u.slug === slug);
-  if (!unit) fail(`no unit "${slug}" in ${planFile}`);
+  const node = plan.nodes?.find((n) => n.slug === slug);
+  if (!node) fail(`no node "${slug}" in ${planFile}`);
 
-  const wasDone = unit.status === "done";
+  const wasDone = node.status === "done";
   if (!wasDone) {
-    unit.status = "done";
-    unit.day = date;
+    node.status = "done";
+    node.day = date;
   }
-  const left = plan.units.filter((u) => u.status === "planned").length;
+  const left = plan.nodes.filter((n) => SPINE.has(n.kind) && !SATISFIED.has(n.status)).length;
   if (left === 0 && plan.status !== "done") {
     plan.status = "done";
     fs.writeFileSync(planFile, `${JSON.stringify(plan, null, 2)}\n`);
@@ -53,5 +56,5 @@ if (isMain) {
     fs.writeFileSync(planFile, `${JSON.stringify(plan, null, 2)}\n`);
   }
 
-  console.log(`${slug}: ${wasDone ? "already done" : `done ${date}`}; ${left} planned unit${left === 1 ? "" : "s"} left${left === 0 ? " (course done)" : ""}`);
+  console.log(`${slug}: ${wasDone ? "already done" : `done ${date}`}; ${left} critical node${left === 1 ? "" : "s"} left${left === 0 ? " (course done)" : ""}`);
 }

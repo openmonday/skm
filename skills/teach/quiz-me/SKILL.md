@@ -1,6 +1,6 @@
 ---
 name: quiz-me
-description: Quiz archived study notes (both planned course units and standalone notes) in Q&A form, checking due spaced-retrieval items first and then probing deeper until a miss.
+description: Quiz archived study notes and finished course nodes in Q&A form, checking due spaced-retrieval items first and then probing deeper until a miss.
 disable-model-invocation: true
 argument-hint: "Which topics or note folders? (default: all archived notes)"
 ---
@@ -17,7 +17,7 @@ When the learner names specific topics or folders (such as `courses/<topic>/` or
 node <skill-dir>/scripts/reviews_due.mjs --workspace .
 ```
 
-It lists every finished course unit from `courses/*/plan.json` and every archived standalone note under `notes/<topic>/` in drill order (`due` items first, then `early`), paired with its note path and `courses/<topic>/reviews.json` state. If it lists 0 items, say no archived notes or finished units were found and stop.
+It lists every finished course node from `courses/*/plan.json` and every archived standalone note under `notes/<topic>/` in drill order (`due` items first, then `early`), paired with its note path and `courses/<topic>/reviews.json` state. If it lists 0 items, say no archived notes or finished nodes were found and stop.
 
 Read each existing note, each topic's `courses/<topic>/learner.md` when present, and any files in `notes/logs/`, and list the wrong models and stuck points that concern these items.
 
@@ -37,7 +37,7 @@ Follow these rules for every question and answer throughout the drill:
 
 Skip this part when no items are `due`. Otherwise tell the learner once: answer from memory, without notes, and end each answer with `sure` or `guess`.
 
-Ask one question per `due` item at the level of its objective (for a `lab` unit, test the mechanism, invariant, or edge case behind what it built), aimed at its known weak point when it has one. Interleave across `due` items when more than one is due so no two questions in a row come from the same item. Grade:
+- **Interleave** across `due` items when more than one is due so no two questions in a row come from the same item. Ask one question per `due` item at the level of its objective (for a `lab` node, test the mechanism, invariant, or edge case behind what it built), aimed at its known weak point when it has one. Grade:
 
 | Answer | Result |
 | --- | --- |

@@ -1,55 +1,58 @@
 ---
 name: keep-going
-description: Teach the next planned units of a course in courses/<topic>/ (generating linked concept study pages and running labs/tests), updating plan.json and learner.md as each unit finishes.
+description: Advance a course in courses/<topic>/ around its active landmark through live causal dialogue and labs, spawning diverging branches in plan.json as needed.
 disable-model-invocation: true
 argument-hint: "Course path or topic (e.g. courses/<topic>/)"
 ---
 
 # Keep going
 
-Teach the next planned units of a course in `courses/<topic>/`, calibrated to the learner's level and finishing each started unit in full.
+Advance a course in `courses/<topic>/` by working around the current **landmark** on the critical path, expanding diverging branches only where understanding or practice actually calls for them, and clearing the landmark only when the learner proves its capability boundary.
 
-## 1. Build the agenda
+## 1. Locate the focus
 
-Resolve the course directory `courses/<topic>/` from the path or topic name the learner passed (such as `courses/<topic>/` or `<topic>`). If none was given, look for `courses/*/plan.json` with `"status": "active"`: use it if there is only one, ask which course to continue if there are several, or tell the learner no active course was found and stop if there are none.
+Resolve `courses/<topic>/` from the path or topic name passed (such as `courses/<topic>/` or `<topic>`). If none was given, look for `courses/*/plan.json` with `"status": "active"`: use it if there is only one, ask which course to continue if there are several, or report that no active course was found and stop if there are none.
 
-Run `node <skill-dir>/scripts/units_today.mjs courses/<topic> --write`. It updates `plan.json` for today and prints today's units, any carried-over or pulled-forward units, and the status:
+Run:
+
+```bash
+node <skill-dir>/scripts/plan_focus.mjs courses/<topic> --write
+```
+
+It promotes the next `ready` critical-path node to `active` when none is active yet, lists any existing branches around it, and reports status:
 
 | Status | Action |
 | --- | --- |
 | `on track` | Continue. |
-| `behind` | Name the carried-over units in one line. When carried-over units push today's agenda past 4 units, note the backlog and ask whether to work through them in order or revise `plan.json` first; otherwise continue with the carried-over units first. |
-| `deadline passed` | Ask whether to extend `deadline` in `plan.json` or mark `status` as `abandoned`, and wait. If extended, update `plan.json` and re-run `units_today.mjs`; if abandoned, update `plan.json` and stop. |
-| `all units done` | Report that the course is complete, and stop. |
+| `deadline passed` | Ask whether to extend `deadline` in `plan.json` (or remove `deadline` if open-ended) or mark `status` as `abandoned`, and wait. |
+| `course complete` | Report that all landmarks and `proof` are complete, and stop. |
 
-Read `courses/<topic>/learner.md` when present to know what the learner already commands and where past misconceptions are.
+Read `courses/<topic>/learner.md` when present to know what the learner already commands and where past misconceptions sit.
 
-**Done:** `units_today.mjs` lists at least one unit for today.
+**Done:** `plan_focus.mjs` reports an active `landmark` or `proof` node.
 
-## 2. Teach the unit
+## 2. Work the focus
 
-Before teaching each unit, read the reference for its `kind`:
+If the active `landmark` already has an unfinished (`active` or `planned`) `concept` or `lab` branch under it, offer to continue that branch first or move straight to verifying the landmark. Otherwise work the focus node according to its `kind`:
 
 | Kind | Reference |
 | --- | --- |
-| `concept` | [references/concept.md](references/concept.md) |
+| `landmark` | [references/landmark.md](references/landmark.md) |
+| `concept` | [references/landmark.md](references/landmark.md) |
 | `lab` | [references/lab.md](references/lab.md) |
-| `test` | [references/test.md](references/test.md) |
+| `proof` | [references/proof.md](references/proof.md) |
 
-For the first unit of the session, briefly list today's unit titles (just `module/slug` and a short plain-language label — do not dump long jargon-heavy objectives for every unit up front), then start the first unit with its title and a plain-language summary of what we will learn. For subsequent units today, start directly with the unit's title and plain-language goal.
+Do not pre-dump static multi-file lecture walls before teaching. Keep explanations live, concrete, and visual, and record emerged explorations or labs in `plan.json` with `node_add.mjs` so the graph shows both the critical path and the explored landscape around each landmark.
 
-Default to teaching from scratch / intuition rather than assuming prior mastery. Use `learner.md` as background context; only skip basics if the learner explicitly shows they already know them.
+**Done:** the active branch or landmark capability check is passed.
 
-**Done:** the unit's objective is passed.
+## 3. Advance the boundary
 
-## 3. Finish the unit
-
-1. Run `node <skill-dir>/scripts/unit_finish.mjs courses/<topic> <slug>`. It marks the unit `done` on today's date in `plan.json` and closes the course when no planned units remain.
+1. Run `node <skill-dir>/scripts/node_finish.mjs courses/<topic> <slug>`. It marks the node `done` on today's date in `plan.json` and sets `plan.status` to `done` when no critical-path node remains unfinished.
 2. Read [references/learner.md](references/learner.md) and update `courses/<topic>/learner.md` (creating it if missing) for today's date.
-3. Summarize in two or three lines what the unit established and any misconception corrected along the way.
-4. Decide what happens next:
-   - **0 planned units remain in the course:** report the course complete and stop.
-   - **Another unit remains on today's agenda:** ask whether to start `<module>/<slug>` now; continue from Section 2 for the next unit if the learner continues, or stop if they choose to pause.
-   - **No units remain on today's agenda:** report today's agenda complete and stop.
+3. Summarize in two or three lines how the learner's capability boundary moved forward and any misconception resolved.
+4. If the learner cleared a `landmark` and upcoming `planned` landmarks remain:
+   - Briefly check whether today's gaps or strengths call for adjusting the next `landmark` (adding a prerequisite landmark via `node_add.mjs`, or skipping something already commanded).
+   - If the course is now complete (`0` critical nodes left), report completion and stop; otherwise ask whether to continue straight into the next focus node or stop here.
 
-**Done:** every started unit is marked `done` in `plan.json`, `courses/<topic>/learner.md` is updated, and today's agenda is complete or the learner chose to stop after finishing the unit.
+**Done:** the finished node is marked `done` in `plan.json`, `courses/<topic>/learner.md` is updated, and the next step is clear.

@@ -13,7 +13,7 @@ Retrospect a day of study from what was actually said: where the learner got stu
 
 Run `node <skill-dir>/scripts/transcript.mjs [--date YYYY-MM-DD] > <temp-file>` from the workspace root and read the whole file. It prints the learner's and the agent's messages from that day's sessions in this directory, in order, defaulting to today unless the learner names another date. When it reports no messages, say so and stop.
 
-Also read `plan.json` and `learner.md` (when present) of each course under `courses/` whose subject or units appear in the day's dialogue, plus any `notes/logs/` files from the seven days before the reviewed date.
+Also read `plan.json` and `learner.md` (when present) of each course under `courses/` whose subject or nodes appear in the day's dialogue, plus any `notes/logs/` files from the seven days before the reviewed date.
 
 **Done:** you have read every message of the day, the matching course files, and the recent logs.
 
@@ -26,7 +26,7 @@ A stuck point is a place where the learner:
 - said they did not understand, or asked for the same thing to be explained again;
 - skipped a check question, so their claim to understand was never tested.
 
-For each, record the question as asked, what the learner said, and the matching `<topic>/<unit-slug>` from `plan.json` when it belongs to a course. Name the **wrong model**: the specific belief that would produce that answer ("halves always round up", "the public key is one number like a password"), not a restatement of the error. Merge stuck points caused by the same wrong model, and mark one as recurring when it appears in an earlier log or in `Gaps` of `learner.md`.
+For each, record the question as asked, what the learner said, and the matching `<topic>/<slug>` from `plan.json` when it belongs to a course. Name the **wrong model**: the specific belief that would produce that answer ("halves always round up", "the public key is one number like a password"), not a restatement of the error. Merge stuck points caused by the same wrong model, and mark one as recurring when it appears in an earlier log or in `Gaps` of `learner.md`.
 
 When there are no stuck points, say so in one line, skip step 3, and go to step 4. Otherwise post the stuck points as a numbered list of short titles without the correct ideas, and start step 3 in the same message with the first question.
 

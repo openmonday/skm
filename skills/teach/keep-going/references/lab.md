@@ -1,14 +1,14 @@
-# Lab unit
+# Lab branch
 
-The learner solves a real problem in `labs/<topic>/<module>/<slug>/`, and an executable check proves the solution works. You write the task, starter files, and check; the learner writes every line of the solution.
+The learner solves a real problem in `labs/<topic>/<slug>/`, and an executable check proves the solution works. You write the task, starter files, and check; the learner writes every line of the solution.
 
 ## 1. Choose the task
 
-Use the unit's `objective` and `sources` in `plan.json`, and read any archived notes of its `concepts` units (`notes/<topic>/<module>/<slug>.md`) when present to keep terms and notation consistent. Prefer the material's own exercise (a problem set, a lab, or the hardest-rated end-of-chapter problem) over an invented one. The task must make the learner use the objective, not restate it.
+Use the node's `objective` and `sources` in `plan.json`, and read any archived notes (`notes/<topic>/<slug>.md`) for related nodes when present to keep terms and notation consistent. Prefer the material's own exercise (a problem set, a lab, or a realistic bug/build) over an invented toy. The task must make the learner use the objective, not restate it.
 
 ## 2. Build and hand over
 
-Create `labs/<topic>/<module>/<slug>/`:
+Create `labs/<topic>/<slug>/`:
 
 - `README.md`: the task statement, constraints, and check command.
 - Starter files: only scaffolding the task does not teach, with no part of the solution.

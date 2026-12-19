@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Record one retrieval result in <course>/reviews.json (Leitner boxes).
-// Usage: node review_record.mjs <course-dir> <unit-slug> pass|fail [--date YYYY-MM-DD]
+// Usage: node review_record.mjs <course-dir> <node-slug> pass|fail [--date YYYY-MM-DD]
 // pass moves the item up one box (max 5); fail returns it to box 1.
 // The next review is due 1, 2, 4, 8, or 16 days later for boxes 1 to 5.
 import fs from "node:fs";
@@ -41,7 +41,7 @@ if (isMain) {
   const date = dateAt >= 0 ? args[dateAt + 1] : localDate();
   const [courseDir, slug, result] = args.filter((arg, i) => !arg.startsWith("--") && (dateAt < 0 || i !== dateAt + 1));
   if (!courseDir || !slug || !["pass", "fail"].includes(result) || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) {
-    console.error("usage: node review_record.mjs <course-dir> <unit-slug> pass|fail [--date YYYY-MM-DD]");
+    console.error("usage: node review_record.mjs <course-dir> <node-slug> pass|fail [--date YYYY-MM-DD]");
     process.exit(2);
   }
 
@@ -59,17 +59,17 @@ if (isMain) {
     fail(err.message);
   }
 
-  const unit = plan?.units?.find((u) => u.slug === slug);
-  if (unit) {
-    if (unit.status !== "done") fail(`unit "${slug}" is not done yet; only finished units are reviewed`);
+  const node = plan?.nodes?.find((n) => n.slug === slug);
+  if (node) {
+    if (node.status !== "done") fail(`node "${slug}" is not done yet; only finished nodes are reviewed`);
   } else if (!hasArchivedNote(topicDir, slug)) {
-    fail(`no finished unit or archived note "${slug}" for ${courseDir}`);
+    fail(`no finished node or archived note "${slug}" for ${courseDir}`);
   }
 
   reviews.items ??= [];
-  let item = reviews.items.find((i) => i.unit === slug);
+  let item = reviews.items.find((i) => i.node === slug);
   if (!item) {
-    item = { unit: slug, box: 1, due: date, history: [] };
+    item = { node: slug, box: 1, due: date, history: [] };
     reviews.items.push(item);
   }
   item.box = result === "pass" ? Math.min(item.box + 1, INTERVALS.length) : 1;

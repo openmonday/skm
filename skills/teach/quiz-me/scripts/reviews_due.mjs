@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-// List finished course units and archived standalone notes in drill order.
+// List finished course nodes and archived standalone notes in drill order.
 // Usage: node reviews_due.mjs [--workspace DIR] [<course-dir>...] [--date YYYY-MM-DD] [--limit N] [--json]
-// A course dir is courses/<topic>. Finished non-test units in plan.json and archived
-// notes under notes/<topic>/ default to box 1, due the day after completion (or note mtime),
-// until courses/<topic>/reviews.json records a review for them.
-// Due items come first (oldest due date, then lowest box), then not-yet-due items
-// (lowest box first), marked early.
+// Finished non-proof nodes in plan.json and archived notes under notes/<topic>/
+// default to box 1, due the day after completion (or note mtime), until
+// courses/<topic>/reviews.json records a review for them.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,36 +20,36 @@ function localDate(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export function notePath(courseDir, module, slug) {
+export function notePath(courseDir, slug) {
   const dir = path.resolve(courseDir);
-  return path.join(path.dirname(path.dirname(dir)), "notes", path.basename(dir), module ?? "", `${slug}.md`);
+  return path.join(path.dirname(path.dirname(dir)), "notes", path.basename(dir), `${slug}.md`);
 }
 
-export function discoverNotes(topicDir, relModule = null) {
+export function discoverNotes(topicDir) {
   if (!fs.existsSync(topicDir)) return [];
   const found = [];
   for (const entry of fs.readdirSync(topicDir, { withFileTypes: true })) {
     if (entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
     const full = path.join(topicDir, entry.name);
     if (entry.isDirectory()) {
-      const nextModule = relModule ? path.join(relModule, entry.name) : entry.name;
-      found.push(...discoverNotes(full, nextModule));
+      found.push(...discoverNotes(full));
     } else if (entry.isFile() && entry.name.endsWith(".md") && entry.name.toLowerCase() !== "readme.md") {
       const slug = entry.name.slice(0, -3);
       const day = localDate(fs.statSync(full).mtime);
-      found.push({ slug, module: relModule, note: path.resolve(full), day });
+      found.push({ slug, note: path.resolve(full), day });
     }
   }
   return found;
 }
 
-function entry(dir, unit, box, due, explicitNote = null) {
-  const note = explicitNote ?? notePath(dir, unit.module, unit.slug);
+function entry(dir, node, box, due, explicitNote = null) {
+  const note = explicitNote ?? notePath(dir, node.slug);
   return {
     course: dir,
-    unit: unit.slug,
-    module: unit.module ?? null,
-    objective: unit.objective ?? null,
+    node: node.slug,
+    kind: node.kind ?? null,
+    around: node.around ?? null,
+    objective: node.objective ?? null,
     box,
     due,
     note,
@@ -61,16 +59,18 @@ function entry(dir, unit, box, due, explicitNote = null) {
 
 export function pick(courses, today, limit = Infinity) {
   const items = courses.flatMap(({ dir, plan, reviews, notes = [] }) => {
-    const saved = new Map((reviews?.items ?? []).map((item) => [item.unit, item]));
-    const units = plan?.units ?? [];
+    const saved = new Map((reviews?.items ?? []).map((item) => [item.node, item]));
+    const nodes = plan?.nodes ?? [];
+    const noteBySlug = new Map(notes.map((n) => [n.slug, n]));
     const seen = new Set();
     const list = [];
-    for (const unit of units) {
-      seen.add(unit.slug);
-      if (unit.status !== "done" || unit.kind === "test") continue;
-      const item = saved.get(unit.slug);
-      saved.delete(unit.slug);
-      list.push(entry(dir, unit, item?.box ?? 1, item?.due ?? addDays(unit.day, 1)));
+    for (const node of nodes) {
+      seen.add(node.slug);
+      if (node.status !== "done" || node.kind === "proof") continue;
+      const item = saved.get(node.slug);
+      saved.delete(node.slug);
+      const due = item?.due ?? (node.day ? addDays(node.day, 1) : today);
+      list.push(entry(dir, node, item?.box ?? 1, due, noteBySlug.get(node.slug)?.note ?? null));
     }
     for (const n of notes) {
       if (seen.has(n.slug)) continue;
@@ -80,8 +80,8 @@ export function pick(courses, today, limit = Infinity) {
       list.push(entry(dir, n, item?.box ?? 1, item?.due ?? addDays(n.day, 1), n.note));
     }
     for (const item of saved.values()) {
-      const unit = units.find((u) => u.slug === item.unit) ?? { slug: item.unit };
-      list.push(entry(dir, unit, item.box, item.due));
+      const node = nodes.find((u) => u.slug === item.node) ?? { slug: item.node };
+      list.push(entry(dir, node, item.box, item.due, noteBySlug.get(item.node)?.note ?? null));
     }
     return list;
   });
@@ -97,7 +97,7 @@ export function pick(courses, today, limit = Infinity) {
 function loadTopic(courseDir) {
   const planFile = path.join(courseDir, "plan.json");
   const reviewsFile = path.join(courseDir, "reviews.json");
-  const plan = fs.existsSync(planFile) ? JSON.parse(fs.readFileSync(planFile, "utf8")) : { units: [] };
+  const plan = fs.existsSync(planFile) ? JSON.parse(fs.readFileSync(planFile, "utf8")) : { nodes: [] };
   const reviews = fs.existsSync(reviewsFile) ? JSON.parse(fs.readFileSync(reviewsFile, "utf8")) : { items: [] };
   const resolved = path.resolve(courseDir);
   const topicDir = path.join(path.dirname(path.dirname(resolved)), "notes", path.basename(resolved));
@@ -160,7 +160,7 @@ if (isMain) {
     for (const item of result.items) {
       const when = item.state === "due" ? (item.overdueDays ? `${item.overdueDays}d overdue` : "due today") : `early, due ${item.due}`;
       const note = item.noteExists ? item.note : `${item.note} (missing)`;
-      console.log(`${item.state.padEnd(5)}  ${item.course}  ${item.unit}  box ${item.box}  ${when}  ${note}`);
+      console.log(`${item.state.padEnd(5)}  ${item.course}  ${item.node}  box ${item.box}  ${when}  ${note}`);
     }
     console.log(`${result.dueCount} due, ${result.items.length} listed, ${result.total} items in total`);
   }

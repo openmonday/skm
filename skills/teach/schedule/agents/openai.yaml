@@ -1,5 +1,5 @@
 interface:
   display_name: "Schedule"
-  short_description: "Plan a deadline-bound learning goal into scheduled units"
+  short_description: "Plan a learning goal as capability landmarks toward a final proof"
 policy:
   allow_implicit_invocation: false

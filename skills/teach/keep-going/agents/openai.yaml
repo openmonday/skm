@@ -1,5 +1,5 @@
 interface:
   display_name: "Keep Going"
-  short_description: "Teach the next planned units of a course in courses/<topic>/"
+  short_description: "Work around the active landmark in courses/<topic>/ with live causal dialogue and diverging branches"
 policy:
   allow_implicit_invocation: false

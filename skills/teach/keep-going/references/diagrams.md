@@ -1,6 +1,6 @@
 # Diagrams
 
-Render each diagram to SVG in `courses/<topic>/<module>/<slug>/assets/` and show it, rather than suggesting one or showing its source:
+Render each diagram to SVG in `notes/<topic>/assets/` and show it, rather than suggesting one or showing its source:
 
 - Graphviz for static structures and flows.
 - D3 for step-by-step state changes, rendered to one static SVG per state.
@@ -12,4 +12,4 @@ Draw the real components with their real names, values, and states, never stand-
 
 Inspect the rendered output and fix misleading placement, overlaps, unreadable labels, and confusing connections before presenting it. If inspection is unavailable, say so.
 
-Keep each diagram a static SVG file (`assets/<diagram>.svg`), without scripts or embedded pages, and name its path when you show it.
+Keep each diagram a static SVG file (`notes/<topic>/assets/<diagram>.svg`), without scripts or embedded pages, and name its path when you show it.
