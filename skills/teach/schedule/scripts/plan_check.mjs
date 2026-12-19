@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PLAN_FIELDS = new Set(["title", "outcome", "doneTest", "start", "deadline", "status", "units"]);
+const PLAN_FIELDS = new Set(["title", "outcome", "proof", "start", "deadline", "status", "units"]);
 const UNIT_FIELDS = new Set(["slug", "title", "module", "objective", "kind", "day", "concepts", "requires", "sources", "status"]);
 const GOAL_STATUSES = new Set(["active", "done", "abandoned"]);
 const UNIT_STATUSES = new Set(["planned", "done", "skipped"]);
@@ -22,7 +22,7 @@ export function checkPlan(plan) {
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) return ["plan must be a JSON object"];
 
   for (const key of Object.keys(plan)) if (!PLAN_FIELDS.has(key)) problems.push(`unknown field "${key}"`);
-  for (const key of ["title", "outcome", "doneTest"]) if (!text(plan[key])) problems.push(`${key} must be a non-empty string`);
+  for (const key of ["title", "outcome", "proof"]) if (!text(plan[key])) problems.push(`${key} must be a non-empty string`);
   for (const key of ["start", "deadline"]) if (!isDate(plan[key])) problems.push(`${key} must be a YYYY-MM-DD date`);
   if (isDate(plan.start) && isDate(plan.deadline) && plan.start > plan.deadline) problems.push("start is after deadline");
   if (!GOAL_STATUSES.has(plan.status)) problems.push("status must be active, done, or abandoned");
@@ -74,8 +74,8 @@ export function checkPlan(plan) {
     }
 
     if (unit.kind === "lab") {
-      if (!Array.isArray(unit.concepts) || unit.concepts.length === 0) {
-        problems.push(`${name}: lab must list at least one concept slug in concepts`);
+      if (unit.concepts !== undefined && !Array.isArray(unit.concepts)) {
+        problems.push(`${name}: concepts must be an array of slugs`);
       }
     } else if (unit.concepts !== undefined) {
       problems.push(`${name}: concepts is only valid on lab units`);

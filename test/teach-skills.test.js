@@ -33,7 +33,7 @@ function unit(slug, day, extra = {}) {
 function goal(t, units, extra = {}) {
   const dir = join(temp(t, 'workspace-'), 'courses', 'topic');
   mkdirSync(dir, { recursive: true });
-  const plan = { title: 'T', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-03', status: 'active', units, ...extra };
+  const plan = { title: 'T', outcome: 'o', proof: 'd', start: '2025-12-01', deadline: '2025-12-03', status: 'active', units, ...extra };
   writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan));
   return dir;
 }
@@ -109,6 +109,7 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     unit('a', '2025-12-01'),
     unit('b', '2025-12-02', { kind: 'lab', requires: ['a'], concepts: ['a'] }),
     unit('c', '2025-12-02', { kind: 'lab', module: 'other', requires: ['b'], concepts: ['a'] }),
+    unit('d', '2025-12-01', { kind: 'lab' }),
   ]);
   assert.equal(node(script('schedule', 'plan_check.mjs'), join(ok, 'plan.json')).status, 0);
 
@@ -119,7 +120,7 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     unit('d', '2025-12-01', { requires: ['e'], status: 'done', extra: 1 }),
     unit('e', '2025-12-01', { module: 'Not Kebab' }),
     unit('f', '2025-12-01', { minutes: 30, concepts: ['b'] }),
-    unit('g', '2025-12-01', { kind: 'lab' }),
+    unit('g', '2025-12-01', { kind: 'lab', concepts: 'a' }),
     unit('h', '2025-12-02', { kind: 'lab', requires: ['g'], concepts: ['g'] }),
     unit('i', '2025-12-02', { kind: 'lab', requires: ['a'], concepts: ['b'] }),
   ], { dailyMinutes: 100 });
@@ -133,7 +134,7 @@ test('plan_check.mjs accepts a valid plan and reports schedule problems', t => {
     'unknown field "minutes"',
     'unknown field "dailyMinutes"',
     'units[5] (f): concepts is only valid on lab units',
-    'units[6] (g): lab must list at least one concept slug in concepts',
+    'units[6] (g): concepts must be an array of slugs',
     'units[7] (h): concepts "g" is lab, not a concept unit',
     'units[8] (i): concepts "b" must be in requires (directly or through an earlier unit)',
   ]) {
@@ -238,7 +239,7 @@ test('reviews_due --workspace and review_record include standalone archived note
   const courseDir = join(ws, 'courses', 'cs');
   mkdirSync(courseDir, { recursive: true });
   writeFileSync(join(courseDir, 'plan.json'), JSON.stringify({
-    title: 'CS', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-05', status: 'active',
+    title: 'CS', outcome: 'o', proof: 'd', start: '2025-12-01', deadline: '2025-12-05', status: 'active',
     units: [unit('u1', '2025-12-01', { status: 'done' }), unit('u2', '2025-12-02')],
   }));
   mkdirSync(join(ws, 'notes', 'http'), { recursive: true });
@@ -307,7 +308,7 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   const courseDir = join(ws, 'courses', 'topic');
   mkdirSync(courseDir, { recursive: true });
   writeFileSync(join(courseDir, 'plan.json'), JSON.stringify({
-    title: 'T', outcome: 'o', doneTest: 'd', start: '2025-12-01', deadline: '2025-12-02', status: 'active',
+    title: 'T', outcome: 'o', proof: 'd', start: '2025-12-01', deadline: '2025-12-02', status: 'active',
     units: [unit('a', '2025-12-01')],
   }));
 

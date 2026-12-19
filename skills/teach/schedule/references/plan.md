@@ -1,12 +1,12 @@
 # plan.json
 
-Record the agreed scope and target depth together in `outcome`. Use `doneTest` to describe how the learner will demonstrate that level of understanding.
+Record the agreed scope and target depth together in `outcome`. Use `proof` to describe how the learner will demonstrate that level of understanding.
 
 ```json
 {
   "title": "CS:APP data representation",
   "outcome": "Master CS:APP chapter 2 and solve its homework problems",
-  "doneTest": "Solve 8 unseen chapter-2 homework problems in 2 hours without notes, and pass every datalab puzzle",
+  "proof": "Solve 8 unseen chapter-2 homework problems in 2 hours without notes, and pass every datalab puzzle",
   "start": "2025-12-01",
   "deadline": "2025-12-07",
   "status": "active",
@@ -53,4 +53,4 @@ List `units` in teaching order.
 - `day`: `YYYY-MM-DD`; at least `start`, and at most `deadline` when `status` is `planned`.
 - `requires`: direct prerequisites only — earlier units on the same or an earlier `day`.
 - `sources`: exact sections, lectures, or exercise numbers (`[]` when no fixed source applies).
-- `concepts` (`lab` only, required): non-empty array of earlier `concept` slugs on the same or an earlier `day`, each reachable via `requires` (directly or transitively).
+- `concepts` (`lab` only, optional): earlier `concept` slugs on the same or an earlier `day`, each reachable via `requires` (directly or transitively).

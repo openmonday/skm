@@ -18,7 +18,7 @@ Fix one checkable objective for the session (such as "derive why TLS 1.3 0-RTT i
 Check for existing background:
 - Read `courses/<topic>/learner.md` and any existing notes under `notes/<topic>/` when present to check recorded `Commands` and `Gaps`.
 - When gaps or prerequisites are documented, start from the earliest gap.
-- When background is unclear, open the session directly with the objective and ask one diagnostic question (pre-test) on a prerequisite or core mechanism to locate where the learner's understanding starts.
+- When background is unclear, open with the objective, one line placing the topic in its neighborhood (what problem it solves and adjacent alternatives), and one diagnostic question (pre-test) on a prerequisite or core mechanism to locate where the learner's understanding starts.
 
 **Done:** the objective is fixed and the diagnostic question is asked.
 
