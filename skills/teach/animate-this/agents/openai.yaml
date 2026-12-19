@@ -1,0 +1,5 @@
+interface:
+  display_name: "Animate This"
+  short_description: "Render a focused MP4 teaching animation to courses/<topic>/<slug>/assets/<slug>.mp4"
+policy:
+  allow_implicit_invocation: false
