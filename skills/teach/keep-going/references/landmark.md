@@ -4,14 +4,14 @@ Work interactively around the active `landmark` (or a focused `concept` branch a
 
 ## 1. Orient in the landscape
 
-Check the node's `objective` and `sources` in `plan.json`, plus `courses/<topic>/learner.md`.
+Check the node's `objective` and `sources` in `plan.json`, plus `courses/<topic>/profile.md`.
 
 Open with a compact **3–5 line orientation**:
 - Where this landmark sits on the critical path to `proof`.
 - What concrete bottleneck or failure forces this mechanism to exist.
 - What adjacent alternatives or neighbor designs border it (one line each so the learner sees where this room sits in the city).
 
-Then ask **one concrete diagnostic question** on the prerequisite or core mechanism (unless `learner.md` already pinpoints the exact starting gap) and stop for the learner's answer.
+Then ask **one concrete diagnostic question** on the prerequisite or core mechanism (unless `profile.md` already pinpoints the exact starting gap) and stop for the learner's answer.
 
 ## 2. Teach live and let the process diverge
 

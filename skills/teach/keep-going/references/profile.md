@@ -1,9 +1,9 @@
 # Learner profile
 
-One file per course at `courses/<topic>/learner.md`, created when missing:
+One file per course at `courses/<topic>/profile.md`, created when missing:
 
 ```markdown
-# Learner · CS:APP data representation
+# Profile · CS:APP data representation
 
 ## Commands
 

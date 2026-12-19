@@ -34,13 +34,13 @@ Install with `skm add @teach` and run from the root of your study workspace. See
 
 | Skill | Purpose |
 | --- | --- |
-| `schedule` | Plan units at the agreed depth and deadline in `courses/<topic>/plan.json` |
-| `keep-going` | Generate concept pages, run labs and tests, and track progress |
+| `schedule` | Plan a learning goal as capability landmarks toward a final proof in `courses/<topic>/plan.json` |
+| `keep-going` | Work around the active landmark with live causal dialogue, diverging branches, labs, and proofs |
 | `teach-me` | Teach a concept or problem on demand without a plan |
 | `write-notes` | Archive a lesson from the conversation under `notes/<topic>/` |
-| `quiz-me` | Review finished units and standalone notes with spaced retrieval |
+| `quiz-me` | Review finished nodes and standalone notes with spaced retrieval |
 | `quiz-my-code` | Turn archived notes into hands-on coding exercises |
-| `recap` | Revisit the day's sticking points and update `notes/logs/` and `learner.md` |
+| `recap` | Revisit the day's sticking points and update `notes/logs/` and `profile.md` |
 
 ## Web
 

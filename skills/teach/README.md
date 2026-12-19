@@ -4,19 +4,19 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
-| `schedule` | Lay down the critical path (`outcome`, `proof`, and 3–6 capability `landmark`s) | `plan.json`, `learner.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/plan.json` |
-| `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `learner.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `learner.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
-| `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `learner.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/learner.md`, `notes/<topic>/assets/` |
+| `schedule` | Lay down the critical path (`outcome`, `proof`, and 3–6 capability `landmark`s) | `plan.json`, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/plan.json` |
+| `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `profile.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `profile.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
+| `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/profile.md`, `notes/<topic>/assets/` |
 | `write-notes` | Archive a lesson note from the conversation context | Current conversation, `plan.json` (when present), existing note | `notes/<topic>/<slug>.md` |
-| `quiz-me` | Quiz finished nodes and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `reviews.json`, `learner.md`, all `notes/<topic>/` notes, `notes/logs/` | `courses/<topic>/reviews.json`, `courses/<topic>/learner.md` |
-| `quiz-my-code` | Quiz archived notes in code form (implement, debug, trace, extend) | all `notes/<topic>/` notes, `plan.json`, `learner.md`, `notes/logs/` | `labs/<topic>/practice-<slug>/`, `courses/<topic>/learner.md` |
-| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `learner.md`, `notes/logs/` | `notes/logs/<YYYY-MM-DD>.md`, `courses/<topic>/learner.md` |
+| `quiz-me` | Quiz finished nodes and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `reviews.json`, `profile.md`, all `notes/<topic>/` notes, `notes/logs/` | `courses/<topic>/reviews.json`, `courses/<topic>/profile.md` |
+| `quiz-my-code` | Quiz archived notes in code form (implement, debug, trace, extend) | all `notes/<topic>/` notes, `plan.json`, `profile.md`, `notes/logs/` | `labs/<topic>/practice-<slug>/`, `courses/<topic>/profile.md` |
+| `recap` | Retrospect a day's study dialogue and re-ask stuck points | Day's session transcripts, `plan.json`, `profile.md`, `notes/logs/` | `notes/logs/<YYYY-MM-DD>.md`, `courses/<topic>/profile.md` |
 
 ```text
 courses/<topic>/
 ├── plan.json         # critical path landmarks + diverging branch nodes (schedule, keep-going)
 ├── reviews.json      # Leitner spaced-retrieval state, keyed by node (quiz-me)
-└── learner.md        # learner Commands and Gaps, updated by keep-going, teach-me, quiz-me, quiz-my-code, recap
+└── profile.md        # learner Commands and Gaps, updated by keep-going, teach-me, quiz-me, quiz-my-code, recap
 notes/
 ├── logs/<YYYY-MM-DD>.md      # daily retrospective, written by recap; read by recap, quiz-me, quiz-my-code
 └── <topic>/

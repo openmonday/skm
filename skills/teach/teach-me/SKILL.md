@@ -16,7 +16,7 @@ Identify the topic and the learner's goal from the argument or message. If none 
 Fix one checkable objective for the session (such as "derive why TLS 1.3 0-RTT is vulnerable to replay attacks and how anti-replay mechanisms prevent it").
 
 Check for existing background:
-- Read `courses/<topic>/learner.md` and any existing notes under `notes/<topic>/` when present to check recorded `Commands` and `Gaps`.
+- Read `courses/<topic>/profile.md` and any existing notes under `notes/<topic>/` when present to check recorded `Commands` and `Gaps`.
 - When gaps or prerequisites are documented, start from the earliest gap.
 - When background is unclear, open with the objective, one line placing the topic in its neighborhood (what problem it solves and adjacent alternatives), and one diagnostic question (pre-test) on a prerequisite or core mechanism to locate where the learner's understanding starts.
 
@@ -38,9 +38,9 @@ Follow these rules while teaching:
 ## 3. Finish and record
 
 1. Summarize in two or three lines what the lesson established and any misconception corrected along the way.
-2. Update or create `courses/<topic>/learner.md` (creating `courses/<topic>/` if missing) for today's date (`YYYY-MM-DD`):
+2. Update or create `courses/<topic>/profile.md` (creating `courses/<topic>/` if missing) for today's date (`YYYY-MM-DD`):
    - Record unaided derivations, computations, or explanations under `## Commands` by slug.
    - Record incorrect mental models with the correcting insight under `## Gaps` by slug; append today's date when a gap recurs, or move it to `## Commands` when answered unaided on a new case on a later day.
 3. Report the summary and any diagrams created under `notes/<topic>/assets/`.
 
-**Done:** the summary is reported and `courses/<topic>/learner.md` is updated.
+**Done:** the summary is reported and `courses/<topic>/profile.md` is updated.

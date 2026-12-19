@@ -27,7 +27,7 @@ It promotes the next `ready` critical-path node to `active` when none is active 
 | `deadline passed` | Ask whether to extend `deadline` in `plan.json` (or remove `deadline` if open-ended) or mark `status` as `abandoned`, and wait. |
 | `course complete` | Report that all landmarks and `proof` are complete, and stop. |
 
-Read `courses/<topic>/learner.md` when present to know what the learner already commands and where past misconceptions sit.
+Read `courses/<topic>/profile.md` when present to know what the learner already commands and where past misconceptions sit.
 
 **Done:** `plan_focus.mjs` reports an active `landmark` or `proof` node.
 
@@ -49,10 +49,10 @@ Do not pre-dump static multi-file lecture walls before teaching. Keep explanatio
 ## 3. Advance the boundary
 
 1. Run `node <skill-dir>/scripts/node_finish.mjs courses/<topic> <slug>`. It marks the node `done` on today's date in `plan.json` and sets `plan.status` to `done` when no critical-path node remains unfinished.
-2. Read [references/learner.md](references/learner.md) and update `courses/<topic>/learner.md` (creating it if missing) for today's date.
+2. Read [references/profile.md](references/profile.md) and update `courses/<topic>/profile.md` (creating it if missing) for today's date.
 3. Summarize in two or three lines how the learner's capability boundary moved forward and any misconception resolved.
 4. If the learner cleared a `landmark` and upcoming `planned` landmarks remain:
    - Briefly check whether today's gaps or strengths call for adjusting the next `landmark` (adding a prerequisite landmark via `node_add.mjs`, or skipping something already commanded).
    - If the course is now complete (`0` critical nodes left), report completion and stop; otherwise ask whether to continue straight into the next focus node or stop here.
 
-**Done:** the finished node is marked `done` in `plan.json`, `courses/<topic>/learner.md` is updated, and the next step is clear.
+**Done:** the finished node is marked `done` in `plan.json`, `courses/<topic>/profile.md` is updated, and the next step is clear.

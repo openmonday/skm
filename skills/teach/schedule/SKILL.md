@@ -15,9 +15,9 @@ If the learner gave no goal or topic, ask what capability they want to build and
 
 Pick a kebab-case `<topic>`, reusing an existing `courses/<topic>/` or `notes/<topic>/` folder when the goal belongs to it. When `courses/<topic>/plan.json` already exists, this run revises it: preserve `start` and all `done` nodes (`slug`, `day`, `status`, `around`), keep existing `slug`s where unchanged, and modify only what the learner asked.
 
-Read `courses/<topic>/learner.md` and any notes under `notes/<topic>/` when present. Inspect any local files, syllabi, exams, or project targets the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
+Read `courses/<topic>/profile.md` and any notes under `notes/<topic>/` when present. Inspect any local files, syllabi, exams, or project targets the learner named. If a named source cannot be read, tell the learner what is missing and ask for its outline or permission to use a standard structure before continuing.
 
-**Done:** you know the scope, any named sources, and what `learner.md` and `notes/<topic>/` show the learner already commands.
+**Done:** you know the scope, any named sources, and what `profile.md` and `notes/<topic>/` show the learner already commands.
 
 ## 2. Fix the destination
 
@@ -42,7 +42,7 @@ Work backward from `proof` at the agreed **target depth**: keep only the load-be
 - **Do not pre-plan branches:** never create `concept` or `lab` detail branches on day 0. Those sprout around each landmark when real gaps, contrasts, or coding tasks emerge during study.
 - **Dependencies:** order landmarks with `requires` from earliest prerequisite to `proof`.
 - **Dates only when dated:** only assign target `day` dates on `landmark` nodes if a `deadline` was agreed and the learner wants milestone dates; otherwise omit `day` until each node is finished.
-- **Exclusions:** omit landmarks that `learner.md`, `notes/<topic>/`, or the learner's request show they already command.
+- **Exclusions:** omit landmarks that `profile.md`, `notes/<topic>/`, or the learner's request show they already command.
 </path_rules>
 
 If the goal does not fit before an agreed `deadline`, show the landmark load and ask whether to trim scope, lower target depth, or extend the deadline (recommending one), and wait.

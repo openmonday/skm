@@ -13,9 +13,9 @@ Turn archived study notes into hands-on coding exercises so the learner proves u
 
 Scan archived study notes across the workspace (`notes/<topic>/<slug>.md`, ignoring `notes/logs/`, `assets/`, hidden directories, and `README.md`). When the learner named a topic, folder, or note, filter to it. If no archived notes exist, say so and stop.
 
-Read `courses/<topic>/learner.md`, `courses/<topic>/plan.json`, and recent `notes/logs/` files when present. Prioritize notes that have:
+Read `courses/<topic>/profile.md`, `courses/<topic>/plan.json`, and recent `notes/logs/` files when present. Prioritize notes that have:
 
-1. Recorded `Gaps` in `learner.md` or recurring stuck points in `notes/logs/`.
+1. Recorded `Gaps` in `profile.md` or recurring stuck points in `notes/logs/`.
 2. Mechanisms, algorithms, invariants, or protocols that have not yet been proven in code (`labs/<topic>/`).
 3. Ideas that connect across two archived notes when the learner asks for a combined drill.
 
@@ -51,7 +51,7 @@ Follow these coaching rules throughout the exercise:
 
 ## 3. Update learner state and report
 
-Update `courses/<topic>/learner.md` (creating `courses/<topic>/` and `learner.md` if missing) for today's date (`YYYY-MM-DD`):
+Update `courses/<topic>/profile.md` (creating `courses/<topic>/` and `profile.md` if missing) for today's date (`YYYY-MM-DD`):
 
 - Record unaided passing implementations or fixes under `## Commands` by slug.
 - Move a previously recorded gap from an earlier date to `## Commands` when the learner solved it unaided in code today.
@@ -59,4 +59,4 @@ Update `courses/<topic>/learner.md` (creating `courses/<topic>/` and `learner.md
 
 Report the practiced note, exercise form, check result, and any gap exposed or repaired.
 
-**Done:** `learner.md` is updated (unless skipped before any attempt) and the summary is reported.
+**Done:** `profile.md` is updated (unless skipped before any attempt) and the summary is reported.
