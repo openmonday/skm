@@ -3,18 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cover</title>
+    <title>Minimalist Poster Cover</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
     <style>
       :root {
-        --color-ground: #0b1020;
-        --color-surface: #131b33;
-        --color-ink: #f4f7ff;
-        --color-muted: #8ea0c6;
-        --color-accent: #58c4dd;
-        --color-accent-2: #f7c948;
-        --color-error: #ff6b6b;
-        --font-display: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+        --color-ground: #09090b;
+        --color-ink: #fafafa;
+        --color-muted: #a1a1aa;
+        --color-hairline: #2e2e35;
+        --color-accent: #ff4d2e;
+        --font-display: 'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif;
         --font-mono: 'JetBrains Mono', monospace;
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,14 +27,12 @@
         position: relative;
         width: 1920px;
         height: 1080px;
-        padding: 108px 120px;
+        padding: 112px 128px;
         display: grid;
         grid-template-columns: 1.05fr 0.95fr;
         gap: 72px;
         align-items: center;
-        background:
-          radial-gradient(circle at 74% 48%, rgba(88, 196, 221, 0.22), transparent 52%),
-          var(--color-ground);
+        background: var(--color-ground);
       }
       body.portrait,
       body.portrait html {
@@ -50,48 +46,40 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 64px;
+        gap: 72px;
       }
       .cover-copy {
         display: flex;
         flex-direction: column;
-        gap: 32px;
+        gap: 28px;
       }
-      .cover-kicker {
-        font-family: var(--font-mono);
-        font-size: 30px;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--color-accent);
+      .cover-rule {
+        width: 96px;
+        height: 6px;
+        background: var(--color-accent);
       }
       .cover-hook {
         font-family: var(--font-display);
-        font-size: 112px;
+        font-size: 118px;
         font-weight: 900;
-        line-height: 1.08;
-        letter-spacing: -0.025em;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
         color: var(--color-ink);
       }
       body.portrait .cover-hook {
         font-size: 132px;
       }
       .cover-hook .accent {
-        color: var(--color-accent-2);
+        color: var(--color-accent);
       }
+      /* Zero card boxes: draw the signature minimalist geometry directly on the ground */
       .cover-visual {
         width: 100%;
         height: 100%;
-        min-height: 640px;
-        background: var(--color-surface);
-        border: 3px solid rgba(255, 255, 255, 0.14);
-        border-radius: 32px;
+        min-height: 620px;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 48px;
-        gap: 28px;
       }
       body.portrait .cover-visual {
         order: -1;
@@ -103,13 +91,18 @@
   <body>
     <div id="cover-root" data-no-timeline="true">
       <div class="cover-copy">
-        <div class="cover-kicker" data-cover-role="kicker">MECHANISM</div>
+        <div class="cover-rule" aria-hidden="true"></div>
         <h1 class="cover-hook" data-cover-role="hook">
           Why It <span class="accent">Actually</span> Works
         </h1>
       </div>
       <div class="cover-visual" data-cover-role="visual">
-        <!-- Replace with the film's signature paradox diagram (contrasting values / broken vs fixed state) -->
+        <!-- Place one stark, sculptural minimalist SVG diagram directly on the ground (zero card border) -->
+        <svg viewBox="0 0 720 620" width="720" height="620" aria-hidden="true">
+          <line x1="60" y1="540" x2="660" y2="540" stroke="var(--color-hairline)" stroke-width="3" />
+          <path d="M 80 510 C 260 505, 420 460, 620 90" fill="none" stroke="var(--color-accent)" stroke-width="10" stroke-linecap="round" />
+          <circle cx="620" cy="90" r="18" fill="var(--color-ink)" />
+        </svg>
       </div>
     </div>
   </body>

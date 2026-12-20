@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Gate 3 + Gate 4: HyperFrames contract/craft gate + timeline event-density +
- * hardcoded-frame shiftcheck + dual-metric MAD dead-time & word-sync pixel audit.
+ * hardcoded-frame shiftcheck + dual-metric MAD dead-time & real word-sync pixel audit.
  *
  * Usage:
  *   node scripts/motion_gate.mjs <project-dir> [--mp4 <rendered.mp4>] [--json]
@@ -122,8 +122,6 @@ function checkHardcodedTimes(projectDir) {
   const compDir = join(projectDir, "compositions");
   if (!existsSync(compDir)) return { ok: true, suspects: [] };
   const suspects = [];
-  // Parse GSAP tween argument lists properly so nested calls like stepEase("back.out(1.4)", 0.3, 12)
-  // never trigger false positives on their inner numeric arguments.
   const callHeadRe = /\btl\.(to|fromTo|from|set)\s*\(/g;
   const posArgIndex = { to: 2, from: 2, set: 2, fromTo: 3 };
 
@@ -166,13 +164,11 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
   const words = Array.isArray(beat.words) ? beat.words : [];
   if (words.length > 0) {
     const normWords = words.map((w) => normalizeToken(w.word || w.text));
-    // 1. Exact single-token match
     for (let i = 0; i < words.length; i++) {
       if (normWords[i] && normWords[i] === target) {
         return Math.max(0, Number(words[i].start) - 1 / fps);
       }
     }
-    // 2a. Exact contiguous multi-token boundary match
     const maxSpan = Math.min(words.length, Math.max(12, target.length + 4));
     for (let i = 0; i < words.length; i++) {
       if (!normWords[i]) continue;
@@ -185,7 +181,6 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
         if (acc.length >= target.length) break;
       }
     }
-    // 2b. Contiguous multi-token substring match mapped to exact starting token
     for (let i = 0; i < words.length; i++) {
       if (!normWords[i]) continue;
       let acc = "";
@@ -206,7 +201,6 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
         if (acc.length > target.length + 8) break;
       }
     }
-    // 3. Safe substring fallback (never match a 1-char token inside a multi-char target)
     for (let i = 0; i < words.length; i++) {
       const wn = normWords[i];
       if (!wn) continue;
@@ -229,8 +223,9 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
 
 function extractSceneClockEvents(projectDir, cues, fps = 30) {
   const compDir = join(projectDir, "compositions");
-  const times = [];
-  if (!existsSync(compDir)) return times;
+  const allTimes = [];
+  const wordEvents = [];
+  if (!existsSync(compDir)) return { allTimes, wordEvents };
   const beatsById = new Map((cues.beats || []).map((b) => [b.id, b]));
 
   for (const file of readdirSync(compDir).filter((f) => f.endsWith(".html"))) {
@@ -249,42 +244,29 @@ function extractSceneClockEvents(projectDir, cues, fps = 30) {
       if (!b) continue;
       const base = m[1] === "T" ? Number(b.start) : m[1] === "E" ? Number(b.end) : Number(b.speechEnd || b.end);
       const delta = m[3] ? parseFloat(m[3]) : 0;
-      times.push(Math.max(0, base + delta));
+      allTimes.push(Math.max(0, base + delta));
     }
     for (const m of text.matchAll(pCallRe)) {
       const b = beatsById.get(m[1]);
       if (!b) continue;
       const frac = Math.max(0, Math.min(1, parseFloat(m[2])));
-      times.push(Number(b.start) + Number(b.duration || 0) * frac);
+      allTimes.push(Number(b.start) + Number(b.duration || 0) * frac);
     }
     for (const m of text.matchAll(bCallRe)) {
       const b = beatsById.get(m[2]);
       if (!b) continue;
-      times.push(resolveWordTimeGlobal(b, m[3], fps));
+      const t = Number(resolveWordTimeGlobal(b, m[3], fps).toFixed(3));
+      allTimes.push(t);
+      wordEvents.push({ file, beatId: m[2], phrase: m[3], timeSec: t });
     }
   }
-  return times;
+  return { allTimes, wordEvents };
 }
 
-function checkEventDensity(projectDir, keyframesJson) {
-  const cuesPath = join(projectDir, "cues.json");
-  const beatsPath = join(projectDir, "beats.json");
-  if (!existsSync(cuesPath) || !existsSync(beatsPath)) {
-    return { ok: true, maxGapSec: 0, violations: [] };
-  }
-  const cues = JSON.parse(readFileSync(cuesPath, "utf8"));
-  const beatsDoc = JSON.parse(readFileSync(beatsPath, "utf8"));
+function collectHoldWindows(beatsDoc, cues) {
   const totalDur = Number(cues.totalDuration || 0);
-  const fps = Number(cues.fps || 30);
-  if (totalDur <= 3.0) return { ok: true, maxGapSec: 0, violations: [] };
-
-  // Collect intentional hold intervals (pause-guess countdowns + final 2.3s closing hold)
-  const holdWindows = [];
   const cuesById = new Map((cues.beats || []).map((b) => [b.id, b]));
-  const sceneStarts = new Map();
-  for (const b of cues.beats || []) {
-    if (!sceneStarts.has(b.scene)) sceneStarts.set(b.scene, Number(b.start));
-  }
+  const holdWindows = [];
   for (const b of beatsDoc.beats || []) {
     const c = cuesById.get(b.id);
     if (!c) continue;
@@ -295,6 +277,30 @@ function checkEventDensity(projectDir, keyframesJson) {
     }
   }
   if (totalDur > 2.2) holdWindows.push([totalDur - 2.3, totalDur]);
+  return holdWindows;
+}
+
+function checkEventDensity(projectDir, keyframesJson) {
+  const cuesPath = join(projectDir, "cues.json");
+  const beatsPath = join(projectDir, "beats.json");
+  if (!existsSync(cuesPath) || !existsSync(beatsPath)) {
+    return { ok: true, maxGapSec: 0, violations: [], wordEvents: [], holdWindows: [] };
+  }
+  const cues = JSON.parse(readFileSync(cuesPath, "utf8"));
+  const beatsDoc = JSON.parse(readFileSync(beatsPath, "utf8"));
+  const totalDur = Number(cues.totalDuration || 0);
+  const fps = Number(cues.fps || 30);
+  const holdWindows = collectHoldWindows(beatsDoc, cues);
+  const { allTimes, wordEvents } = extractSceneClockEvents(projectDir, cues, fps);
+
+  if (totalDur <= 3.0) {
+    return { ok: true, maxGapSec: 0, violations: [], wordEvents, holdWindows };
+  }
+
+  const sceneStarts = new Map();
+  for (const b of cues.beats || []) {
+    if (!sceneStarts.has(b.scene)) sceneStarts.set(b.scene, Number(b.start));
+  }
 
   const effectiveGap = (t0, t1) => {
     let holdOverlap = 0;
@@ -305,10 +311,9 @@ function checkEventDensity(projectDir, keyframesJson) {
     return Number(Math.max(0, t1 - t0 - holdOverlap).toFixed(3));
   };
 
-  // Collect authored discrete event timestamps from voice-clock calls, keyframes JSON, and beat starts
   const times = new Set([0]);
   for (const b of cues.beats || []) times.add(Number(b.start));
-  for (const t of extractSceneClockEvents(projectDir, cues, fps)) {
+  for (const t of allTimes) {
     if (t >= 0 && t <= totalDur) times.add(Number(t.toFixed(3)));
   }
 
@@ -346,17 +351,24 @@ function checkEventDensity(projectDir, keyframesJson) {
       });
     }
   }
-  return { ok: violations.length === 0, maxGapSec: maxGap, eventCount: sorted.length, violations };
+  return { ok: violations.length === 0, maxGapSec: maxGap, eventCount: sorted.length, violations, wordEvents, holdWindows };
 }
 
-function runPixelMadAndWordSync(mp4Path, cuesPath) {
+function runPixelMadAndWordSync(mp4Path, wordEvents, holdWindows) {
   const py = existsSync(VENV_PY) ? VENV_PY : "python3";
+  const payload = JSON.stringify({
+    wordEvents: wordEvents || [],
+    holdWindows: holdWindows || [],
+  });
   const script = `
 import json, subprocess, sys
 import numpy as np
 
 mp4_path = sys.argv[1]
-cues_path = sys.argv[2]
+meta = json.loads(sys.argv[2])
+word_events = meta.get("wordEvents", [])
+hold_windows = meta.get("holdWindows", [])
+
 w, h, sample_fps = 640, 360, 4
 cmd = [
     "ffmpeg", "-v", "error", "-i", mp4_path,
@@ -367,16 +379,27 @@ raw = subprocess.check_output(cmd)
 frame_bytes = w * h * 3
 n_frames = len(raw) // frame_bytes
 if n_frames < 2:
-    print(json.dumps({"ok": True, "frames": n_frames, "maxStillSec": 0, "stillRuns": []}))
+    print(json.dumps({
+        "ok": True, "framesSampled": n_frames, "sampleFps": sample_fps,
+        "maxStillSec": 0.0, "stillRuns": [],
+        "wordsync": {"ok": True, "checkedCount": 0, "missed": []}
+    }))
     sys.exit(0)
 
 frames = np.frombuffer(raw[: n_frames * frame_bytes], dtype=np.uint8).reshape((n_frames, h, w, 3))
 diffs = np.abs(frames[1:].astype(np.int16) - frames[:-1].astype(np.int16))
-# Dual-metric sweep (vox-explainer standard at 640x360):
-# A pair is still only when BOTH mean abs diff < 0.25 AND changed pixels (>12 levels) < 150px
+# Dual-metric sweep at 640x360: still only when mean abs diff < 0.25 AND changed pixels (>12 levels) < 150px
 mean_diff = diffs.mean(axis=(1, 2, 3))
 changed_px = (diffs.max(axis=3) > 12).sum(axis=(1, 2))
 is_still = (mean_diff < 0.25) & (changed_px < 150)
+
+def effective_still_dur(t0, t1):
+    hold_ov = 0.0
+    for h0, h1 in hold_windows:
+        ov = min(t1, float(h1)) - max(t0, float(h0))
+        if ov > 0:
+            hold_ov += ov
+    return max(0.0, (t1 - t0) - hold_ov)
 
 runs = []
 run_start = None
@@ -384,33 +407,63 @@ for i, st in enumerate(is_still):
     if st and run_start is None:
         run_start = i
     elif not st and run_start is not None:
-        dur = (i - run_start) / sample_fps
-        if dur >= 3.1:
-            runs.append({"fromSec": round(run_start / sample_fps, 2), "toSec": round(i / sample_fps, 2), "durationSec": round(dur, 2)})
+        t0, t1 = run_start / sample_fps, i / sample_fps
+        eff = effective_still_dur(t0, t1)
+        if eff >= 3.1:
+            runs.append({"fromSec": round(t0, 2), "toSec": round(t1, 2), "durationSec": round(eff, 2)})
         run_start = None
 if run_start is not None:
-    dur = (len(is_still) - run_start) / sample_fps
-    if dur >= 3.1:
-        runs.append({"fromSec": round(run_start / sample_fps, 2), "toSec": round(len(is_still) / sample_fps, 2), "durationSec": round(dur, 2)})
+    t0, t1 = run_start / sample_fps, len(is_still) / sample_fps
+    eff = effective_still_dur(t0, t1)
+    if eff >= 3.1:
+        runs.append({"fromSec": round(t0, 2), "toSec": round(t1, 2), "durationSec": round(eff, 2)})
 
-# Filter out intentional final 2.3s fade/outro holds
 total_sec = n_frames / sample_fps
 flagged = [r for r in runs if r["toSec"] < total_sec - 2.3]
 max_still = max([r["durationSec"] for r in flagged], default=0.0)
 
+# Real wordsync audit: confirm measurable pixel response within [-0.15s, +0.65s] of every clock.B/Wd anchor
+missed = []
+checked_words = 0
+for ev in word_events:
+    t = float(ev.get("timeSec", -1))
+    if t < 0 or t > total_sec - 0.4:
+        continue
+    checked_words += 1
+    i0 = max(0, int(np.floor((t - 0.15) * sample_fps)))
+    i1 = min(len(is_still), int(np.ceil((t + 0.65) * sample_fps)))
+    if i1 <= i0:
+        continue
+    win_active = bool(np.any(~is_still[i0:i1]))
+    if not win_active:
+        missed.append({
+            "beatId": ev.get("beatId"),
+            "phrase": ev.get("phrase"),
+            "timeSec": round(t, 2),
+            "file": ev.get("file"),
+            "message": f"No visible pixel change detected near word anchor '{ev.get('phrase')}' at t={t:.2f}s.",
+        })
+
+ws_ok = len(missed) == 0
+mad_ok = len(flagged) == 0
 print(json.dumps({
-    "ok": len(flagged) == 0,
+    "ok": mad_ok and ws_ok,
     "framesSampled": n_frames,
     "sampleFps": sample_fps,
     "maxStillSec": max_still,
     "stillRuns": flagged,
+    "wordsync": {
+        "ok": ws_ok,
+        "checkedCount": checked_words,
+        "missed": missed,
+    },
 }))
 `;
-  const res = runCmd(py, ["-c", script, mp4Path, cuesPath]);
+  const res = runCmd(py, ["-c", script, mp4Path, payload]);
   if (res.status !== 0) {
-    return { ok: false, error: (res.stderr || res.stdout || "MAD sweep failed").trim() };
+    return { ok: false, error: (res.stderr || res.stdout || "MAD/wordsync sweep failed").trim() };
   }
-  return parseJsonLoose(res.stdout) || { ok: false, error: "Invalid MAD JSON" };
+  return parseJsonLoose(res.stdout) || { ok: false, error: "Invalid MAD/wordsync JSON" };
 }
 
 function main() {
@@ -433,7 +486,6 @@ function main() {
   const checkRes = runCmd("hyperframes", ["check", projectDir, "--json"]);
   const checkData = parseJsonLoose(checkRes.stdout) || { ok: checkRes.status === 0, raw: checkRes.stdout || checkRes.stderr };
 
-  // Extract errors and craft warnings flexibly across hyperframes CLI envelopes
   const issues = [];
   const collectIssues = (obj) => {
     if (!obj || typeof obj !== "object") return;
@@ -458,7 +510,7 @@ function main() {
   const craftWarnings = issues.filter((i) => i.severity !== "error" && CRAFT_WARNINGS.has(i.rule));
   const checkOk = checkRes.status === 0 && checkErrors.length === 0;
 
-  // 2. hyperframes keyframes --json -> event density
+  // 2. hyperframes keyframes --json -> event density + word anchors
   const kfRes = runCmd("hyperframes", ["keyframes", projectDir, "--json"]);
   const kfData = parseJsonLoose(kfRes.stdout);
   const density = checkEventDensity(projectDir, kfData);
@@ -466,10 +518,13 @@ function main() {
   // 3. Shiftcheck static scan (catches hardcoded raw seconds >= 1.5s)
   const shift = checkHardcodedTimes(projectDir);
 
-  // 4. Optional dual-metric MAD pixel sweep on rendered MP4
-  const mad = mp4Path && existsSync(mp4Path) ? runPixelMadAndWordSync(mp4Path, join(projectDir, "cues.json")) : null;
+  // 4. Optional dual-metric MAD pixel sweep + real wordsync audit on rendered MP4
+  const pixelAudit =
+    mp4Path && existsSync(mp4Path)
+      ? runPixelMadAndWordSync(mp4Path, density.wordEvents, density.holdWindows)
+      : null;
 
-  const ok = checkOk && density.ok && shift.ok && (!mad || mad.ok);
+  const ok = checkOk && density.ok && shift.ok && (!pixelAudit || pixelAudit.ok);
   const report = {
     ok,
     gate3_check: {
@@ -479,9 +534,14 @@ function main() {
       errors: checkErrors,
       craftWarnings,
     },
-    gate4_density: density,
+    gate4_density: {
+      ok: density.ok,
+      maxGapSec: density.maxGapSec,
+      eventCount: density.eventCount,
+      violations: density.violations,
+    },
     gate4_shiftcheck: shift,
-    gate4_mad: mad,
+    gate4_pixel: pixelAudit,
   };
 
   if (asJson) {
@@ -495,9 +555,14 @@ function main() {
     for (const v of density.violations) console.error(`    DENSITY: ${v.message}`);
     console.log(`  shiftcheck (voice-locked tweens): ${shift.ok ? "PASS" : "FAIL"} (${shift.suspects.length} hardcoded suspect(s))`);
     for (const s of shift.suspects) console.error(`    SHIFT [${s.file}]: ${s.message}`);
-    if (mad) {
-      console.log(`  dual-metric MAD sweep: ${mad.ok ? "PASS" : "FAIL"} (max still ${mad.maxStillSec ?? "?"}s)`);
-      for (const r of mad.stillRuns || []) console.error(`    MAD STILL: ${r.fromSec}s -> ${r.toSec}s (${r.durationSec}s)`);
+    if (pixelAudit) {
+      console.log(`  dual-metric MAD sweep: ${(pixelAudit.stillRuns || []).length === 0 ? "PASS" : "FAIL"} (max still ${pixelAudit.maxStillSec ?? "?"}s)`);
+      for (const r of pixelAudit.stillRuns || []) console.error(`    MAD STILL: ${r.fromSec}s -> ${r.toSec}s (${r.durationSec}s)`);
+      const ws = pixelAudit.wordsync;
+      if (ws) {
+        console.log(`  wordsync pixel response: ${ws.ok ? "PASS" : "FAIL"} (${ws.checkedCount} anchor(s), ${ws.missed.length} silent)`);
+        for (const m of ws.missed) console.error(`    WORDSYNC [${m.file}]: ${m.message}`);
+      }
     }
   }
 

@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Gate 1: Cognitive, factual, and Technique-Floor validation on <project>/beats.json.
+"""Gate 1: Truth, cognitive load, minimalist expressiveness, and camera grammar validation.
 
 Checks:
-- facts.md and SPEC.md exist and are non-empty.
+- facts.md, SPEC.md, and beats.json exist and are non-empty.
 - Every beat has required structural fields (id, scene, act, layout, treatment, spoken/display).
 - One Thing per Term: termMap entries define worldObject + worldVerb; every onScreenTerm
   is mapped and spoken aloud by the time it appears; zero technical jargon in sentence 1.
-- Technique Floor (anti-slideshow): static-card layouts <= 1/3, no adjacent duplicate layouts
-  or treatments, and for >=5-beat films enforces >=1 morph, >=1 zoom-through, >=1 misconception-strike
-  or visual-stat-proof, >=1 pause-guess (>=2.8s hold), and >=1 postcard-recap.
-- Pacing & copy discipline: flags over-dense beats, banned hype words, and unverified absolute claims.
+- Reality Map: validates realityMap entries (realThing, visualForm, invariant); advises
+  adding realityMap if omitted.
+- Minimalist Expressiveness Floor (anti-slideshow without rigid variety-show bloat):
+  * Static-card layouts <= 1/3 and never repeated adjacently.
+  * Continuous single-stage layouts (one-stage, growing-diagram, shared-axis, reframe-stage)
+    ARE allowed across consecutive beats so minimalist models can evolve smoothly without cuts.
+  * For >= 5-beat films: requires >= 2 distinct signature visual treatments and >= 1
+    continuous spatial transformation (morph, contact-mechanism, axis-rescale, polarity-flip,
+    zoom-reframe, zoom-through, zoom-isolation).
+  * Optional pause-guess beats must still provide pauseAfterSec >= 2.8.
+- Camera Grammar: blocks 3 consecutive inward zoom beats (push/punch) and flags excessive
+  accent camera moves (punch/slam/whip > 1/3).
+- Copy discipline: flags over-dense beats, banned hype words, and unverified absolute claims.
 """
 
 from __future__ import annotations
@@ -21,6 +30,33 @@ import sys
 from pathlib import Path
 
 STATIC_LAYOUTS = {"card", "side-by-side", "title-card", "bullets", "slide"}
+CONTINUOUS_LAYOUTS = {
+    "one-stage",
+    "growing-diagram",
+    "shared-axis",
+    "reframe-stage",
+    "world-canvas",
+    "continuous-stage",
+}
+CONTINUOUS_TRANSFORMS = {
+    "morph",
+    "contact-mechanism",
+    "axis-rescale",
+    "polarity-flip",
+    "zoom-reframe",
+    "zoom-through",
+    "zoom-isolation",
+}
+SIGNATURE_TREATMENTS = CONTINUOUS_TRANSFORMS | {
+    "misconception-strike",
+    "visual-stat-proof",
+    "kinetic-statement",
+    "pause-guess",
+    "visual-callback",
+    "postcard-recap",
+}
+INWARD_CAMERAS = {"push", "punch"}
+ACCENT_CAMERAS = {"punch", "slam", "whip"}
 BANNED_HYPE = {
     "unlock",
     "seamless",
@@ -97,6 +133,7 @@ def main() -> int:
 
     beats = data.get("beats", [])
     term_map = data.get("termMap", [])
+    reality_map = data.get("realityMap", [])
     silent = bool(data.get("silent", False))
 
     if not isinstance(beats, list) or len(beats) == 0:
@@ -113,13 +150,30 @@ def main() -> int:
             continue
         mapped_terms[normalize(term)] = entry
 
+    # Validate Reality Map (isomorphic visual mapping)
+    if not isinstance(reality_map, list) or len(reality_map) == 0:
+        add_review(
+            "missing_reality_map",
+            "Add 'realityMap' entries ({realThing, visualForm, invariant}) so every visual keeps an isomorphic truth.",
+        )
+    else:
+        for entry in reality_map:
+            rt = str(entry.get("realThing", "")).strip()
+            vf = str(entry.get("visualForm", "")).strip()
+            inv = str(entry.get("invariant", "")).strip()
+            if not rt or not vf or not inv:
+                add_block(
+                    "incomplete_reality_map",
+                    f"realityMap entry must define realThing, visualForm, and invariant: {entry}",
+                )
+
     seen_ids: set[str] = set()
     spoken_so_far_norm = ""
     static_count = 0
     prev_layout = None
-    prev_treatment = None
     treatments_seen: set[str] = set()
-    acts_seen: set[str] = set()
+    inward_streak = 0
+    accent_cam_count = 0
 
     for idx, b in enumerate(beats):
         bid = str(b.get("id", f"index_{idx}")).strip()
@@ -138,17 +192,37 @@ def main() -> int:
         layout = str(b.get("layout", "")).strip().lower()
         treatment = str(b.get("treatment", "")).strip().lower()
         act = str(b.get("act", "")).strip().lower()
+        camera = str(b.get("camera", "")).strip().lower()
 
         treatments_seen.add(treatment)
-        acts_seen.add(act)
         if layout in STATIC_LAYOUTS:
             static_count += 1
 
+        # Allow consecutive beats on a continuous single stage; block consecutive static or non-continuous duplicates
         if prev_layout and layout == prev_layout:
-            add_block("adjacent_duplicate_layout", f"Beat '{bid}' repeats previous beat's layout '{layout}'.", bid)
-        if prev_treatment and treatment == prev_treatment:
-            add_block("adjacent_duplicate_treatment", f"Beat '{bid}' repeats previous beat's treatment '{treatment}'.", bid)
-        prev_layout, prev_treatment = layout, treatment
+            if layout in STATIC_LAYOUTS:
+                add_block("adjacent_duplicate_static_layout", f"Beat '{bid}' repeats static layout '{layout}'.", bid)
+            elif layout not in CONTINUOUS_LAYOUTS:
+                add_block(
+                    "adjacent_duplicate_layout",
+                    f"Beat '{bid}' repeats non-continuous layout '{layout}'. Use a continuous stage ('one-stage') or vary layout.",
+                    bid,
+                )
+        prev_layout = layout
+
+        # Camera grammar checks
+        if camera in INWARD_CAMERAS:
+            inward_streak += 1
+            if inward_streak >= 3:
+                add_block(
+                    "consecutive_inward_camera",
+                    f"Beat '{bid}' triggers 3 consecutive inward camera zooms ({camera}); break with hold, glide, or pull.",
+                    bid,
+                )
+        else:
+            inward_streak = 0
+        if camera in ACCENT_CAMERAS:
+            accent_cam_count += 1
 
         # First sentence jargon check
         if idx == 0 and mapped_terms:
@@ -189,38 +263,48 @@ def main() -> int:
             if re.search(pat, spoken, re.IGNORECASE):
                 add_review("absolute_claim", f"Beat '{bid}' uses absolute phrasing matching /{pat}/; confirm exact truth in facts.md.", bid)
 
-        # Pause-to-guess hold check
+        # Optional Pause-to-Guess hold check (enforced whenever pause-guess is used)
         if treatment == "pause-guess" or act == "pause-guess":
             hold = float(b.get("pauseAfterSec", 0))
             if hold < 2.8:
                 add_block("short_pause_guess", f"Pause-to-Guess beat '{bid}' must set pauseAfterSec >= 2.8 (found {hold}).", bid)
 
-    # Global Technique Floor checks
+    # Global minimalist expressiveness & camera grammar checks
     n = len(beats)
     if n >= 3 and static_count / n > (1.0 / 3.0 + 1e-6):
         add_block(
             "static_card_cap_exceeded",
-            f"Static-card layouts used on {static_count}/{n} beats (> 33.3% Technique Floor cap).",
+            f"Static-card layouts used on {static_count}/{n} beats (> 33.3% cap).",
         )
 
+    if n >= 4 and accent_cam_count / n > (1.0 / 3.0 + 1e-6):
+        add_review(
+            "excessive_camera_accents",
+            f"Accent camera moves (punch/slam/whip) used on {accent_cam_count}/{n} beats (> 33%); reserve fast moves for key reveals.",
+        )
+
+    matched_signatures = sorted(treatments_seen & SIGNATURE_TREATMENTS)
+    matched_transforms = sorted(treatments_seen & CONTINUOUS_TRANSFORMS)
     if n >= 5:
-        if "morph" not in treatments_seen:
-            add_block("missing_morph", "Technique Floor requires at least one beat with treatment 'morph'.")
-        if "zoom-through" not in treatments_seen and "zoom-isolation" not in treatments_seen:
-            add_block("missing_zoom_through", "Technique Floor requires at least one 'zoom-through' or 'zoom-isolation' beat.")
-        if "misconception-strike" not in treatments_seen and "visual-stat-proof" not in treatments_seen:
-            add_block("missing_contrast_proof", "Technique Floor requires at least one 'misconception-strike' or 'visual-stat-proof' beat.")
-        if "pause-guess" not in treatments_seen and "pause-guess" not in acts_seen:
-            add_block("missing_pause_guess", "6-Act arc requires a 'pause-guess' beat with a 3s prediction countdown.")
-        if "postcard-recap" not in treatments_seen and "recap" not in acts_seen:
-            add_block("missing_postcard_recap", "6-Act arc requires a 'postcard-recap' beat reusing earlier visual frames.")
+        if len(matched_transforms) < 1:
+            add_block(
+                "missing_spatial_transform",
+                f"Films with >= 5 beats require >= 1 continuous spatial transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
+            )
+        if len(matched_signatures) < 2:
+            add_block(
+                "low_visual_expressiveness",
+                f"Films with >= 5 beats require >= 2 distinct signature treatments (found {matched_signatures}).",
+            )
 
     report = {
         "ok": len(blocks) == 0,
         "beatCount": n,
         "termCount": len(mapped_terms),
+        "realityMapCount": len(reality_map) if isinstance(reality_map, list) else 0,
         "staticCardRatio": round(static_count / max(1, n), 3),
-        "treatments": sorted(treatments_seen),
+        "signatureTreatments": matched_signatures,
+        "continuousTransforms": matched_transforms,
         "blockCount": len(blocks),
         "reviewCount": len(reviews),
         "blocks": blocks,
@@ -231,7 +315,10 @@ def main() -> int:
         print(json.dumps(report, indent=2))
     else:
         status = "PASS" if report["ok"] else "FAIL"
-        print(f"[Gate 1 script_check] {status}: {n} beats, {len(mapped_terms)} mapped terms, {len(blocks)} BLOCK(s), {len(reviews)} REVIEW(s)")
+        print(
+            f"[Gate 1 script_check] {status}: {n} beats, {len(mapped_terms)} terms, "
+            f"{report['realityMapCount']} reality-map entries, {len(blocks)} BLOCK(s), {len(reviews)} REVIEW(s)"
+        )
         for item in blocks + reviews:
             loc = f" [{item['beat']}]" if item["beat"] else ""
             print(f"  {item['severity']} ({item['code']}){loc}: {item['message']}")

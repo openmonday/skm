@@ -2,14 +2,14 @@
 <html
   lang="en"
   data-composition-variables='[
-    {"id":"color-ground","type":"color","label":"Background","default":"#0B1020"},
-    {"id":"color-surface","type":"color","label":"Surface","default":"#131B33"},
-    {"id":"color-ink","type":"color","label":"Primary Text","default":"#F4F7FF"},
-    {"id":"color-muted","type":"color","label":"Muted Text","default":"#8EA0C6"},
-    {"id":"color-accent","type":"color","label":"Primary Accent","default":"#58C4DD"},
-    {"id":"color-accent-2","type":"color","label":"Secondary Accent","default":"#F7C948"},
-    {"id":"color-error","type":"color","label":"Error / Wrong Model","default":"#FF6B6B"},
-    {"id":"color-success","type":"color","label":"Success / Verified","default":"#52E5A0"},
+    {"id":"color-ground","type":"color","label":"Ground","default":"#09090B"},
+    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#FAFAFA"},
+    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#A1A1AA"},
+    {"id":"color-hairline","type":"color","label":"Hairline","default":"#2E2E35"},
+    {"id":"color-accent","type":"color","label":"Signal Accent","default":"#FF4D2E"},
+    {"id":"color-accent-2","type":"color","label":"Secondary Accent","default":"#FFD166"},
+    {"id":"color-success","type":"color","label":"Resolved","default":"#34D399"},
+    {"id":"color-error","type":"color","label":"Error","default":"#FB7185"},
     {"id":"title-main","type":"string","label":"Title","default":"Mechanism Explained"}
   ]'
 >
@@ -20,17 +20,21 @@
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
     <style>
       :root {
-        --color-ground: #0b1020;
-        --color-surface: #131b33;
-        --color-ink: #f4f7ff;
-        --color-muted: #8ea0c6;
-        --color-accent: #58c4dd;
-        --color-accent-2: #f7c948;
-        --color-error: #ff6b6b;
-        --color-success: #52e5a0;
-        --font-display: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+        --color-ground: #09090b;
+        --color-ink: #fafafa;
+        --color-muted: #a1a1aa;
+        --color-hairline: #2e2e35;
+        --color-accent: #ff4d2e;
+        --color-accent-2: #ffd166;
+        --color-success: #34d399;
+        --color-error: #fb7185;
+        --color-flip-ground: #f7f5f0;
+        --color-flip-ink: #111114;
+        --caption-bg: rgba(9, 9, 11, 0.86);
+        --caption-ink: #fafafa;
+        --font-display: 'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif;
         --font-body: 'Inter', 'Noto Sans SC', sans-serif;
-        --font-serif: 'Playfair Display', 'Noto Serif SC', serif;
+        --font-serif: 'Instrument Serif', 'Noto Serif SC', serif;
         --font-mono: 'JetBrains Mono', monospace;
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -58,33 +62,42 @@
         position: absolute;
         left: 160px;
         right: 160px;
-        bottom: 64px;
+        bottom: 56px;
         z-index: 20;
         display: flex;
         justify-content: center;
         pointer-events: none;
       }
-      #caption-pill {
-        background: rgba(11, 16, 32, 0.82);
-        color: #ffffff;
+      body.portrait #caption-rail {
+        left: 72px;
+        right: 72px;
+        bottom: 270px;
+      }
+      #caption-line {
+        background: var(--caption-bg);
+        color: var(--caption-ink);
         font-family: var(--font-body);
         font-size: 36px;
         font-weight: 600;
-        line-height: 1.35;
-        padding: 12px 28px;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        line-height: 1.32;
+        letter-spacing: -0.01em;
+        padding: 10px 24px;
+        border-radius: 6px;
         text-align: center;
-        max-width: 1520px;
+        max-width: 1480px;
         opacity: 0;
+      }
+      body.portrait #caption-line {
+        font-size: 40px;
+        max-width: 920px;
       }
       #progress-track {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 6px;
-        background: rgba(255, 255, 255, 0.08);
+        height: 3px;
+        background: transparent;
         z-index: 30;
       }
       #progress-fill {
@@ -109,12 +122,12 @@
       data-height="1080"
       data-fps="30"
     >
-      <!-- Scene hosts: sequential back-to-back on track 1 (replace with generated scenes) -->
+      <!-- Single continuous stage (add sequential hosts on track 1 only on true world changes) -->
       <div
-        id="s01-hook"
+        id="s01-main"
         class="clip scene-host"
-        data-composition-id="s01-hook"
-        data-composition-src="compositions/s01-hook.html"
+        data-composition-id="s01-main"
+        data-composition-src="compositions/s01-main.html"
         data-start="0"
         data-duration="30"
         data-track-index="1"
@@ -123,17 +136,17 @@
         data-height="1080"
       ></div>
 
-      <!-- Quiet caption rail (track 2) driven deterministically from __BEATS_DATA__ -->
+      <!-- Theme-aware minimal caption rail (track 2) driven deterministically from __BEATS_DATA__ -->
       <div id="caption-rail" data-layout-allow-caption-zone="true">
-        <div id="caption-pill"></div>
+        <div id="caption-line"></div>
       </div>
 
-      <!-- Subtle global progress bar -->
+      <!-- Hairline global progress bar -->
       <div id="progress-track" data-layout-ignore="true">
         <div id="progress-fill"></div>
       </div>
 
-      <!-- Mastered audio mix (voice + causal SFX + ducked BGM at -14 LUFS) -->
+      <!-- Mastered audio mix (voice + real CC0 Foley + optional ducked BGM at -14 LUFS) -->
       <!-- Uncomment once scripts/audio_master.py writes assets/audio/master.wav:
       <audio
         id="audio-master"
@@ -151,7 +164,7 @@
       (function () {
         const root = document.getElementById("root");
         const totalDur = parseFloat(root.dataset.duration) || 30;
-        const captionPill = document.getElementById("caption-pill");
+        const captionLine = document.getElementById("caption-line");
         const captions = (window.__BEATS_DATA__ && window.__BEATS_DATA__.captions) || [];
 
         const tl = gsap.timeline({ paused: true });
@@ -162,9 +175,8 @@
           0
         );
 
-        // Deterministic caption renderer driven by seek time
         function updateCaption(t) {
-          if (!captionPill || captions.length === 0) return;
+          if (!captionLine || captions.length === 0) return;
           let active = null;
           for (let i = 0; i < captions.length; i++) {
             const c = captions[i];
@@ -174,11 +186,11 @@
             }
           }
           if (active) {
-            captionPill.textContent = active.text;
-            captionPill.style.opacity = "1";
+            captionLine.textContent = active.text;
+            captionLine.style.opacity = "1";
           } else {
-            captionPill.textContent = "";
-            captionPill.style.opacity = "0";
+            captionLine.textContent = "";
+            captionLine.style.opacity = "0";
           }
         }
 

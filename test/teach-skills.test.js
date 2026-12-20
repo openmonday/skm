@@ -351,7 +351,7 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   assert.match(tr.stdout, /No study messages/);
 });
 
-test('render skill scripts validate beats, compile voice clock, and search viral recipes', t => {
+test('render skill scripts validate minimalist beats, reality map, camera grammar, voice clock, scaffolding, and CC0 SFX', t => {
   const dir = temp(t, 'render-scripts-');
   const proj = join(dir, 'demo-project');
   mkdirSync(join(proj, 'assets'), { recursive: true });
@@ -359,21 +359,26 @@ test('render skill scripts validate beats, compile voice clock, and search viral
 
   writeFileSync(join(proj, 'facts.md'), '# Facts\n- Key maps to slot 3 directly.\n');
   writeFileSync(join(proj, 'SPEC.md'), '# SPEC\n- GOAL: Explain direct hash indexing.\n');
-  writeFileSync(join(proj, 'index.html'), '<div id="root" data-duration="10"><div id="s01" data-composition-id="s01" data-start="0" data-duration="10"></div></div>');
-  writeFileSync(join(proj, 'compositions', 's01.html'), '<template><div id="root" data-composition-id="s01"><div data-beat="b01">Hi</div></div><script>const c = window.__CLOCK__.forScene("s01"); c.T("b01"); c.B("b01", "slot");</script></template>');
+  writeFileSync(join(proj, 'index.html'), '<div id="root" data-duration="10"><div id="s01-main" data-composition-id="s01-main" data-start="0" data-duration="10"></div></div>');
+  writeFileSync(join(proj, 'compositions', 's01-main.html'), '<template><div id="root" data-composition-id="s01-main"><div data-beat="b01">Hi</div></div><script>const c = window.__CLOCK__.forScene("s01-main"); c.T("b01"); c.B("b01", "slot");</script></template>');
 
+  // Minimalist one-stage film: consecutive beats share layout="one-stage" without forced pause-guess/postcard-recap
   const validBeats = {
     fps: 30,
     language: 'en',
+    archetype: 'obsidian-line',
     termMap: [
       { term: 'hash', worldObject: 'slot dial', worldVerb: 'maps label to slot' },
     ],
+    realityMap: [
+      { realThing: 'direct lookup', visualForm: 'carrier dot locking onto slot 3', invariant: 'single hop regardless of table size' },
+    ],
     beats: [
-      { id: 'b01', scene: 's01', act: 'hook', layout: 'paradox', treatment: 'misconception-strike', spoken: 'Checking lockers one by one takes forever for slot three.', onScreenTerms: [] },
-      { id: 'b02', scene: 's01', act: 'mechanism', layout: 'morph-stage', treatment: 'morph', spoken: 'A hash jumps straight to the target slot.', onScreenTerms: ['hash'] },
-      { id: 'b03', scene: 's01', act: 'mechanism', layout: 'zoom-stage', treatment: 'zoom-through', spoken: 'Zoom inside slot three to inspect the stored item.', onScreenTerms: [] },
-      { id: 'b04', scene: 's01', act: 'pause-guess', layout: 'guess-stage', treatment: 'pause-guess', pauseAfterSec: 3.0, spoken: 'What happens if two labels hit slot three?', onScreenTerms: [] },
-      { id: 'b05', scene: 's01', act: 'recap', layout: 'recap-stage', treatment: 'postcard-recap', spoken: 'Compute the slot, jump once, and resolve ties.', onScreenTerms: ['hash'] },
+      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'one-stage', treatment: 'misconception-strike', camera: 'hold', spoken: 'Checking lockers one by one takes forever for slot three.', onScreenTerms: [] },
+      { id: 'b02', scene: 's01-main', act: 'world', layout: 'one-stage', treatment: 'contact-mechanism', camera: 'push', spoken: 'A hash jumps straight to the target slot.', onScreenTerms: ['hash'] },
+      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'one-stage', treatment: 'axis-rescale', camera: 'hold', spoken: 'Even with ten thousand items the jump stays one step.', onScreenTerms: [] },
+      { id: 'b04', scene: 's01-main', act: 'twist', layout: 'one-stage', treatment: 'polarity-flip', camera: 'punch', spoken: 'Only when two keys share slot three must a tie break.', onScreenTerms: [] },
+      { id: 'b05', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'zoom-reframe', camera: 'pull', spoken: 'Compute the slot, jump once, and resolve ties.', onScreenTerms: ['hash'] },
     ],
   };
   writeFileSync(join(proj, 'beats.json'), JSON.stringify(validBeats));
@@ -401,27 +406,83 @@ test('render skill scripts validate beats, compile voice clock, and search viral
 
   const pyCheck = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
   assert.equal(pyCheck.status, 0, pyCheck.stderr || pyCheck.stdout);
-  assert.equal(JSON.parse(pyCheck.stdout).ok, true);
+  const pyReport = JSON.parse(pyCheck.stdout);
+  assert.equal(pyReport.ok, true);
+  assert.equal(pyReport.realityMapCount, 1);
 
   const compiled = node(script('render', 'beat_compiler.mjs'), proj, '--sync-html', '--check', '--json');
   assert.equal(compiled.status, 0, compiled.stderr || compiled.stdout);
   const cJson = JSON.parse(compiled.stdout);
   assert.equal(cJson.ok, true);
   assert.equal(cJson.anchorCheck.checkedCalls, 3);
-  assert.match(readFileSync(join(proj, 'compositions', 's01.html'), 'utf8'), /data-beat="b01" data-start="0"/);
+  assert.match(readFileSync(join(proj, 'compositions', 's01-main.html'), 'utf8'), /data-beat="b01" data-start="0"/);
 
-  const recipe = spawnSync('python3', [script('render', 'recipe_search.py'), 'morph', '--json'], { encoding: 'utf8' });
-  assert.equal(recipe.status, 0, recipe.stderr);
-  assert.ok(JSON.parse(recipe.stdout).length >= 1);
+  // Verify bundled real CC0 SFX pack manifest integrity
+  const sfxDir = join(teach, 'render', 'assets', 'audio', 'sfx');
+  const sfxManifest = JSON.parse(readFileSync(join(sfxDir, 'manifest.json'), 'utf8'));
+  for (const cat of ['whoosh', 'pop', 'click', 'keytick', 'tick', 'marker', 'impact', 'riser', 'chime_resolve', 'error_buzz']) {
+    assert.ok(Array.isArray(sfxManifest[cat]) && sfxManifest[cat].length >= 2, `Missing CC0 takes for ${cat}`);
+    for (const item of sfxManifest[cat]) {
+      assert.equal(item.license, 'CC0 1.0');
+      assert.ok(existsSync(join(sfxDir, item.file)), `Missing bundled SFX file ${item.file}`);
+    }
+  }
 
-  // Verify script_check rejects jargon in line 1 and missing technique floor
-  const badBeats = { ...validBeats, beats: [{ id: 'b01', scene: 's01', act: 'hook', layout: 'card', treatment: 'fade', spoken: 'A hash is great and seamless.', onScreenTerms: ['hash'] }] };
+  // Verify scaffold_project copies only archetype-scoped fonts & requested libs (no SFX/BGM duplication)
+  const fakeCache = temp(t, 'render-cache-');
+  mkdirSync(join(fakeCache, 'fonts'), { recursive: true });
+  mkdirSync(join(fakeCache, 'vendor'), { recursive: true });
+  writeFileSync(join(fakeCache, 'fonts', 'InterTight-Bold.woff2'), 'font-it');
+  writeFileSync(join(fakeCache, 'fonts', 'InstrumentSerif-Regular.woff2'), 'font-is');
+  writeFileSync(join(fakeCache, 'fonts', 'SpaceGrotesk-Bold.woff2'), 'font-sg');
+  writeFileSync(
+    join(fakeCache, 'fonts', 'fonts.css'),
+    `@font-face { font-family: 'Inter Tight'; src: url('InterTight-Bold.woff2') format('woff2'); }\n` +
+    `@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Regular.woff2') format('woff2'); }\n` +
+    `@font-face { font-family: 'Space Grotesk'; src: url('SpaceGrotesk-Bold.woff2') format('woff2'); }\n`
+  );
+  for (const libFile of ['gsap.min.js', 'katex.min.js', 'katex.min.css', 'three.module.min.js', 'rough.js']) {
+    writeFileSync(join(fakeCache, 'vendor', libFile), `// ${libFile}`);
+  }
+  const scafDir = join(temp(t, 'render-scaf-'), 'swiss-proj');
+  mkdirSync(scafDir, { recursive: true });
+  const scafRes = spawnSync(
+    process.execPath,
+    [script('render', 'scaffold_project.mjs'), scafDir, '--aspect', '9:16', '--archetype', 'swiss-paper', '--title', 'Test Swiss'],
+    { encoding: 'utf8', env: { ...process.env, TEACH_RENDER_CACHE: fakeCache } }
+  );
+  assert.equal(scafRes.status, 0, scafRes.stderr || scafRes.stdout);
+  const scafJson = JSON.parse(scafRes.stdout);
+  assert.equal(scafJson.width, 1080);
+  assert.equal(scafJson.height, 1920);
+  assert.deepEqual(scafJson.vendorsCopied, ['gsap.min.js']);
+  assert.ok(existsSync(join(scafDir, 'assets', 'fonts', 'InterTight-Bold.woff2')));
+  assert.ok(!existsSync(join(scafDir, 'assets', 'fonts', 'SpaceGrotesk-Bold.woff2')));
+  assert.ok(!existsSync(join(scafDir, 'assets', 'audio', 'sfx')));
+  assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F7F5F0/);
+
+  // Verify script_check rejects jargon in line 1, banned hype, consecutive inward camera zooms, and weak 5-beat slide deck
+  const badBeats = {
+    ...validBeats,
+    realityMap: [{ realThing: 'lookup', visualForm: '', invariant: '' }],
+    beats: [
+      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'card', treatment: 'fade', camera: 'push', spoken: 'A hash is great and seamless.', onScreenTerms: ['hash'] },
+      { id: 'b02', scene: 's01-main', act: 'world', layout: 'card', treatment: 'fade', camera: 'push', spoken: 'Next slide shows another point.', onScreenTerms: [] },
+      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'slide', treatment: 'fade', camera: 'punch', spoken: 'Third inward push in a row.', onScreenTerms: [] },
+      { id: 'b04', scene: 's01-main', act: 'twist', layout: 'one-stage', treatment: 'fade', camera: 'hold', spoken: 'Fourth beat without any spatial transform.', onScreenTerms: [] },
+      { id: 'b05', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'fade', camera: 'hold', spoken: 'Fifth beat wraps up plainly.', onScreenTerms: [] },
+    ],
+  };
   writeFileSync(join(proj, 'beats.json'), JSON.stringify(badBeats));
   const badRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
   assert.equal(badRes.status, 1);
   const badCodes = JSON.parse(badRes.stdout).blocks.map(b => b.code);
   assert.ok(badCodes.includes('jargon_in_line_1'));
   assert.ok(badCodes.includes('banned_hype_word'));
+  assert.ok(badCodes.includes('incomplete_reality_map'));
+  assert.ok(badCodes.includes('adjacent_duplicate_static_layout'));
+  assert.ok(badCodes.includes('consecutive_inward_camera'));
+  assert.ok(badCodes.includes('missing_spatial_transform'));
 });
 
 test('render phrase matching avoids CJK single-char & short-word collisions and shiftcheck ignores nested args', async t => {
@@ -549,4 +610,39 @@ print(json.dumps({
   assert.equal(badParsed.ok, false);
   assert.equal(badParsed.suspects.length, 1);
   assert.equal(badParsed.suspects[0].timeSec, 4.5);
+
+  // 4. Test real wordsync pixel-response audit on a short FFmpeg-generated MP4 (if ffmpeg + numpy available)
+  const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
+  const hasNumpy = spawnSync('python3', ['-c', 'import numpy'], { encoding: 'utf8' }).status === 0;
+  if (hasFfmpeg && hasNumpy) {
+    const mp4 = join(dir, 'wordsync-test.mp4');
+    const mk = spawnSync('ffmpeg', [
+      '-v', 'error', '-y',
+      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=6:r=10',
+      '-vf', "drawbox=x=100:y=100:w=200:h=160:color=white@1:t=fill:enable='between(t,1.0,1.4)'",
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4,
+    ], { encoding: 'utf8' });
+    assert.equal(mk.status, 0, mk.stderr);
+    const wsTest = spawnSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `import { spawnSync } from 'node:child_process';
+       import { existsSync } from 'node:fs';
+       const src = ${JSON.stringify(mgSrc)};
+       const fnBlock = src.slice(src.indexOf('function runCmd'), src.indexOf('function splitTopLevelArgs'))
+         + '\\n' + src.slice(src.indexOf('function runPixelMadAndWordSync'), src.indexOf('function main'));
+       const fn = new Function('spawnSync', 'existsSync', 'VENV_PY', fnBlock + '; return runPixelMadAndWordSync;')(spawnSync, existsSync, 'python3');
+       const res = fn(${JSON.stringify(mp4)}, [
+         { file: 's01-main.html', beatId: 'b01', phrase: 'jump', timeSec: 1.0 },
+         { file: 's01-main.html', beatId: 'b01', phrase: 'frozen', timeSec: 4.0 }
+       ], []);
+       console.log(JSON.stringify(res));`,
+    ], { encoding: 'utf8' });
+    assert.equal(wsTest.status, 0, wsTest.stderr);
+    const wsJson = JSON.parse(wsTest.stdout);
+    assert.equal(wsJson.ok, false);
+    assert.equal(wsJson.wordsync.checkedCount, 2);
+    assert.equal(wsJson.wordsync.missed.length, 1);
+    assert.equal(wsJson.wordsync.missed[0].phrase, 'frozen');
+  }
 });

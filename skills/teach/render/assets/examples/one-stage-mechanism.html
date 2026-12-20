@@ -1,0 +1,111 @@
+<!-- Golden Pattern 1: One-Stage Mechanism with Contact, Delayed Arrowhead, and Camera Reframe
+     - Zero cards, zero cuts: geometry grows directly on the ground and reframes via #camera-stage.
+     - Arrowhead appears only when path draw finishes; carrier travels via getPointAtLength; contact triggers visible state change. -->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #09090b);
+      color: var(--color-ink, #fafafa);
+      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
+    }
+    #camera-stage {
+      position: absolute;
+      inset: 0;
+      transform-origin: 960px 540px;
+    }
+    .stage-title {
+      position: absolute;
+      left: 160px;
+      top: 96px;
+      font-family: var(--font-display, 'Inter Tight', 'Noto Sans SC', sans-serif);
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .node-label {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 30px;
+      font-weight: 600;
+      fill: var(--color-ink, #fafafa);
+    }
+    .muted-label {
+      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
+      font-size: 28px;
+      font-weight: 500;
+      fill: var(--color-muted, #a1a1aa);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s01-main" data-width="1920" data-height="1080">
+    <div id="s01-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="3" data-layout-ignore="true"></div>
+    <div id="camera-stage">
+      <div id="s01-title" class="stage-title scene-hero">One request. One lock.</div>
+
+      <svg viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0;">
+        <!-- Hairline paths (strokeDashoffset=110 hidden until drawn) -->
+        <path id="s01-edge-1" d="M 380 560 L 860 560" fill="none" stroke="var(--color-hairline, #2e2e35)" stroke-width="4" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
+        <polygon id="s01-arrow-1" points="860,560 842,550 842,570" fill="var(--color-ink, #fafafa)" opacity="0" />
+
+        <path id="s01-edge-2" d="M 1060 560 L 1520 560" fill="none" stroke="var(--color-accent, #ff4d2e)" stroke-width="5" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
+        <polygon id="s01-arrow-2" points="1520,560 1502,550 1502,570" fill="var(--color-accent, #ff4d2e)" opacity="0" />
+
+        <!-- Minimalist geometric actors (circles/lines directly on canvas — no rounded SaaS cards) -->
+        <g id="s01-node-a">
+          <circle cx="300" cy="560" r="68" fill="none" stroke="var(--color-ink, #fafafa)" stroke-width="3" />
+          <text x="300" y="570" text-anchor="middle" class="node-label">REQ</text>
+          <text x="300" y="676" text-anchor="middle" class="muted-label">client</text>
+        </g>
+
+        <g id="s01-node-b" opacity="0">
+          <circle id="s01-lock-ring" cx="960" cy="560" r="88" fill="none" stroke="var(--color-ink, #fafafa)" stroke-width="3" />
+          <circle id="s01-impact-ring" cx="960" cy="560" r="88" fill="none" stroke="var(--color-accent, #ff4d2e)" stroke-width="4" opacity="0" />
+          <text x="960" y="570" text-anchor="middle" class="node-label">CAS</text>
+          <text id="s01-lock-val" x="960" y="694" text-anchor="middle" class="muted-label">v = 1</text>
+        </g>
+
+        <g id="s01-node-c" opacity="0">
+          <circle cx="1600" cy="560" r="68" fill="none" stroke="var(--color-success, #34d399)" stroke-width="4" />
+          <text x="1600" y="570" text-anchor="middle" class="node-label">OK</text>
+          <text x="1600" y="676" text-anchor="middle" class="muted-label">commit</text>
+        </g>
+
+        <!-- Moving carrier dot -->
+        <circle id="s01-packet" cx="380" cy="560" r="14" fill="var(--color-accent, #ff4d2e)" opacity="0" />
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-main") : null;
+      const tl = gsap.timeline({ paused: true });
+      const T = (id, d) => (clock ? clock.T(id, d) : (d || 0));
+
+      // Frame 0 already shows node A + title; grow the stage causally.
+      window.HFMotion.drawPath(tl, "#s01-edge-1", T("b01", 0.5), { duration: 0.45, arrowhead: "#s01-arrow-1" });
+      window.HFMotion.popNode(tl, "#s01-node-b", T("b01", 0.9), { duration: 0.3 });
+
+      // Contact: carrier travels along edge 1 and strikes CAS ring, triggering pulse + state update
+      const hitAt = window.HFMotion.travelAlongPath(tl, "#s01-packet", "#s01-edge-1", T("b02", 0.1), { duration: 0.55 });
+      tl.fromTo(
+        "#s01-impact-ring",
+        { autoAlpha: 0.95, scale: 1, transformOrigin: "960px 560px" },
+        { autoAlpha: 0, scale: 1.48, duration: 0.45, ease: "expo.out", immediateRender: false },
+        hitAt
+      );
+      tl.to("#s01-lock-ring", { attr: { stroke: "var(--color-accent, #ff4d2e)" }, duration: 0.16 }, hitAt);
+
+      // Smooth reframe right to reveal commit node, then pull back to full view
+      window.HFMotion.drawPath(tl, "#s01-edge-2", T("b03", 0.1), { duration: 0.45, arrowhead: "#s01-arrow-2" });
+      window.HFMotion.popNode(tl, "#s01-node-c", T("b03", 0.45), { duration: 0.32 });
+      window.HFMotion.travelAlongPath(tl, "#s01-packet", "#s01-edge-2", T("b03", 0.55), { duration: 0.55, hideOnArrive: true });
+      window.HFMotion.cameraReframe(tl, "#camera-stage", { scale: 0.92, x: 0, y: 12 }, T("b03", 1.2), { role: "pull" });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s01-main"] = tl;
+    })();
+  </script>
+</template>

@@ -158,11 +158,20 @@ function syncIndexHtml(projectDir, compiled) {
         if (!beat) return tag;
         const sc = compiled.scenes[beat.scene];
         const localStart = Number(Math.max(0, beat.start - (sc ? sc.start : 0)).toFixed(3));
+        const beatDur = Number(Math.max(0.1, beat.duration || (beat.end - beat.start)).toFixed(3));
         changed = true;
-        if (/\bdata-start="[^"]*"/.test(tag)) {
-          return tag.replace(/\bdata-start="[^"]*"/, `data-start="${localStart}"`);
+        let out = tag;
+        if (/\bdata-start="[^"]*"/.test(out)) {
+          out = out.replace(/\bdata-start="[^"]*"/, `data-start="${localStart}"`);
+        } else {
+          out = out.replace(/\bdata-beat="([^"]+)"/, `data-beat="$1" data-start="${localStart}"`);
         }
-        return tag.replace(/\bdata-beat="([^"]+)"/, `data-beat="$1" data-start="${localStart}"`);
+        if (/\bdata-duration="[^"]*"/.test(out)) {
+          out = out.replace(/\bdata-duration="[^"]*"/, `data-duration="${beatDur}"`);
+        } else if (/\bclass="[^"]*\bclip\b[^"]*"/.test(out)) {
+          out = out.replace(/\bdata-start="([^"]+)"/, `data-start="$1" data-duration="${beatDur}"`);
+        }
+        return out;
       });
       if (changed) writeFileSync(fullPath, cHtml, "utf8");
     }

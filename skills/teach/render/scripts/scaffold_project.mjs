@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Scaffold a persistent, editable HyperFrames teaching project with offline
- * rig helpers, vendor libraries, CJK+Latin fonts, textures, and Foley/BGM packs.
+ * Scaffold a persistent, minimalist HyperFrames teaching project with on-demand
+ * offline fonts and JS libraries (never dumps unused vendor/audio files).
  *
  * Usage:
- *   node scripts/scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--archetype <name>] [--title "..."]
+ *   node scripts/scaffold_project.mjs <project-dir> [--aspect 16:9|9:16]
+ *     [--archetype obsidian-line|swiss-paper|luminous-math] [--libs katex,rough,d3,three] [--title "..."]
  */
 
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,84 +19,101 @@ const SKILL_DIR = resolve(SCRIPT_DIR, "..");
 const CACHE_DIR = process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "teach-render");
 
 const ARCHETYPES = {
-  "3b1b-chalkboard": {
-    ground: "#0B1020",
-    surface: "#131B33",
-    ink: "#F4F7FF",
-    muted: "#8EA0C6",
-    accent: "#58C4DD",
-    accent2: "#F7C948",
-    error: "#FF6B6B",
-    success: "#52E5A0",
+  "obsidian-line": {
+    ground: "#09090B",
+    ink: "#FAFAFA",
+    muted: "#A1A1AA",
+    hairline: "#2E2E35",
+    accent: "#FF4D2E",
+    accent2: "#FFD166",
+    success: "#34D399",
+    error: "#FB7185",
+    flipGround: "#F7F5F0",
+    flipInk: "#111114",
+    captionBg: "rgba(9, 9, 11, 0.86)",
+    captionInk: "#FAFAFA",
+    display: "'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif",
+    body: "'Inter', 'Noto Sans SC', sans-serif",
+    serif: "'Instrument Serif', 'Noto Serif SC', serif",
+    fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
+    defaultLibs: [],
+    recommendedBgm: "calm_ambient",
+  },
+  "swiss-paper": {
+    ground: "#F7F5F0",
+    ink: "#111114",
+    muted: "#52525B",
+    hairline: "#D4D4D8",
+    accent: "#E03E1A",
+    accent2: "#1D4ED8",
+    success: "#0F766E",
+    error: "#DC2626",
+    flipGround: "#0B0B0D",
+    flipInk: "#FAFAFA",
+    captionBg: "rgba(17, 17, 20, 0.88)",
+    captionInk: "#F7F5F0",
+    display: "'Inter Tight', 'Noto Sans SC', sans-serif",
+    body: "'Inter', 'Noto Sans SC', sans-serif",
+    serif: "'Instrument Serif', 'Noto Serif SC', serif",
+    fonts: ["InterTight-", "Inter-", "InstrumentSerif-", "JetBrainsMono-", "NotoSansSC-", "NotoSerifSC-"],
+    defaultLibs: [],
+    recommendedBgm: "clean_minimal",
+  },
+  "luminous-math": {
+    ground: "#0B0D12",
+    ink: "#F4F6FA",
+    muted: "#8B95A8",
+    hairline: "#2A3040",
+    accent: "#4FD1FF",
+    accent2: "#FFD166",
+    success: "#4ADE80",
+    error: "#FF5C77",
+    flipGround: "#F4F6FA",
+    flipInk: "#0B0D12",
+    captionBg: "rgba(11, 13, 18, 0.88)",
+    captionInk: "#F4F6FA",
     display: "'Instrument Serif', 'Noto Serif SC', serif",
     body: "'Inter', 'Noto Sans SC', sans-serif",
-    bgm: "deep_space_88bpm",
-  },
-  "vox-editorial-collage": {
-    ground: "#FBFAF8",
-    surface: "#F0ECE3",
-    ink: "#1A1A1A",
-    muted: "#5A5E66",
-    accent: "#FFE619",
-    accent2: "#2B7FA8",
-    error: "#D64045",
-    success: "#2A8C5E",
-    display: "'Archivo Black', 'Noto Sans SC', sans-serif",
-    body: "'Inter', 'Noto Sans SC', sans-serif",
-    bgm: "editorial_piano_96bpm",
-  },
-  "kurzgesagt-physical": {
-    ground: "#141038",
-    surface: "#211B54",
-    ink: "#FFFFFF",
-    muted: "#B4BCE0",
-    accent: "#FF6B4A",
-    accent2: "#2FD4C5",
-    error: "#FF3B6B",
-    success: "#3EE08F",
-    display: "'Space Grotesk', 'Noto Sans SC', sans-serif",
-    body: "'Inter', 'Noto Sans SC', sans-serif",
-    bgm: "tech_pulse_120bpm",
-  },
-  "paper-and-ink-lab": {
-    ground: "#F6F2EA",
-    surface: "#FFFFFF",
-    ink: "#1D232A",
-    muted: "#5C6672",
-    accent: "#D95D39",
-    accent2: "#1F6FEB",
-    error: "#C92A2A",
-    success: "#1B7F4B",
-    display: "'Playfair Display', 'Noto Serif SC', serif",
-    body: "'Inter', 'Noto Sans SC', sans-serif",
-    bgm: "curious_minimal_110bpm",
-  },
-  "obsidian-spatial-3d": {
-    ground: "#070910",
-    surface: "#121726",
-    ink: "#F3F5FA",
-    muted: "#8A94AC",
-    accent: "#E8B866",
-    accent2: "#5DA9FF",
-    error: "#F25F5C",
-    success: "#48D597",
-    display: "'Space Grotesk', 'Noto Sans SC', sans-serif",
-    body: "'Inter', 'Noto Sans SC', sans-serif",
-    bgm: "tech_pulse_120bpm",
+    serif: "'Instrument Serif', 'Noto Serif SC', serif",
+    fonts: ["InstrumentSerif-", "Inter-", "JetBrainsMono-", "NotoSerifSC-", "NotoSansSC-"],
+    defaultLibs: ["katex"],
+    recommendedBgm: "calm_ambient",
   },
 };
 
+const OPTIONAL_LIBS = {
+  katex: ["katex.min.js", "katex.min.css"],
+  rough: ["rough.js"],
+  d3: ["d3.min.js"],
+  three: ["three.module.min.js"],
+};
+
 function parseArgs(argv) {
-  const opts = { projectDir: "", aspect: "16:9", archetype: "paper-and-ink-lab", title: "Mechanism Explained" };
+  const opts = {
+    projectDir: "",
+    aspect: "16:9",
+    archetype: "obsidian-line",
+    title: "Mechanism Explained",
+    libs: [],
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--aspect" && argv[i + 1]) opts.aspect = argv[++i];
     else if (a === "--archetype" && argv[i + 1]) opts.archetype = argv[++i];
     else if (a === "--title" && argv[i + 1]) opts.title = argv[++i];
-    else if (!a.startsWith("--") && !opts.projectDir) opts.projectDir = a;
+    else if (a === "--libs" && argv[i + 1]) {
+      opts.libs = argv[++i]
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+    } else if (!a.startsWith("--") && !opts.projectDir) {
+      opts.projectDir = a;
+    }
   }
   if (!opts.projectDir) {
-    console.error("Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--archetype <name>] [--title <text>]");
+    console.error(
+      "Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--archetype obsidian-line|swiss-paper|luminous-math] [--libs katex,rough,d3,three] [--title <text>]"
+    );
     process.exit(1);
   }
   if (!ARCHETYPES[opts.archetype]) {
@@ -109,44 +127,91 @@ function parseArgs(argv) {
   return opts;
 }
 
-function copyIfPresent(src, dst) {
-  if (!existsSync(src)) return false;
-  mkdirSync(dst, { recursive: true });
-  cpSync(src, dst, { recursive: true, force: true });
-  return true;
+function copyArchetypeFonts(cacheFontsDir, dstFontsDir, prefixes) {
+  mkdirSync(dstFontsDir, { recursive: true });
+  const cssPath = join(cacheFontsDir, "fonts.css");
+  if (!existsSync(cssPath)) {
+    writeFileSync(join(dstFontsDir, "fonts.css"), "/* Run setup_env.sh to cache offline fonts */\n");
+    return [];
+  }
+  const fullCss = readFileSync(cssPath, "utf8");
+  const blocks = fullCss.split(/(?=@font-face\s*\{)/g).map((b) => b.trim()).filter(Boolean);
+  const keptCss = [];
+  const copiedFiles = [];
+
+  for (const block of blocks) {
+    const m = block.match(/url\(['"]?([^'")]+)['"]?\)/);
+    if (!m) continue;
+    const fname = m[1];
+    if (!prefixes.some((p) => fname.startsWith(p))) continue;
+    const srcFile = join(cacheFontsDir, fname);
+    if (existsSync(srcFile)) {
+      copyFileSync(srcFile, join(dstFontsDir, fname));
+      keptCss.push(block);
+      copiedFiles.push(fname);
+    }
+  }
+
+  writeFileSync(
+    join(dstFontsDir, "fonts.css"),
+    keptCss.length > 0 ? keptCss.join("\n\n") + "\n" : "/* No matching cached fonts found; run setup_env.sh */\n"
+  );
+  return copiedFiles;
+}
+
+function copyRequestedVendors(cacheVendorDir, dstVendorDir, libs) {
+  mkdirSync(dstVendorDir, { recursive: true });
+  const wanted = new Set(["gsap.min.js"]);
+  for (const lib of libs) {
+    for (const f of OPTIONAL_LIBS[lib] || []) wanted.add(f);
+  }
+  const copied = [];
+  for (const fname of wanted) {
+    const src = join(cacheVendorDir, fname);
+    if (existsSync(src)) {
+      copyFileSync(src, join(dstVendorDir, fname));
+      copied.push(fname);
+    }
+  }
+  return copied;
 }
 
 function applyTokens(html, palette, width, height, title, isPortrait) {
   let out = html
-    .replaceAll("#0B1020", palette.ground)
-    .replaceAll("#0b1020", palette.ground)
-    .replaceAll("#131B33", palette.surface)
-    .replaceAll("#131b33", palette.surface)
-    .replaceAll("#F4F7FF", palette.ink)
-    .replaceAll("#f4f7ff", palette.ink)
-    .replaceAll("#8EA0C6", palette.muted)
-    .replaceAll("#8ea0c6", palette.muted)
-    .replaceAll("#58C4DD", palette.accent)
-    .replaceAll("#58c4dd", palette.accent)
-    .replaceAll("#F7C948", palette.accent2)
-    .replaceAll("#f7c948", palette.accent2)
-    .replaceAll("#FF6B6B", palette.error)
-    .replaceAll("#ff6b6b", palette.error)
-    .replaceAll("#52E5A0", palette.success)
-    .replaceAll("#52e5a0", palette.success)
+    .replaceAll("#09090B", palette.ground)
+    .replaceAll("#09090b", palette.ground)
+    .replaceAll("#FAFAFA", palette.ink)
+    .replaceAll("#fafafa", palette.ink)
+    .replaceAll("#A1A1AA", palette.muted)
+    .replaceAll("#a1a1aa", palette.muted)
+    .replaceAll("#2E2E35", palette.hairline)
+    .replaceAll("#2e2e35", palette.hairline)
+    .replaceAll("#FF4D2E", palette.accent)
+    .replaceAll("#ff4d2e", palette.accent)
+    .replaceAll("#FFD166", palette.accent2)
+    .replaceAll("#ffd166", palette.accent2)
+    .replaceAll("#34D399", palette.success)
+    .replaceAll("#34d399", palette.success)
+    .replaceAll("#FB7185", palette.error)
+    .replaceAll("#fb7185", palette.error)
     .replaceAll("Mechanism Explained", title.replace(/"/g, "&quot;"));
 
   out = out
+    .replace(/--color-flip-ground:\s*[^;]+;/g, `--color-flip-ground: ${palette.flipGround};`)
+    .replace(/--color-flip-ink:\s*[^;]+;/g, `--color-flip-ink: ${palette.flipInk};`)
+    .replace(/--caption-bg:\s*[^;]+;/g, `--caption-bg: ${palette.captionBg};`)
+    .replace(/--caption-ink:\s*[^;]+;/g, `--caption-ink: ${palette.captionInk};`)
     .replace(/--font-display:\s*[^;]+;/g, `--font-display: ${palette.display};`)
     .replace(/--font-body:\s*[^;]+;/g, `--font-body: ${palette.body};`)
+    .replace(/--font-serif:\s*[^;]+;/g, `--font-serif: ${palette.serif};`)
     .replace(/data-width="1920"/g, `data-width="${width}"`)
     .replace(/data-height="1080"/g, `data-height="${height}"`)
+    .replace(/viewBox="0 0 1920 1080"/g, `viewBox="0 0 ${width} ${height}"`)
     .replace(/width:\s*1920px;/g, `width: ${width}px;`)
     .replace(/height:\s*1080px;/g, `height: ${height}px;`);
 
   if (isPortrait) {
     out = out.replace("<body>", '<body class="portrait">');
-    out = out.replace("bottom: 64px;", "bottom: 270px;").replace("left: 160px;", "left: 72px;").replace("right: 160px;", "right: 72px;");
   }
   return out;
 }
@@ -167,39 +232,50 @@ function main() {
     mkdirSync(join(projectDir, "assets"), { recursive: true });
   }
 
-  // Copy bundled rig, textures, audio packs from skill assets
-  copyIfPresent(join(SKILL_DIR, "assets", "rig"), join(projectDir, "assets", "rig"));
-  copyIfPresent(join(SKILL_DIR, "assets", "textures"), join(projectDir, "assets", "textures"));
-  copyIfPresent(join(SKILL_DIR, "assets", "audio", "sfx"), join(projectDir, "assets", "audio", "sfx"));
-  copyIfPresent(join(SKILL_DIR, "assets", "audio", "bgm"), join(projectDir, "assets", "audio", "bgm"));
-
-  // Copy cached offline fonts and JS vendor bundles
-  const hasFonts = copyIfPresent(join(CACHE_DIR, "fonts"), join(projectDir, "assets", "fonts"));
-  const hasVendor = copyIfPresent(join(CACHE_DIR, "vendor"), join(projectDir, "assets", "vendor"));
-  if (!hasFonts) {
-    mkdirSync(join(projectDir, "assets", "fonts"), { recursive: true });
-    writeFileSync(join(projectDir, "assets", "fonts", "fonts.css"), "/* Run setup_env.sh to cache offline fonts */\n");
+  // Copy minimal JS rig only (SFX is read directly from skill assets by audio_master.py)
+  const rigDst = join(projectDir, "assets", "rig");
+  mkdirSync(rigDst, { recursive: true });
+  for (const f of ["beat-runtime.js", "motion-primitives.js"]) {
+    const src = join(SKILL_DIR, "assets", "rig", f);
+    if (existsSync(src)) copyFileSync(src, join(rigDst, f));
   }
-  if (!hasVendor) {
+
+  // Copy only archetype-required fonts & requested offline libraries
+  const requestedLibs = [...new Set([...palette.defaultLibs, ...opts.libs])];
+  const copiedFonts = copyArchetypeFonts(join(CACHE_DIR, "fonts"), join(projectDir, "assets", "fonts"), palette.fonts);
+  const copiedVendors = copyRequestedVendors(join(CACHE_DIR, "vendor"), join(projectDir, "assets", "vendor"), requestedLibs);
+  if (copiedVendors.length === 0) {
     console.warn(`WARN: Offline vendor cache missing at ${join(CACHE_DIR, "vendor")}. Run scripts/setup_env.sh first.`);
   }
 
-  // Write starter shells tailored to aspect & archetype
+  // Only declare Inter Tight in CSS font stack when its offline woff2 is cached (avoids compiler warning)
+  const effectivePalette = { ...palette };
+  if (!copiedFonts.some((f) => f.startsWith("InterTight-"))) {
+    effectivePalette.display = effectivePalette.display.replace(/'Inter Tight',\s*/g, "");
+    if (!effectivePalette.display.includes("'Inter'")) {
+      effectivePalette.display = `'Inter', ${effectivePalette.display}`;
+    }
+  }
+
+  // Write minimalist starter shells tailored to aspect & archetype
   const rigDir = join(SKILL_DIR, "assets", "rig");
-  const indexHtml = applyTokens(readFileSync(join(rigDir, "index-shell.html"), "utf8"), palette, width, height, opts.title, isPortrait);
-  const sceneHtml = applyTokens(readFileSync(join(rigDir, "scene-shell.html"), "utf8"), palette, width, height, opts.title, isPortrait);
-  const coverHtml = applyTokens(readFileSync(join(rigDir, "cover-shell.html"), "utf8"), palette, width, height, opts.title, isPortrait);
+  const indexHtml = applyTokens(readFileSync(join(rigDir, "index-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
+  const sceneHtml = applyTokens(readFileSync(join(rigDir, "scene-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
+  const coverHtml = applyTokens(readFileSync(join(rigDir, "cover-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
 
   writeFileSync(join(projectDir, "index.html"), indexHtml);
   mkdirSync(join(projectDir, "compositions"), { recursive: true });
-  if (!existsSync(join(projectDir, "compositions", "s01-hook.html"))) {
-    writeFileSync(join(projectDir, "compositions", "s01-hook.html"), sceneHtml);
+  if (!existsSync(join(projectDir, "compositions", "s01-main.html"))) {
+    writeFileSync(join(projectDir, "compositions", "s01-main.html"), sceneHtml);
   }
   if (!existsSync(join(projectDir, "cover.html"))) {
     writeFileSync(join(projectDir, "cover.html"), coverHtml);
   }
   if (!existsSync(join(projectDir, "assets", "beats.js"))) {
-    writeFileSync(join(projectDir, "assets", "beats.js"), "window.__BEATS_DATA__ = { fps: 30, totalDuration: 30, scenes: {}, beats: {}, captions: [] };\n");
+    writeFileSync(
+      join(projectDir, "assets", "beats.js"),
+      "window.__BEATS_DATA__ = { fps: 30, totalDuration: 30, scenes: {}, beats: {}, captions: [] };\n"
+    );
   }
   if (!existsSync(join(projectDir, "main.motion.json"))) {
     writeFileSync(
@@ -217,18 +293,23 @@ function main() {
     );
   }
 
-  const summary = {
-    ok: true,
-    projectDir,
-    aspect: opts.aspect,
-    width,
-    height,
-    archetype: opts.archetype,
-    recommendedBgm: palette.bgm,
-    offlineFontsCached: hasFonts,
-    offlineVendorCached: hasVendor,
-  };
-  console.log(JSON.stringify(summary, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        projectDir,
+        aspect: opts.aspect,
+        width,
+        height,
+        archetype: opts.archetype,
+        recommendedBgm: palette.recommendedBgm,
+        fontsCopied: copiedFonts.length,
+        vendorsCopied: copiedVendors,
+      },
+      null,
+      2
+    )
+  );
 }
 
 main();

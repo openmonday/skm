@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# One-time heavyweight local studio setup for teach/render.
-# Installs an isolated Python venv, offline TTS + ASR models, CJK+Latin fonts,
-# offline JS vendor libraries, and verifies the HyperFrames CLI toolchain.
+# One-time local studio setup for teach/render.
+# Provisions an isolated Python venv, offline TTS + ASR models, minimalist CJK+Latin fonts,
+# offline JS libraries, optional cached minimalist BGM tracks, and verifies bundled CC0 SFX.
 
 CACHE_DIR="${TEACH_RENDER_CACHE:-$HOME/.cache/teach-render}"
 VENV_DIR="$CACHE_DIR/venv"
 MODELS_DIR="$CACHE_DIR/models"
 FONTS_DIR="$CACHE_DIR/fonts"
 VENDOR_DIR="$CACHE_DIR/vendor"
+BGM_DIR="$CACHE_DIR/bgm"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-mkdir -p "$MODELS_DIR/kokoro" "$MODELS_DIR/whisper" "$FONTS_DIR" "$VENDOR_DIR"
+mkdir -p "$MODELS_DIR/kokoro" "$MODELS_DIR/whisper" "$FONTS_DIR" "$VENDOR_DIR" "$BGM_DIR"
 
 echo "[1/6] Checking core binaries (hyperframes, ffmpeg, ffprobe, node, python3)..."
 for bin in hyperframes ffmpeg ffprobe node python3; do
@@ -57,7 +58,6 @@ else
   "$VENV_DIR/bin/pip" install --upgrade "${PKGS[@]}"
 fi
 
-# Optional Apple Silicon MLX audio acceleration (non-fatal if unavailable)
 if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
   if ! "$VENV_DIR/bin/python" -c "import mlx_audio" >/dev/null 2>&1; then
     echo "Attempting optional Apple Silicon mlx-audio install..."
@@ -90,7 +90,7 @@ kokoro_files = {
 def download(url: str, dest: Path) -> bool:
     tmp = dest.with_suffix(dest.suffix + ".part")
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "teach-render-setup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "teach-render-setup/2.0"})
         with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as f:
             while True:
                 chunk = r.read(1024 * 512)
@@ -121,7 +121,6 @@ for fname, urls in kokoro_files.items():
     if not ok:
         print(f"  WARN: could not download {fname}; edge-tts fallback remains available.", file=sys.stderr)
 
-# Pre-download multilingual Faster-Whisper small model (covers EN + ZH + bilingual)
 from huggingface_hub import snapshot_download
 whisper_target = models_dir / "whisper" / "small"
 if not (whisper_target / "model.bin").exists():
@@ -134,7 +133,7 @@ if not (whisper_target / "model.bin").exists():
 print(f"  ok: faster-whisper small cached at {whisper_target}")
 PY
 
-echo "[5/6] Caching offline JS vendor bundles & CJK+Latin fonts..."
+echo "[5/6] Caching offline JS libraries & minimalist CJK+Latin fonts..."
 "$VENV_DIR/bin/python" - "$VENDOR_DIR" "$FONTS_DIR" <<'PY'
 import sys, urllib.request
 from pathlib import Path
@@ -151,7 +150,7 @@ vendors = {
     "d3.min.js": "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js",
 }
 
-def fetch(url: str, dest: Path, ua: str = "teach-render-setup/1.0") -> bool:
+def fetch(url: str, dest: Path, ua: str = "teach-render-setup/2.0") -> bool:
     if dest.exists() and dest.stat().st_size > 500:
         return True
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -172,20 +171,20 @@ for name, url in vendors.items():
     ok = fetch(url, vendor_dir / name)
     print(f"  vendor {name}: {'ok' if ok else 'failed'}")
 
-# Single-file variable/static fonts covering full Latin + Simplified/Traditional CJK offline
+# Curated minimalist Latin + CJK fonts (copied per archetype by scaffold_project.mjs)
 font_specs = [
-    ("Inter", 400, "normal", "Inter-Regular.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.woff2"),
+    ("Inter Tight", 600, "normal", "InterTight-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-600-normal.woff2"),
+    ("Inter Tight", 700, "normal", "InterTight-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-700-normal.woff2"),
+    ("Inter Tight", 800, "normal", "InterTight-ExtraBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-800-normal.woff2"),
+    ("Inter Tight", 900, "normal", "InterTight-Black.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-900-normal.woff2"),
+    ("Inter", 500, "normal", "Inter-Medium.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-500-normal.woff2"),
     ("Inter", 600, "normal", "Inter-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.woff2"),
     ("Inter", 700, "normal", "Inter-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.woff2"),
-    ("Space Grotesk", 600, "normal", "SpaceGrotesk-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/space-grotesk@latest/latin-600-normal.woff2"),
     ("Space Grotesk", 700, "normal", "SpaceGrotesk-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/space-grotesk@latest/latin-700-normal.woff2"),
-    ("Archivo Black", 400, "normal", "ArchivoBlack-Regular.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/archivo-black@latest/latin-400-normal.woff2"),
-    ("Playfair Display", 700, "normal", "PlayfairDisplay-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-700-normal.woff2"),
-    ("Playfair Display", 700, "italic", "PlayfairDisplay-BoldItalic.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-700-italic.woff2"),
     ("Instrument Serif", 400, "normal", "InstrumentSerif-Regular.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/instrument-serif@latest/latin-400-normal.woff2"),
     ("JetBrains Mono", 500, "normal", "JetBrainsMono-Medium.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-500-normal.woff2"),
+    ("JetBrains Mono", 600, "normal", "JetBrainsMono-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-600-normal.woff2"),
     ("JetBrains Mono", 700, "normal", "JetBrainsMono-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-700-normal.woff2"),
-    # Full CJK variable/static TTF from Google Fonts / jsDelivr (zero missing glyphs)
     ("Noto Sans SC", 500, "normal", "NotoSansSC-Medium.otf", "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Medium.otf"),
     ("Noto Sans SC", 700, "normal", "NotoSansSC-Bold.otf", "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Bold.otf"),
     ("Noto Sans SC", 900, "normal", "NotoSansSC-Black.otf", "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Black.otf"),
@@ -213,9 +212,42 @@ for family, weight, style, fname, url in font_specs:
 print(f"  wrote {fonts_dir / 'fonts.css'} ({len(css_rules)} font faces)")
 PY
 
-echo "[6/6] Building/verifying bundled Foley SFX & BGM packs..."
-if [ ! -f "$SKILL_DIR/assets/audio/sfx/manifest.json" ] || [ ! -f "$SKILL_DIR/assets/audio/bgm/manifest.json" ]; then
-  "$VENV_DIR/bin/python" "$SKILL_DIR/assets/audio/build_audio_pack.py"
+echo "[6/6] Verifying bundled CC0 Foley SFX & optionally caching local minimalist BGM..."
+if [ ! -f "$SKILL_DIR/assets/audio/sfx/manifest.json" ]; then
+  echo "ERROR: missing bundled CC0 SFX manifest at $SKILL_DIR/assets/audio/sfx/manifest.json" >&2
+  exit 1
 fi
+echo "  ok: bundled real CC0 SFX pack verified"
+
+# Optional runtime cache of free minimalist BGM tracks (Mixkit Free License; stored locally in user cache only, never committed)
+"$VENV_DIR/bin/python" - "$BGM_DIR" <<'PY'
+import sys, urllib.request
+from pathlib import Path
+
+bgm_dir = Path(sys.argv[1])
+tracks = {
+    "calm_ambient.mp3": "https://assets.mixkit.co/music/419/419.mp3",
+    "clean_minimal.mp3": "https://assets.mixkit.co/music/634/634.mp3",
+    "tension_pulse.mp3": "https://assets.mixkit.co/music/723/723.mp3",
+}
+for fname, url in tracks.items():
+    dest = bgm_dir / fname
+    if dest.exists() and dest.stat().st_size > 10000:
+        print(f"  bgm {fname}: ok (cached)")
+        continue
+    tmp = dest.with_suffix(".part")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "teach-render-setup/2.0"})
+        with urllib.request.urlopen(req, timeout=45) as r, open(tmp, "wb") as f:
+            f.write(r.read())
+        if tmp.stat().st_size > 10000:
+            tmp.replace(dest)
+            print(f"  bgm {fname}: ok ({dest.stat().st_size // 1024} KB)")
+        else:
+            tmp.unlink(missing_ok=True)
+    except Exception as exc:
+        tmp.unlink(missing_ok=True)
+        print(f"  bgm {fname}: skipped ({exc}); pure Voice+Foley mode remains available")
+PY
 
 echo "Setup complete! Local studio cache ready at: $CACHE_DIR"

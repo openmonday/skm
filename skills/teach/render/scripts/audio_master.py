@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Causal SFX placement + vocal-ducked BGM + two-pass -14 LUFS / -1.5 dBTP mastering.
+"""Causal real-recorded CC0 Foley SFX + optional vocal-ducked BGM + two-pass -14 LUFS mastering.
 
 Reads <project>/beats.json and <project>/cues.json:
-1. Places every beat's declared SFX events on assets/audio/sfx_bus.wav, rotating
-   variants automatically and aligning transient onsets +1 frame (+0.0333s) after
-   visual impact (except 'riser', whose peak aligns directly on the reveal frame).
-2. Loops the selected mood BGM stem to exact totalDuration, dips an extra -6 dB
-   during Pause-to-Guess countdown windows, applies a 2.0s resolving outro fade,
-   and ducks ~15 dB under speech via FFmpeg sidechaincompress.
-3. Masters the full mix with FFmpeg two-pass loudnorm to I=-14.0 LUFS, TP=-1.5 dBTP,
-   writing <project>/assets/audio/master.wav and enabling <audio id="audio-master">
-   in <project>/index.html when --wire-html is passed.
+1. Places every beat's declared SFX events on assets/audio/sfx_bus.wav from the bundled
+   real-recorded CC0 library (<skill-dir>/assets/audio/sfx/, or project override),
+   rotating takes automatically and aligning transient onsets +1 frame (+0.0333s) after
+   visual impact (except 'riser', whose peak lands directly on the reveal frame).
+2. Optionally mixes a local/cached minimalist BGM track (--bgm none disables music for
+   pure Voice + Foley clarity), dips an extra -6 dB during Pause-to-Guess countdowns,
+   applies a 2.0s resolving outro fade, and ducks ~15 dB under speech via sidechaincompress.
+3. Masters the mix via FFmpeg two-pass loudnorm to I=-14.0 LUFS, TP=-1.5 dBTP ->
+   <project>/assets/audio/master.wav and enables <audio id="audio-master"> when --wire-html is set.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -24,6 +25,14 @@ import tempfile
 from pathlib import Path
 
 SR = 44100
+SKILL_DIR = Path(__file__).resolve().parent.parent
+CACHE_DIR = Path(os.environ.get("TEACH_RENDER_CACHE", str(Path.home() / ".cache" / "teach-render")))
+
+ARCHETYPE_DEFAULT_BGM = {
+    "obsidian-line": "calm_ambient",
+    "swiss-paper": "clean_minimal",
+    "luminous-math": "calm_ambient",
+}
 
 
 def norm_tok(s: str) -> str:
@@ -107,19 +116,39 @@ def resolve_sfx_time(cue: dict, spec: dict, fps: int) -> float:
     return max(0.0, float(cue["start"]) + offset)
 
 
+def decode_mono_float32(path: Path) -> "np.ndarray":
+    import numpy as np
+
+    raw = subprocess.check_output(
+        [
+            "ffmpeg", "-v", "error", "-i", str(path),
+            "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", str(SR), "-",
+        ]
+    )
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
+def resolve_sfx_dir(proj: Path) -> Path | None:
+    for candidate in (proj / "assets" / "audio" / "sfx", SKILL_DIR / "assets" / "audio" / "sfx"):
+        if (candidate / "manifest.json").exists():
+            return candidate
+    return None
+
+
 def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float) -> tuple[Path, int]:
     import numpy as np
     import soundfile as sf
 
-    sfx_dir = proj / "assets" / "audio" / "sfx"
-    manifest_path = sfx_dir / "manifest.json"
+    out = proj / "assets" / "audio" / "sfx_bus.wav"
+    out.parent.mkdir(parents=True, exist_ok=True)
     bus = np.zeros(int(round(total_dur * SR)) + SR, dtype=np.float32)
-    if not manifest_path.exists():
-        out = proj / "assets" / "audio" / "sfx_bus.wav"
+
+    sfx_dir = resolve_sfx_dir(proj)
+    if sfx_dir is None:
         sf.write(str(out), bus[: int(round(total_dur * SR))], SR, subtype="PCM_16")
         return out, 0
 
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest = json.loads((sfx_dir / "manifest.json").read_text(encoding="utf-8"))
     fps = int(cues_doc.get("fps", 30))
     frame_sec = 1.0 / fps
     cues_by_id = {b["id"]: b for b in cues_doc.get("beats", [])}
@@ -132,7 +161,6 @@ def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float)
         if not cue:
             continue
         sfx_list = list(beat.get("sfx", []))
-        # Automatically add 3 gentle clock ticks for pause-guess beats if not explicitly specified
         if (str(beat.get("treatment", "")).lower() == "pause-guess" or str(beat.get("act", "")).lower() == "pause-guess") and not any(
             x.get("type") == "tick" for x in sfx_list
         ):
@@ -140,32 +168,24 @@ def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float)
                 sfx_list.append({"type": "tick", "at": "speechEnd", "offsetSec": 0.35 + k * 0.92, "gainDb": -5.0})
 
         for ev in sfx_list:
-            cat = str(ev.get("type", "")).strip()
+            cat = str(ev.get("type", "")).strip().lower()
             variants = manifest.get(cat)
             if not variants:
                 continue
             vi = rot_idx.get(cat, 0) % len(variants)
             rot_idx[cat] = vi + 1
             meta = variants[vi]
-            wav_path = sfx_dir / meta["file"]
-            if not wav_path.exists():
+            clip_path = sfx_dir / meta["file"]
+            if not clip_path.exists():
                 continue
-            samples, sr = sf.read(str(wav_path), dtype="float32")
-            if samples.ndim > 1:
-                samples = np.mean(samples, axis=1)
-            if sr != SR:
-                raw = subprocess.check_output(
-                    ["ffmpeg", "-v", "error", "-i", str(wav_path), "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", str(SR), "-"]
-                )
-                samples = np.frombuffer(raw, dtype=np.float32)
+            samples = decode_mono_float32(clip_path)
 
             target_t = resolve_sfx_time(cue, ev, fps)
             onset_sec = float(meta.get("onsetSec", 0.0))
             if meta.get("alignMode") == "peak":
-                # Riser peak lands right on the visual reveal
                 start_t = max(0.0, target_t - onset_sec)
             else:
-                # Light arrives before sound: transient lands +1 frame after visual hit
+                # Optical-first sync: transient lands +1 frame after visual contact
                 start_t = max(0.0, target_t + frame_sec - onset_sec)
 
             gain_db = float(ev.get("gainDb", -4.0))
@@ -178,40 +198,45 @@ def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float)
 
     n_total = int(round(total_dur * SR))
     bus = np.clip(bus[:n_total], -0.98, 0.98)
-    out = proj / "assets" / "audio" / "sfx_bus.wav"
     sf.write(str(out), bus, SR, subtype="PCM_16")
     return out, placed
 
 
 def choose_bgm(proj: Path, beats_doc: dict, explicit: str) -> Path | None:
-    bgm_dir = proj / "assets" / "audio" / "bgm"
-    manifest_path = bgm_dir / "manifest.json"
-    if not manifest_path.exists():
-        return None
-    stems = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not stems:
-        return None
-    req = explicit or str(beats_doc.get("bgm", "")).strip()
+    req = (explicit or str(beats_doc.get("bgm", ""))).strip()
     if req.lower() == "none":
         return None
     if req:
-        for st in stems:
-            if st["id"] == req or st["file"] == req:
-                p = bgm_dir / st["file"]
-                if p.exists():
-                    return p
-    arch = str(beats_doc.get("archetype", "")).strip()
-    for st in stems:
-        if arch and arch in st.get("archetypes", []):
-            p = bgm_dir / st["file"]
-            if p.exists():
-                return p
-    p = bgm_dir / stems[0]["file"]
-    return p if p.exists() else None
+        p = Path(req).expanduser()
+        if p.is_file():
+            return p
+
+    arch = str(beats_doc.get("archetype", "")).strip().lower()
+    stem_id = req or ARCHETYPE_DEFAULT_BGM.get(arch, "calm_ambient")
+
+    search_dirs = [proj / "assets" / "audio" / "bgm", CACHE_DIR / "bgm"]
+    for d in search_dirs:
+        if not d.exists():
+            continue
+        for ext in ("", ".mp3", ".wav", ".ogg", ".m4a"):
+            cand = d / f"{stem_id}{ext}"
+            if cand.is_file():
+                return cand
+        manifest_path = d / "manifest.json"
+        if manifest_path.exists():
+            try:
+                stems = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for st in stems:
+                    if st.get("id") == stem_id or st.get("file") == stem_id:
+                        cand = d / st["file"]
+                        if cand.is_file():
+                            return cand
+            except Exception:
+                pass
+    return None
 
 
 def run_loudnorm_two_pass(src: Path, dst: Path, target_i: float = -14.0, target_tp: float = -1.5, target_lra: float = 8.0) -> dict:
-    # Pass 1: measure
     cmd1 = [
         "ffmpeg", "-y", "-i", str(src),
         "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:print_format=json",
@@ -220,7 +245,6 @@ def run_loudnorm_two_pass(src: Path, dst: Path, target_i: float = -14.0, target_
     res1 = subprocess.run(cmd1, capture_output=True, text=True, check=True)
     m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res1.stderr)
     if not m:
-        # Fallback single-pass
         subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}", "-ar", str(SR), str(dst)],
             check=True,
@@ -266,13 +290,7 @@ def wire_index_html(proj: Path, total_dur: float) -> bool:
         f'      ></audio>'
     )
     if 'id="audio-master"' in html:
-        # Uncomment if wrapped in comment block, or update existing tag
-        html = re.sub(
-            r"<!--\s*Uncomment once[\s\S]*?-->",
-            audio_tag,
-            html,
-            count=1,
-        )
+        html = re.sub(r"<!--\s*Uncomment once[\s\S]*?-->", audio_tag, html, count=1)
         html = re.sub(
             r'(<audio[^>]*\bid="audio-master"[^>]*\bdata-duration=")[^"]*(")',
             rf"\g<1>{total_dur}\g<2>",
@@ -285,10 +303,10 @@ def wire_index_html(proj: Path, total_dur: float) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Mix voice, causal SFX, and ducked BGM into a -14 LUFS master.")
+    parser = argparse.ArgumentParser(description="Mix voice, real CC0 Foley SFX, and optional ducked BGM into a -14 LUFS master.")
     parser.add_argument("project", help="HyperFrames project directory")
-    parser.add_argument("--bgm", default="", help="BGM stem id (or 'none' to disable music)")
-    parser.add_argument("--bgm-vol", type=float, default=0.28, help="Base BGM volume before vocal ducking")
+    parser.add_argument("--bgm", default="", help="Cached BGM stem id, local file path, or 'none' for pure Voice+Foley")
+    parser.add_argument("--bgm-vol", type=float, default=0.24, help="Base BGM volume before vocal ducking")
     parser.add_argument("--wire-html", action="store_true", help="Wire <audio id='audio-master'> into index.html")
     args = parser.parse_args()
 
@@ -311,7 +329,6 @@ def main() -> int:
     bgm_path = choose_bgm(proj, beats_doc, args.bgm)
     master_path = proj / "assets" / "audio" / "master.wav"
 
-    # Build pause-guess attenuation expression for BGM
     cues_by_id = {b["id"]: b for b in cues_doc.get("beats", [])}
     pg_windows = []
     for beat in beats_doc.get("beats", []):
@@ -328,11 +345,6 @@ def main() -> int:
             vol_expr = f"{args.bgm_vol:.3f}"
             for w0, w1 in pg_windows:
                 vol_expr = f"if(between(t,{w0:.2f},{w1:.2f}),{args.bgm_vol * 0.5:.3f},{vol_expr})"
-            # Filter graph:
-            # 0: voice_full.wav (mono)
-            # 1: sfx_bus.wav (mono)
-            # 2: bgm looped (stereo)
-            # Split voice into [v_mix] and [v_sc], duck stereo BGM via sidechaincompress (~15dB), combine all 3 cleanly
             fc = (
                 f"[0:a]aformat=sample_rates={SR}:channel_layouts=stereo,asplit=2[v_mix][v_sc];"
                 f"[1:a]aformat=sample_rates={SR}:channel_layouts=stereo,volume=0.85[sfx];"

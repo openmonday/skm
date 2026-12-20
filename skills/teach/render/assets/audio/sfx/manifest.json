@@ -1,192 +1,461 @@
 {
   "whoosh": [
     {
-      "file": "whoosh_1.wav",
-      "durationSec": 0.34,
-      "onsetSec": 0.0678,
-      "alignMode": "transient"
+      "file": "whoosh_1.ogg",
+      "durationSec": 0.4235,
+      "onsetSec": 0.0419,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "qubodup",
+      "sourceUrl": "https://freesound.org/people/qubodup/sounds/60013/"
     },
     {
-      "file": "whoosh_2.wav",
-      "durationSec": 0.42,
-      "onsetSec": 0.0738,
-      "alignMode": "transient"
+      "file": "whoosh_2.ogg",
+      "durationSec": 0.3013,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "migoreng1",
+      "sourceUrl": "https://freesound.org/people/migoreng1/sounds/786514/"
     },
     {
-      "file": "whoosh_3.wav",
-      "durationSec": 0.28,
-      "onsetSec": 0.0619,
-      "alignMode": "transient"
-    },
-    {
-      "file": "whoosh_4.wav",
-      "durationSec": 0.48,
-      "onsetSec": 0.0898,
-      "alignMode": "transient"
+      "file": "whoosh_3.ogg",
+      "durationSec": 0.3973,
+      "onsetSec": 0.0798,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "MeanRaccoon",
+      "sourceUrl": "https://freesound.org/people/MeanRaccoon/sounds/830856/"
     }
   ],
   "pop": [
     {
-      "file": "pop_1.wav",
-      "durationSec": 0.16,
+      "file": "pop_1.ogg",
+      "durationSec": 0.1131,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "ethernel0",
+      "sourceUrl": "https://freesound.org/people/ethernel0/sounds/776016/"
     },
     {
-      "file": "pop_2.wav",
-      "durationSec": 0.16,
+      "file": "pop_2.ogg",
+      "durationSec": 0.092,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Narjara",
+      "sourceUrl": "https://freesound.org/people/Narjara/sounds/527522/"
     },
     {
-      "file": "pop_3.wav",
-      "durationSec": 0.16,
+      "file": "pop_3.ogg",
+      "durationSec": 0.0969,
       "onsetSec": 0.0,
-      "alignMode": "transient"
-    },
-    {
-      "file": "pop_4.wav",
-      "durationSec": 0.16,
-      "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
     }
   ],
   "click": [
     {
-      "file": "click_1.wav",
-      "durationSec": 0.08,
+      "file": "click_1.ogg",
+      "durationSec": 0.0896,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "adh.dreaming",
+      "sourceUrl": "https://freesound.org/people/adh.dreaming/sounds/671105/"
     },
     {
-      "file": "click_2.wav",
-      "durationSec": 0.08,
+      "file": "click_2.ogg",
+      "durationSec": 0.0944,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
     },
     {
-      "file": "click_3.wav",
-      "durationSec": 0.08,
+      "file": "click_3.ogg",
+      "durationSec": 0.1227,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Mediasaur",
+      "sourceUrl": "https://freesound.org/people/Mediasaur/sounds/788933/"
     }
   ],
   "keytick": [
     {
-      "file": "keytick_1.wav",
-      "durationSec": 0.055,
+      "file": "keytick_1.ogg",
+      "durationSec": 0.0197,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "BaggoNotes",
+      "sourceUrl": "https://freesound.org/people/BaggoNotes/sounds/721514/"
     },
     {
-      "file": "keytick_2.wav",
-      "durationSec": 0.055,
+      "file": "keytick_2.ogg",
+      "durationSec": 0.037,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
     },
     {
-      "file": "keytick_3.wav",
-      "durationSec": 0.055,
-      "onsetSec": 0.0,
-      "alignMode": "transient"
-    }
-  ],
-  "marker": [
-    {
-      "file": "marker_1.wav",
-      "durationSec": 0.34,
-      "onsetSec": 0.01,
-      "alignMode": "transient"
-    },
-    {
-      "file": "marker_2.wav",
-      "durationSec": 0.42,
-      "onsetSec": 0.01,
-      "alignMode": "transient"
-    }
-  ],
-  "paper": [
-    {
-      "file": "paper_1.wav",
-      "durationSec": 0.28,
-      "onsetSec": 0.02,
-      "alignMode": "transient"
-    },
-    {
-      "file": "paper_2.wav",
-      "durationSec": 0.32,
-      "onsetSec": 0.012,
-      "alignMode": "transient"
+      "file": "keytick_3.ogg",
+      "durationSec": 0.0469,
+      "onsetSec": 0.014,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/ui-audio"
     }
   ],
   "tick": [
     {
-      "file": "tick_1.wav",
-      "durationSec": 0.09,
+      "file": "tick_1.ogg",
+      "durationSec": 0.0213,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Squirrel_404",
+      "sourceUrl": "https://freesound.org/people/Squirrel_404/sounds/683048/"
     },
     {
-      "file": "tick_2.wav",
-      "durationSec": 0.09,
+      "file": "tick_2.ogg",
+      "durationSec": 0.0734,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Jummit",
+      "sourceUrl": "https://freesound.org/people/Jummit/sounds/528561/"
+    },
+    {
+      "file": "tick_3.ogg",
+      "durationSec": 0.0747,
+      "onsetSec": 0.02,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "malle99",
+      "sourceUrl": "https://freesound.org/people/malle99/sounds/384187/"
     }
   ],
-  "sub_drop": [
+  "marker": [
     {
-      "file": "sub_drop_1.wav",
-      "durationSec": 0.95,
-      "onsetSec": 0.002,
-      "alignMode": "transient"
+      "file": "marker_1.ogg",
+      "durationSec": 0.4773,
+      "onsetSec": 0.012,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "dave.des",
+      "sourceUrl": "https://freesound.org/people/dave.des/sounds/127197/"
     },
     {
-      "file": "sub_drop_2.wav",
-      "durationSec": 0.95,
-      "onsetSec": 0.002,
-      "alignMode": "transient"
+      "file": "marker_2.ogg",
+      "durationSec": 0.3585,
+      "onsetSec": 0.006,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Sadiquecat",
+      "sourceUrl": "https://freesound.org/people/Sadiquecat/sounds/816262/"
+    }
+  ],
+  "impact": [
+    {
+      "file": "impact_1.ogg",
+      "durationSec": 0.2706,
+      "onsetSec": 0.006,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "peoplearehappy",
+      "sourceUrl": "https://freesound.org/people/peoplearehappy/sounds/841274/"
+    },
+    {
+      "file": "impact_2.ogg",
+      "durationSec": 0.5267,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "file": "impact_3.ogg",
+      "durationSec": 0.7467,
+      "onsetSec": 0.01,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "DeVern",
+      "sourceUrl": "https://freesound.org/people/DeVern/sounds/524817/"
     }
   ],
   "riser": [
     {
-      "file": "riser_1.wav",
-      "durationSec": 1.1,
-      "onsetSec": 1.06,
-      "alignMode": "peak"
+      "file": "riser_1.ogg",
+      "durationSec": 2.0143,
+      "onsetSec": 1.9516,
+      "alignMode": "peak",
+      "license": "CC0 1.0",
+      "creator": "BeaconStudio",
+      "sourceUrl": "https://freesound.org/people/BeaconStudio/sounds/859482/"
     },
     {
-      "file": "riser_2.wav",
-      "durationSec": 1.4,
-      "onsetSec": 1.36,
-      "alignMode": "peak"
+      "file": "riser_2.ogg",
+      "durationSec": 2.4586,
+      "onsetSec": 2.0813,
+      "alignMode": "peak",
+      "license": "CC0 1.0",
+      "creator": "syntheffects",
+      "sourceUrl": "https://freesound.org/people/syntheffects/sounds/685256/"
     }
   ],
   "chime_resolve": [
     {
-      "file": "chime_resolve_1.wav",
-      "durationSec": 1.15,
-      "onsetSec": 0.004,
-      "alignMode": "transient"
+      "file": "resolve_1.ogg",
+      "durationSec": 0.6923,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "LegitCheese",
+      "sourceUrl": "https://freesound.org/people/LegitCheese/sounds/571513/"
     },
     {
-      "file": "chime_resolve_2.wav",
-      "durationSec": 1.15,
-      "onsetSec": 0.004,
-      "alignMode": "transient"
+      "file": "resolve_2.ogg",
+      "durationSec": 0.2729,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "file": "resolve_3.ogg",
+      "durationSec": 0.2848,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
     }
   ],
   "error_buzz": [
     {
-      "file": "error_buzz_1.wav",
-      "durationSec": 0.32,
+      "file": "error_1.ogg",
+      "durationSec": 0.2603,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "SamsterBirdies",
+      "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/745291/"
     },
     {
-      "file": "error_buzz_2.wav",
-      "durationSec": 0.32,
+      "file": "error_2.ogg",
+      "durationSec": 0.0244,
       "onsetSec": 0.0,
-      "alignMode": "transient"
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    }
+  ],
+  "sub_drop": [
+    {
+      "file": "impact_1.ogg",
+      "durationSec": 0.2706,
+      "onsetSec": 0.006,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "peoplearehappy",
+      "sourceUrl": "https://freesound.org/people/peoplearehappy/sounds/841274/"
+    },
+    {
+      "file": "impact_2.ogg",
+      "durationSec": 0.5267,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "file": "impact_3.ogg",
+      "durationSec": 0.7467,
+      "onsetSec": 0.01,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "DeVern",
+      "sourceUrl": "https://freesound.org/people/DeVern/sounds/524817/"
+    }
+  ],
+  "transition": [
+    {
+      "file": "whoosh_1.ogg",
+      "durationSec": 0.4235,
+      "onsetSec": 0.0419,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "qubodup",
+      "sourceUrl": "https://freesound.org/people/qubodup/sounds/60013/"
+    },
+    {
+      "file": "whoosh_2.ogg",
+      "durationSec": 0.3013,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "migoreng1",
+      "sourceUrl": "https://freesound.org/people/migoreng1/sounds/786514/"
+    },
+    {
+      "file": "whoosh_3.ogg",
+      "durationSec": 0.3973,
+      "onsetSec": 0.0798,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "MeanRaccoon",
+      "sourceUrl": "https://freesound.org/people/MeanRaccoon/sounds/830856/"
+    }
+  ],
+  "swipe": [
+    {
+      "file": "marker_1.ogg",
+      "durationSec": 0.4773,
+      "onsetSec": 0.012,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "dave.des",
+      "sourceUrl": "https://freesound.org/people/dave.des/sounds/127197/"
+    },
+    {
+      "file": "marker_2.ogg",
+      "durationSec": 0.3585,
+      "onsetSec": 0.006,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Sadiquecat",
+      "sourceUrl": "https://freesound.org/people/Sadiquecat/sounds/816262/"
+    }
+  ],
+  "ding": [
+    {
+      "file": "resolve_1.ogg",
+      "durationSec": 0.6923,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "LegitCheese",
+      "sourceUrl": "https://freesound.org/people/LegitCheese/sounds/571513/"
+    },
+    {
+      "file": "resolve_2.ogg",
+      "durationSec": 0.2729,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "file": "resolve_3.ogg",
+      "durationSec": 0.2848,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    }
+  ],
+  "resolve": [
+    {
+      "file": "resolve_1.ogg",
+      "durationSec": 0.6923,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "LegitCheese",
+      "sourceUrl": "https://freesound.org/people/LegitCheese/sounds/571513/"
+    },
+    {
+      "file": "resolve_2.ogg",
+      "durationSec": 0.2729,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "file": "resolve_3.ogg",
+      "durationSec": 0.2848,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    }
+  ],
+  "error": [
+    {
+      "file": "error_1.ogg",
+      "durationSec": 0.2603,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "SamsterBirdies",
+      "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/745291/"
+    },
+    {
+      "file": "error_2.ogg",
+      "durationSec": 0.0244,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    }
+  ],
+  "glitch": [
+    {
+      "file": "error_1.ogg",
+      "durationSec": 0.2603,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "SamsterBirdies",
+      "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/745291/"
+    },
+    {
+      "file": "error_2.ogg",
+      "durationSec": 0.0244,
+      "onsetSec": 0.0,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/interface-sounds"
+    }
+  ],
+  "paper": [
+    {
+      "file": "marker_1.ogg",
+      "durationSec": 0.4773,
+      "onsetSec": 0.012,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "dave.des",
+      "sourceUrl": "https://freesound.org/people/dave.des/sounds/127197/"
+    },
+    {
+      "file": "marker_2.ogg",
+      "durationSec": 0.3585,
+      "onsetSec": 0.006,
+      "alignMode": "onset",
+      "license": "CC0 1.0",
+      "creator": "Sadiquecat",
+      "sourceUrl": "https://freesound.org/people/Sadiquecat/sounds/816262/"
     }
   ]
 }

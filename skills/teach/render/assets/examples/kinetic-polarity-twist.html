@@ -1,0 +1,96 @@
+<!-- Golden Pattern 3: Kinetic Statement + Razor Misconception Strike + Dark<->Light Polarity Flip
+     - Words ARE the visual: giant typography fills 65-80% width, zero rounded card borders.
+     - On the conceptual twist, ground and ink invert cleanly while the focal rule stays pinned at exact coordinates. -->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #09090b);
+      color: var(--color-ink, #fafafa);
+      font-family: var(--font-display, 'Inter Tight', 'Noto Sans SC', sans-serif);
+    }
+    .center-stage {
+      position: absolute;
+      inset: 120px 160px 180px 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 36px;
+    }
+    .myth-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .mega-line {
+      font-size: 132px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: var(--color-ink, #fafafa);
+    }
+    .strike-bar {
+      position: absolute;
+      left: -12px;
+      right: -12px;
+      top: 52%;
+      height: 12px;
+      background: var(--color-accent, #ff4d2e);
+      opacity: 0;
+    }
+    .truth-line {
+      font-size: 124px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      color: var(--color-ink, #fafafa);
+      opacity: 0;
+    }
+    .accent {
+      color: var(--color-accent, #ff4d2e);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s01-twist" data-width="1920" data-height="1080">
+    <div id="kp-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="3" data-layout-ignore="true"></div>
+    <div id="kp-mark-b02" class="clip" data-beat="b02" data-start="3" data-duration="3" data-layout-ignore="true"></div>
+    <div class="center-stage">
+      <div id="kp-myth" class="myth-wrap scene-hero">
+        <div class="mega-line">Locks make it safe.</div>
+        <div id="kp-strike" class="strike-bar"></div>
+      </div>
+      <div id="kp-truth" class="truth-line">
+        One <span class="accent">atomic swap</span> does.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-twist") : null;
+      const tl = gsap.timeline({ paused: true });
+      const T = (id, d) => (clock ? clock.T(id, d) : (d || 0));
+
+      // Frame 0 lands with the intuitive misconception bold and dead still.
+      // At the twist beat: strike the myth, invert canvas polarity dark -> light, and reveal the truth.
+      const twistAt = T("b02", 0);
+      window.HFMotion.strikeThrough(tl, "#kp-myth", "#kp-strike", null, twistAt, { dimTo: 0.28 });
+      window.HFMotion.polarityFlip(
+        tl,
+        "#root",
+        {
+          ground: "var(--color-flip-ground, #f7f5f0)",
+          ink: "var(--color-flip-ink, #111114)",
+        },
+        twistAt + 0.14,
+        { duration: 0.36 }
+      );
+      window.HFMotion.slamWord(tl, "#kp-truth", twistAt + 0.28, { duration: 0.26, immediateRender: false });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s01-twist"] = tl;
+    })();
+  </script>
+</template>
