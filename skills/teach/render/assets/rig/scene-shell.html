@@ -5,19 +5,19 @@
       inset: 0;
       overflow: hidden;
       background:
-        radial-gradient(1200px 760px at 32% 24%, var(--color-stage-glow, rgba(255, 255, 255, 0.045)), transparent 70%),
-        var(--color-ground, #09090b);
-      color: var(--color-ink, #fafafa);
+        radial-gradient(1280px 840px at 28% 18%, var(--color-stage-glow, rgba(255, 255, 255, 0.78)), transparent 70%),
+        var(--color-ground, #f6f3ec);
+      color: var(--color-ink, #111114);
       font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
       font-variant-numeric: tabular-nums;
     }
-    /* Subtle static anti-banding grain; remove on bright paper scenes if undesired */
+    /* Subtle static paper/ceramic micro-grain for tactile depth */
     #root::after {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
-      opacity: 0.025;
+      opacity: 0.018;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
     }
     #camera-stage {
@@ -32,10 +32,10 @@
       height: 100%;
     }
     .plate {
-      background: var(--color-surface, #121318);
-      border: 1px solid var(--color-rim, rgba(255, 255, 255, 0.09));
-      border-radius: 16px;
-      box-shadow: var(--shadow-plate, 0 20px 56px rgba(0, 0, 0, 0.48));
+      background: var(--color-surface, #ffffff);
+      border: 1.5px solid var(--color-rim, #111114);
+      border-radius: 3px;
+      box-shadow: var(--shadow-plate, none);
     }
   </style>
 

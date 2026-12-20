@@ -366,7 +366,7 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   const validBeats = {
     fps: 30,
     language: 'en',
-    archetype: 'obsidian-line',
+    archetype: 'drafting-vellum',
     termMap: [
       { term: 'hash', worldObject: 'slot dial', worldVerb: 'maps label to slot' },
     ],
@@ -459,13 +459,13 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   assert.ok(existsSync(join(scafDir, 'assets', 'fonts', 'InterTight-Bold.woff2')));
   assert.ok(!existsSync(join(scafDir, 'assets', 'fonts', 'SpaceGrotesk-Bold.woff2')));
   assert.ok(!existsSync(join(scafDir, 'assets', 'audio', 'sfx')));
-  assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F7F5F0/);
+  assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F6F3EC/);
 
   // Direct code/CLI opener without realityMap and with technical term in line 1 should pass Gate 1 (with advisory review only)
   const directCodeBeats = {
     fps: 60,
     language: 'en',
-    archetype: 'obsidian-line',
+    archetype: 'mineral-slate',
     termMap: [{ term: 'pipe', worldObject: 'kernel ring buffer', worldVerb: 'blocks writer at 64KB' }],
     beats: [
       { id: 'b01', scene: 's01-main', act: 'hook', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Why does pipe block at 64KB?', onScreenTerms: ['pipe'] },

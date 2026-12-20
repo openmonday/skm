@@ -1,16 +1,16 @@
 # Direct the eye
 
-**Crafted minimalism is not bare minimalism.** Removing clutter does not mean leaving naked text and wireframe arrows floating on a flat `#000` void. Minimalism means *few elements, high craft per element*: a real tonal ground with directional light, machined surfaces for real CS artifacts (memory slots, stack frames, terminals, code viewports, packet headers), crisp 1px rim catch-lights, optical hierarchy, and physically weighted motion. Invest craft in the subject itself instead of decorative filler.
+**Crafted minimalism is not bare minimalism.** Removing clutter does not mean leaving naked text and wireframe arrows floating on a flat blank canvas. Minimalism means *few elements, high craft per element*: a tactile daylight ground with directional studio light, machined surfaces for real CS artifacts (memory slots, stack frames, terminals, code viewports, packet headers), crisp 1px rim edges, soft ambient occlusion shadows, optical hierarchy, and physically weighted motion. Keep all visual themes **bright, clean, and light-mode by default**—never fall back to dark/neon themes unless the user explicitly asks for dark mode. Invest craft in the subject itself instead of decorative filler.
 
 ## Calibrate on actual frames
 
-Open [the proof strips](../assets/examples/proofs.jpg) at native size to study **pedagogical framing** (one constant, one isolating change), not as a ceiling on surface finish. Notice how row 1 earns depth through tactile extrusion and rim light, whereas flat wireframes feel unfinished without surface hierarchy:
+Open [the proof sheet](../assets/examples/proofs.jpg) at native size to calibrate **material craft, typographic hierarchy, and clean light-mode restraint** across all three palettes. **Complexity is never a quality metric—more panels do not make a better video.** These dense examples show how the style holds together when a mechanism genuinely spans multiple subsystems; when a single focused object or two curves prove the idea faster, keep the frame spare and remove everything else:
 
-- [Ring buffer](../assets/examples/one-stage-mechanism.html): **same indices, different state**. Look at the two zeroes in the first and last frames. They stay on the same baseline; the extruded silhouette, recessed vs raised sectors, directional lid/wall contrast and central count do the explaining. This is the target level of tactile minimalism.
-- [Sampling](../assets/examples/math-morph-stage.html): **different signals, same readings**. On light paper, crisp vector contrast and exact computed geometry carry the proof. Every sample dot sits at its exact analytical coordinate.
-- [Python aliasing](../assets/examples/code-identity.html): **same input, different instruction**. See the HTML source for how a minimal code explanation gains finish through a machined dark slate, subtle rim light, dimmed inactive lines, spotlighted active expression, and tactile object slots rather than floating raw text.
+- **Top — Unix pipeline & kernel ring buffer (`drafting-vellum`):** shows how a multi-process CLI/OS diagram stays legible with a clear User/Kernel boundary, FD tables, and ring buffer slots.
+- **Middle — CPU L1 cache line (`swiss-paper`):** shows crisp editorial print hierarchy for comparing logical layout against physical memory lines and cycle cost.
+- **Bottom — JS Event Loop & microtask barrier (`mineral-slate`):** shows sharp architectural framing (Prussian ink + ochre, zero blurry SaaS cards) for code execution alongside queues and stack state.
 
-None of these demonstrations work with `title + small diagram + bullet recap`. Each gives the eye a constant and a change. If a moment looks empty or cheap, do not add decorative badges—upgrade the **materiality, lighting, surface hierarchy, and framing** of the mechanism itself.
+See also the minimal seekable HTML examples ([one-stage-mechanism.html](../assets/examples/one-stage-mechanism.html), [math-morph-stage.html](../assets/examples/math-morph-stage.html), [code-identity.html](../assets/examples/code-identity.html)) for simpler, single-focus demonstrations and clock-wiring patterns. Always choose the **simplest** visual model that still shows the real causal mechanism without faking or oversimplifying it.
 
 ## Decide the shot, then the tool
 
@@ -26,27 +26,27 @@ Start with a fast sketch of the actual output shape, including the longest label
 
 Use a cut when the question changes (overview to close-up, command to kernel buffer, source code to heap). Match a shared point, edge or baseline across the cut. Retire spent context cleanly.
 
-## Craft the surface: refined minimalism, not wireframe austerity
+## Craft the surface: editorial & technical-manual minimalism (no AI SaaS slop)
 
-- **Four-layer tonal hierarchy.** Never dump white text onto dead flat black:
-  1. **Illuminated ground:** `--color-ground` lifted by a soft, off-center directional radial glow (`--color-stage-glow`, 3–6% luminance shift) plus whisper-quiet static micro-grain (`opacity: 0.025`, eliminates H.264 banding on dark grounds).
-  2. **Structural plates:** `--color-surface` with a crisp `1px solid var(--color-rim)` top/edge catch-light and soft grounded ambient shadow (`--shadow-plate`) for code panes, terminals, memory lanes, or stack frames.
-  3. **Active substrate:** `--color-surface-2` or subtle directional bevel shading (lighter top face, darker side wall) to distinguish occupied, allocated, or currently executing elements.
-  4. **Single decisive signal:** `--color-accent` reserved for the active pointer, live write, executing expression, or divergence—optionally backed by a tight, physically motivated edge light or subtle specular sweep (never diffuse rainbow neon).
+- **Four-layer tonal hierarchy.** Never dump naked text onto a blank void, never default to dark-mode/neon aesthetics, and **never fall into generic AI/Tailwind UI slop** (puffy `20px+` rounded cards, blurry floating `box-shadow`, bright `#2563EB` / `#EFF6FF` baby-blue washes):
+  1. **Daylight print/drafting ground:** `--color-ground` (warm cotton paper, architectural stone, or cool limestone) gently lifted toward white via `--color-stage-glow`, plus whisper-quiet static paper micro-grain (`opacity: 0.018`) or an ultra-faint technical grid where scale matters.
+  2. **Architectural structural plates:** `--color-surface` with crisp `1.5px` solid ink rules (`--color-rim`), sharp `2px–4px` corners, and either flat editorial framing (`none`) or subtle hard print-offset shadows (`4px 4px 0 rgba(...)`)—zero blurry SaaS shadows.
+  3. **Recessed & active substrate:** `--color-surface-2` for empty memory slots, inactive gutters, and structural tracks, contrasting cleanly against filled or active elements.
+  4. **Mineral, print-grade pigments:** reserve `--color-accent` (vermilion, Braun orange, or deep Prussian ink `#1B4965`) and `--color-accent-2` (cobalt, deep teal, or burnt ochre `#C85A17`) for genuine semantic roles—never neon or rainbow clutter.
 - **Silhouette and negative space.** Make the primary mechanism command 55–80% of the stage width or 50–75% of height. Leave breathing room around the subject so margins frame where motion will travel. Align key edges to a clean structural grid; avoid accidental hairline tangencies.
-- **Avoid both traps:** skip cheesy filler (floating ambient particles, fake browser/OS chrome, unsolicited corner badges, generic drop-shadowed SaaS cards with bullet points) *and* skip barren austerity (unstyled raw text, flat unlit boxes, zero depth cues).
+- **Avoid all three traps:** skip cheesy filler (ambient particles, fake macOS/browser chrome, unsolicited corner badges), skip generic AI SaaS UI (puffy rounded cards, blurry drop shadows, `#2563EB` Tailwind blue), *and* skip barren wireframes (unstyled raw text floating in a void).
 - **Typeset for clarity at 360px.** Verify readability at phone width (360px wide) rather than obeying rigid pixel quotas. On a 1920px canvas, critical labels generally need to stay legible after 5.3x downscaling (typically >= 44–56px for primary labels/code, >= 32–40px for quiet secondary indices/addresses, larger for display callouts; scale proportionally for 1080x1920 portrait). Keep evidence clear of the caption rail (landscape above `y=920`, sides `>= 96px`; portrait between `y=180` and `y=1480`, sides `>= 80px`).
 - **Typographic precision.** Use `font-variant-numeric: tabular-nums` on every counter, address, timestamp, and byte readout. Pair strong weight contrast (e.g., tight 800-weight display or 600-weight monospace hero against 400-weight muted metadata). For CJK, use Noto Sans/Serif SC with natural punctuation, no forced Latin tracking, and no per-character cascade.
 
 ## Palette is a material system
 
-The scaffold supplies local fonts and refined surface tokens for three focused minimalist palettes. Tune luminance and subtle accents to the subject rather than inventing a new theme every shot:
+The scaffold supplies local fonts and refined surface tokens for **three distinct light-mode minimalist materials**. Choose by physical character rather than inventing a new theme every shot:
 
-| Scaffold | Surface & light character | Best suited for |
+| Scaffold | Light-mode material character | Best suited for |
 | --- | --- | --- |
-| `obsidian-line` | Anodized charcoal (`#09090B` -> `#121318` -> `#1A1C24`), warm signal orange `#FF4D2E`, subtle white rim catch-light | Systems internals, memory layout, CLI/kernel pipelines, low-level architecture |
-| `swiss-paper` | Warm editorial stock (`#F7F5F0` -> `#FFFFFF` -> `#EFECE4`), deep ink `#111114`, vermilion `#E03E1A` + cobalt `#1D4ED8` | Data structures, benchmarks, sampling/math plots, precise side-by-side comparisons |
-| `luminous-math` | Deep studio slate (`#0B0D12` -> `#121722` -> `#192030`), crisp cyan `#4FD1FF`, cool rim catch-light | Code execution traces, framework internals, geometric & algorithmic derivations |
+| `swiss-paper` *(default)* | Warm cotton editorial stock (`#F6F3EC` -> `#FFFFFF` -> `#ECE7DC`), deep ink `#111114`, vermilion `#DF3B1A` + cobalt `#1D4ED8`, crisp flat rules | Data structures, CPU cache/memory layouts, benchmarks, sampling/math plots, side-by-side comparisons |
+| `drafting-vellum` | Architectural stone & Braun hardware spec (`#ECEEEB` -> `#FAFBFA` -> `#DFE3DE`), graphite ink `#16191D`, Braun signal orange `#E54D1F` + deep teal `#0D7A6F`, hard offset depth | Low-level CS internals, CLI & shell pipelines, kernel/OS buffers, syscall boundaries, hardware & packet layouts |
+| `mineral-slate` | Cool limestone technical monograph (`#EAECEF` -> `#F8F9FA` -> `#DCE0E6`), charcoal ink `#14171A`, deep Prussian blue `#1B4965` + burnt ochre `#C85A17` + pine `#1B5E4A`, sharp `3px` rules | Code execution traces, runtime & framework internals (event loop, call stack, Fiber, AST, reactive graphs) |
 
 Color keeps one semantic meaning from shot to shot. Introduce a second hue only for a genuine comparison or independent variable.
 

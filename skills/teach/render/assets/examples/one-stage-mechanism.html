@@ -1,19 +1,26 @@
-<!-- 16:9 / obsidian-line. Read and next-write start at slot 0. No reads, eight writes.
+<!-- 16:9 / drafting-vellum. Read and next-write start at slot 0. No reads, eight writes.
      Same camera and pointer positions in the opening and payoff: only occupancy differs.
      Three beats: b01 both zero; b02 seven writes; b03 wrap, compare the count. -->
 <template>
   <style>
-    #root { position:absolute; inset:0; overflow:hidden; background:#111214; color:#faf9f6;
-      font-family:var(--font-body); font-variant-numeric:tabular-nums; }
-    #status { position:absolute; left:154px; top:240px; font:800 156px/1 var(--font-display);
-      letter-spacing:-.035em; }
-    #pointers { position:absolute; left:160px; top:495px; display:grid;
-      grid-template-columns:325px 80px; gap:28px 0; font:600 68px/1.16 var(--font-mono); }
-    #pointers .writer { color:#ff6842; }
+    #root {
+      position:absolute; inset:0; overflow:hidden;
+      background:
+        radial-gradient(1280px 840px at 26% 18%, rgba(255,255,255,0.74), transparent 70%),
+        #eceeeb;
+      color:#16191d; font-family:var(--font-body); font-variant-numeric:tabular-nums;
+    }
+    #status { position:absolute; left:148px; top:236px; font:800 156px/1 var(--font-display);
+      letter-spacing:-.035em; color:#16191d; }
+    #pointers { position:absolute; left:154px; top:486px; display:grid;
+      grid-template-columns:300px 88px; gap:24px 0; font:600 66px/1.16 var(--font-mono);
+      padding:28px 36px; border-radius:20px; background:#fafbfa;
+      border:1px solid rgba(22,25,29,0.10); box-shadow:0 18px 42px rgba(22,25,29,0.08); }
+    #pointers .writer { color:#e54d1f; }
     #buffer { position:absolute; inset:0; width:100%; height:100%; }
     #cells text { text-anchor:middle; font:700 56px var(--font-mono); }
-    #count { fill:#faf9f6; font:800 120px var(--font-display); letter-spacing:-.04em; }
-    #capacity { fill:#a7abb4; font:600 56px var(--font-body); }
+    #count { fill:#16191d; font:800 120px var(--font-display); letter-spacing:-.04em; }
+    #capacity { fill:#555d63; font:600 56px var(--font-body); }
   </style>
   <div id="root" data-composition-id="s01-main" data-width="1920" data-height="1080">
     <div id="status">Empty.</div>
@@ -22,11 +29,12 @@
       <span class="writer">write</span><span class="writer" id="write">0</span>
     </div>
     <svg id="buffer" viewBox="0 0 1920 1080">
-      <g transform="translate(1190 470)">
+      <g transform="translate(1200 478)">
+        <ellipse cx="0" cy="96" rx="518" ry="316" fill="rgba(22,25,29,0.09)"/>
         <g id="cells" class="scene-hero"></g>
-        <!-- Inner white index = read; outer orange index = next write. -->
-        <path d="M-23 -131 L0 -165 L23 -131Z" fill="#faf9f6"/>
-        <path id="needle" d="M-26 -32 H26 L0 10Z" fill="#ff6842"/>
+        <!-- Inner graphite index = read; outer Braun-orange index = next write. -->
+        <path d="M-23 -131 L0 -165 L23 -131Z" fill="#16191d"/>
+        <path id="needle" d="M-26 -32 H26 L0 10Z" fill="#e54d1f"/>
         <text id="count" x="-18" y="46" text-anchor="end">0</text>
         <text id="capacity" x="6" y="41">/ 8</text>
       </g>
@@ -53,7 +61,7 @@
         const face = `M${point(509,l)} A509 ${509*squash} 0 0 1 ${point(509,r)}
           L${point(275,r)} A275 ${275*squash} 0 0 0 ${point(275,l)}Z`;
         const slot = svg(cellRoot, "g", {});
-        const wall = svg(slot, "g", {fill:"#25272d"});
+        const wall = svg(slot, "g", {fill:"#bfc6bf"});
         // The lower face and the four connecting skirts form a single solid.
         svg(wall, "path", {d:face, transform:"translate(0 74)"});
         for (const radius of [275,509]) {
@@ -85,10 +93,10 @@
           const used = i < k;
           const lift = Math.min(1, Math.max(0, state.writes - i));
           slot.setAttribute("transform", `translate(0 ${-38*lift})`);
-          wall.setAttribute("fill", used ? "#a4361b" : "#25272d");
-          lid.setAttribute("fill", used ? "#ff6842" : "#373a42");
-          lid.setAttribute("stroke", used ? "#ff906e" : "#686d79");
-          label.setAttribute("fill", used ? "#171411" : "#faf9f6");
+          wall.setAttribute("fill", used ? "#b53712" : "#bfc6bf");
+          lid.setAttribute("fill", used ? "#e54d1f" : "#f6f7f5");
+          lid.setAttribute("stroke", used ? "#ff8259" : "#ffffff");
+          label.setAttribute("fill", used ? "#fafbfa" : "#16191d");
         });
       }
       draw();

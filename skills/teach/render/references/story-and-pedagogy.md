@@ -69,11 +69,11 @@ Observed triples: `(0,0,0)`, `(0,7,7)`, `(0,0,8)`. Only the count distinguishes 
 ```text
 Question: Does read == write prove empty? Rejected: a straight queue hides wrapping.
 Frame: 1920x1080, fixed 8-sector ring centered at (1190,470), 1018px wide.
-Look: charcoal #111214, neutral empty slots, warm #ff6842 for writes.
-Type: 156px status, 68px tabular indices, 56px slot IDs. No second legend.
+Look: drafting stone #eceeeb, machined chalk empty slots, Braun orange #e54d1f for writes.
+Type: 156px status, 66px tabular indices, 56px slot IDs. No second legend.
 Open: both needles at slot 0; count 0. Ask for the state.
 Change: lift and fill sectors clockwise. Read stays at 0. Stop at slot 7.
-Payoff: fill last slot; orange needle meets white at 0. Hold 8/8. One click.
+Payoff: fill last slot; orange needle meets graphite at 0. Hold 8/8. One click.
 Reject: rotating the ring instead of the writer; showing one slot empty at full.
 ```
 
@@ -82,7 +82,7 @@ Reject: rotating the ring instead of the writer; showing one slot empty at full.
 ```json
 {
   "title": "Does zero mean empty?",
-  "archetype": "obsidian-line", "language": "en", "fps": 30, "bgm": "none",
+  "archetype": "drafting-vellum", "language": "en", "fps": 30, "bgm": "none",
   "termMap": [{"term":"write", "worldObject":"orange index", "worldVerb":"points at the next slot"}],
   "realityMap": [{"realThing":"eight usable slots", "visualForm":"eight raised or recessed sectors", "invariant":"filled sectors equal count; the next write index is count modulo eight while no reads occur"}],
   "beats": [

@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node scripts/scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60]
- *     [--archetype obsidian-line|swiss-paper|luminous-math] [--libs katex,rough,d3,three]
+ *     [--archetype swiss-paper|drafting-vellum|mineral-slate] [--libs katex,rough,d3,three]
  *     [--motion-blur] [--title "..."]
  */
 
@@ -20,83 +20,83 @@ const SKILL_DIR = resolve(SCRIPT_DIR, "..");
 const CACHE_DIR = process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "teach-render");
 
 const ARCHETYPES = {
-  "obsidian-line": {
-    ground: "#09090B",
-    surface: "#121318",
-    surface2: "#1A1C24",
-    ink: "#FAFAFA",
-    muted: "#A1A1AA",
-    hairline: "#2E2E35",
-    rim: "rgba(255, 255, 255, 0.09)",
-    stageGlow: "rgba(255, 255, 255, 0.045)",
-    shadowPlate: "0 20px 56px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32)",
-    accent: "#FF4D2E",
-    accent2: "#FFD166",
-    success: "#34D399",
-    error: "#FB7185",
-    codeDim: "#6E7382",
-    codeKey: "#C4B5FD",
-    codeStr: "#6EE7B7",
-    flipGround: "#F7F5F0",
-    flipInk: "#111114",
-    captionBg: "rgba(18, 19, 24, 0.88)",
-    captionInk: "#FAFAFA",
-    display: "'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif",
-    body: "'Inter', 'Noto Sans SC', sans-serif",
-    serif: "'Instrument Serif', 'Noto Serif SC', serif",
-    fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
-  },
   "swiss-paper": {
-    ground: "#F7F5F0",
+    ground: "#F6F3EC",
     surface: "#FFFFFF",
-    surface2: "#EFECE4",
+    surface2: "#ECE7DC",
     ink: "#111114",
-    muted: "#52525B",
-    hairline: "#D4D4D8",
-    rim: "rgba(17, 17, 20, 0.10)",
-    stageGlow: "rgba(255, 255, 255, 0.72)",
-    shadowPlate: "0 18px 48px rgba(17, 17, 20, 0.08), 0 2px 6px rgba(17, 17, 20, 0.05)",
-    accent: "#E03E1A",
+    muted: "#57554F",
+    hairline: "#D6D1C6",
+    rim: "#111114",
+    stageGlow: "rgba(255, 255, 255, 0.78)",
+    shadowPlate: "none",
+    accent: "#DF3B1A",
     accent2: "#1D4ED8",
     success: "#0F766E",
     error: "#DC2626",
-    codeDim: "#71717A",
+    codeDim: "#78756E",
     codeKey: "#1D4ED8",
     codeStr: "#0F766E",
-    flipGround: "#0B0B0D",
-    flipInk: "#FAFAFA",
-    captionBg: "rgba(17, 17, 20, 0.90)",
-    captionInk: "#F7F5F0",
+    flipGround: "#E7E1D5",
+    flipInk: "#111114",
+    captionBg: "rgba(17, 17, 20, 0.92)",
+    captionInk: "#F6F3EC",
     display: "'Inter Tight', 'Noto Sans SC', sans-serif",
     body: "'Inter', 'Noto Sans SC', sans-serif",
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
     fonts: ["InterTight-", "Inter-", "InstrumentSerif-", "JetBrainsMono-", "NotoSansSC-", "NotoSerifSC-"],
   },
-  "luminous-math": {
-    ground: "#0B0D12",
-    surface: "#121722",
-    surface2: "#192030",
-    ink: "#F4F6FA",
-    muted: "#8B95A8",
-    hairline: "#2A3040",
-    rim: "rgba(180, 215, 255, 0.11)",
-    stageGlow: "rgba(79, 209, 255, 0.06)",
-    shadowPlate: "0 22px 58px rgba(3, 6, 14, 0.54), 0 2px 10px rgba(3, 6, 14, 0.34)",
-    accent: "#4FD1FF",
-    accent2: "#FFD166",
-    success: "#4ADE80",
-    error: "#FF5C77",
-    codeDim: "#6B768C",
-    codeKey: "#93C5FD",
-    codeStr: "#5EEAD4",
-    flipGround: "#F4F6FA",
-    flipInk: "#0B0D12",
-    captionBg: "rgba(18, 23, 34, 0.90)",
-    captionInk: "#F4F6FA",
-    display: "'Instrument Serif', 'Noto Serif SC', serif",
+  "drafting-vellum": {
+    ground: "#ECEEEB",
+    surface: "#FAFBFA",
+    surface2: "#DFE3DE",
+    ink: "#16191D",
+    muted: "#555D63",
+    hairline: "#C9CFC9",
+    rim: "#16191D",
+    stageGlow: "rgba(255, 255, 255, 0.68)",
+    shadowPlate: "5px 5px 0 rgba(22, 25, 29, 0.11)",
+    accent: "#E54D1F",
+    accent2: "#0D7A6F",
+    success: "#0D7A6F",
+    error: "#C81E1E",
+    codeDim: "#666F75",
+    codeKey: "#0D7A6F",
+    codeStr: "#B45309",
+    flipGround: "#DDE2DC",
+    flipInk: "#16191D",
+    captionBg: "rgba(22, 25, 29, 0.92)",
+    captionInk: "#FAFBFA",
+    display: "'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif",
     body: "'Inter', 'Noto Sans SC', sans-serif",
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
-    fonts: ["InstrumentSerif-", "Inter-", "JetBrainsMono-", "NotoSerifSC-", "NotoSansSC-"],
+    fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
+  },
+  "mineral-slate": {
+    ground: "#EAECEF",
+    surface: "#F8F9FA",
+    surface2: "#DCE0E6",
+    ink: "#14171A",
+    muted: "#5B6570",
+    hairline: "#C5CCD4",
+    rim: "#14171A",
+    stageGlow: "rgba(255, 255, 255, 0.68)",
+    shadowPlate: "4px 4px 0 rgba(27, 73, 101, 0.14)",
+    accent: "#1B4965",
+    accent2: "#C85A17",
+    success: "#1B5E4A",
+    error: "#B91C1C",
+    codeDim: "#7E8894",
+    codeKey: "#1B4965",
+    codeStr: "#1B5E4A",
+    flipGround: "#DDE1E7",
+    flipInk: "#14171A",
+    captionBg: "rgba(20, 23, 26, 0.92)",
+    captionInk: "#F8F9FA",
+    display: "'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif",
+    body: "'Inter', 'Noto Sans SC', sans-serif",
+    serif: "'Instrument Serif', 'Noto Serif SC', serif",
+    fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
   },
 };
 
@@ -112,7 +112,7 @@ function parseArgs(argv) {
     projectDir: "",
     aspect: "16:9",
     fps: 30,
-    archetype: "obsidian-line",
+    archetype: "swiss-paper",
     title: "Mechanism Explained",
     libs: [],
     motionBlur: false,
@@ -135,7 +135,7 @@ function parseArgs(argv) {
   }
   if (!opts.projectDir) {
     console.error(
-      "Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60] [--archetype obsidian-line|swiss-paper|luminous-math] [--libs katex,rough,d3,three] [--motion-blur] [--title <text>]"
+      "Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60] [--archetype swiss-paper|drafting-vellum|mineral-slate] [--libs katex,rough,d3,three] [--motion-blur] [--title <text>]"
     );
     process.exit(1);
   }
@@ -205,25 +205,23 @@ function resolveVendors(cacheVendorDir, libs) {
 
 function applyTokens(html, palette, width, height, title, isPortrait, fps = 30, motionBlur = false) {
   let out = html
-    .replaceAll("#09090B", palette.ground)
-    .replaceAll("#09090b", palette.ground)
-    .replaceAll("#121318", palette.surface)
-    .replaceAll("#1A1C24", palette.surface2)
-    .replaceAll("#1a1c24", palette.surface2)
-    .replaceAll("#FAFAFA", palette.ink)
-    .replaceAll("#fafafa", palette.ink)
-    .replaceAll("#A1A1AA", palette.muted)
-    .replaceAll("#a1a1aa", palette.muted)
-    .replaceAll("#2E2E35", palette.hairline)
-    .replaceAll("#2e2e35", palette.hairline)
-    .replaceAll("#FF4D2E", palette.accent)
-    .replaceAll("#ff4d2e", palette.accent)
-    .replaceAll("#FFD166", palette.accent2)
-    .replaceAll("#ffd166", palette.accent2)
-    .replaceAll("#34D399", palette.success)
-    .replaceAll("#34d399", palette.success)
-    .replaceAll("#FB7185", palette.error)
-    .replaceAll("#fb7185", palette.error)
+    .replaceAll("#F6F3EC", palette.ground)
+    .replaceAll("#f6f3ec", palette.ground)
+    .replaceAll("#ECE7DC", palette.surface2)
+    .replaceAll("#ece7dc", palette.surface2)
+    .replaceAll("#111114", palette.ink)
+    .replaceAll("#57554F", palette.muted)
+    .replaceAll("#57554f", palette.muted)
+    .replaceAll("#D6D1C6", palette.hairline)
+    .replaceAll("#d6d1c6", palette.hairline)
+    .replaceAll("#DF3B1A", palette.accent)
+    .replaceAll("#df3b1a", palette.accent)
+    .replaceAll("#1D4ED8", palette.accent2)
+    .replaceAll("#1d4ed8", palette.accent2)
+    .replaceAll("#0F766E", palette.success)
+    .replaceAll("#0f766e", palette.success)
+    .replaceAll("#DC2626", palette.error)
+    .replaceAll("#dc2626", palette.error)
     .replaceAll("Mechanism Explained", () => JSON.stringify(title).slice(1, -1)
       .replaceAll("&", "&amp;").replaceAll("'", "&#39;").replaceAll('"', "&quot;"));
 
