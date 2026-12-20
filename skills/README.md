@@ -1,6 +1,6 @@
 # Skills
 
-This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. `groups.json` defines the `dev`, `teach`, `web`, `meta`, and `misc` groups.
+This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. Top-level subdirectories automatically form the `dev`, `teach`, `web`, `meta`, and `misc` groups.
 
 ## Development
 

@@ -16,11 +16,10 @@ The global `skm` command links to this checkout. Its default skill root is the p
 
 ## Local skill root
 
-The skill root is the directory containing the categories and `groups.json` directly:
+The skill root is the directory containing the category subdirectories directly:
 
 ```text
 skills/
-├── groups.json
 ├── dev/
 │   ├── draw-map/
 │   │   └── SKILL.md
@@ -32,25 +31,14 @@ skills/
 
 Set `SKM_HOME` to override this root. Skills are discovered recursively at directories containing `SKILL.md`; each directory's basename is its short skill name. Duplicate physical skill directories with the same basename are an error. Project symlinks use flat names, such as `.agents/skills/draw-map`, regardless of category depth.
 
-`skm init` creates the root when needed. If `groups.json` is absent, it creates groups from the top-level category directories and their discovered skills. Rerunning it preserves an existing `groups.json`.
+Top-level category directories automatically form groups containing all skills discovered under them (for example, `@dev` includes every skill under `skills/dev/`).
 
-`groups.json` maps group names to plain arrays of short skill names:
-
-```json
-{
-  "groups": {
-    "dev": ["draw-map", "show-me", "wait-what"],
-    "teach": ["roadmap", "keep-going"]
-  }
-}
-```
-
-This example shows a subset of the bundled skills. Custom groups can share skills across categories. Edit `groups.json` to maintain group membership.
+`skm init` creates the skill root directory when needed.
 
 ## Commands
 
 ```sh
-# Initialize the local skill root and any missing groups.json
+# Initialize the local skill root directory
 skm init
 
 # Install explicit skill names

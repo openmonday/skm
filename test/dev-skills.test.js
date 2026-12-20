@@ -4,6 +4,8 @@ import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpath
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { readCatalog } from '../src/catalog.js';
+import { getConfig } from '../src/config.js';
 
 const dev = resolve('skills/dev');
 const cli = resolve('src/cli.js');
@@ -46,9 +48,9 @@ test('each dev skill copied alone has self-contained Markdown links', () => {
   }
 });
 
-test('bundled groups resolve to discovered unique skills', () => {
+test('bundled groups resolve to discovered unique skills', async () => {
   const root = resolve('skills');
-  const groups = JSON.parse(readFileSync(join(root, 'groups.json'), 'utf8')).groups;
+  const { groups } = await readCatalog(getConfig(process.cwd(), {}));
   const discovered = files(root).filter(path => path.endsWith(`${sep}SKILL.md`)).map(path => dirname(path).split(sep).at(-1));
   assert.equal(new Set(discovered).size, discovered.length, 'duplicate skill names');
   for (const [group, members] of Object.entries(groups)) {

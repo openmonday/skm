@@ -35,8 +35,7 @@ async function fixture(t) {
   const data = await workspace(t);
   data.alpha = await createSkill(data.home, 'engineering/alpha');
   data.beta = await createSkill(data.home, 'productivity/beta');
-  data.groups = { engineering: ['alpha'], productivity: ['beta'], core: ['alpha', 'beta'] };
-  await fs.writeFile(path.join(data.home, 'groups.json'), JSON.stringify({ groups: data.groups }));
+  data.groups = { engineering: ['alpha'], productivity: ['beta'] };
   return data;
 }
 
@@ -95,30 +94,28 @@ test('config defaults to bundled skills relative to the module and uses SKM_HOME
   const defaults = getConfig(cwd, {});
   assert.equal(defaults.home, bundledSkills);
   assert.equal(defaults.skillsDir, bundledSkills);
-  assert.equal(defaults.groupsFile, path.join(bundledSkills, 'groups.json'));
   assert.equal(defaults.targetDir, path.join(cwd, '.agents', 'skills'));
   const customHome = path.join(os.tmpdir(), 'skm-custom-root');
   const custom = getConfig(cwd, { SKM_HOME: customHome });
   assert.equal(custom.home, customHome);
   assert.equal(custom.skillsDir, customHome);
-  assert.equal(custom.groupsFile, path.join(customHome, 'groups.json'));
   for (const config of [defaults, custom]) {
+    assert.equal(Object.hasOwn(config, 'groupsFile'), false);
     assert.equal(Object.hasOwn(config, 'sourcesFile'), false);
     assert.equal(Object.hasOwn(config, 'cacheDir'), false);
   }
 });
 
-test('init creates only the repository root and empty groups.json', async (t) => {
+test('init creates only the repository root', async (t) => {
   const data = await workspace(t);
   const { stdout, stderr } = await run(['init'], data);
   assert.match(stdout, /initialized/i);
   assert.equal(stderr, '');
-  assert.deepEqual(await fs.readdir(data.home), ['groups.json']);
-  assert.deepEqual(JSON.parse(await fs.readFile(path.join(data.home, 'groups.json'), 'utf8')), { groups: {} });
+  assert.deepEqual(await fs.readdir(data.home), []);
   await assertMissing(target(data));
 });
 
-test('init infers category groups from all descendant skills without descending into skills', async (t) => {
+test('list infers category groups from all descendant skills without descending into skills', async (t) => {
   const data = await workspace(t);
   await createSkill(data.home, 'engineering/alpha');
   await createSkill(data.home, 'engineering/languages/javascript/gamma');
@@ -129,28 +126,17 @@ test('init infers category groups from all descendant skills without descending 
   await fs.mkdir(path.join(data.home, 'empty-category'), { recursive: true });
   await fs.writeFile(path.join(data.home, 'engineering', 'README.md'), '# category\n');
 
-  await run(['init'], data);
-  const { groups } = JSON.parse(await fs.readFile(path.join(data.home, 'groups.json'), 'utf8'));
-  assert.deepEqual([...groups.engineering].sort(), ['alpha', 'gamma']);
+  const { stdout } = await run(['list', '--json'], data);
+  const { groups } = JSON.parse(stdout);
+  assert.deepEqual(groups.engineering, ['alpha', 'gamma']);
   assert.deepEqual(groups.productivity, ['beta']);
   assert.equal(Object.hasOwn(groups, '.hidden'), false);
+  assert.equal(Object.hasOwn(groups, 'empty-category'), false);
   assert.equal(Object.values(groups).flat().some((name) => ['embedded', 'secret', 'internal'].includes(name)), false);
+  await assertMissing(path.join(data.home, 'groups.json'));
   await assertMissing(path.join(data.home, 'sources.json'));
   await assertMissing(path.join(data.home, 'cache'));
   await assertMissing(path.join(data.home, 'skills'));
-});
-
-test('init preserves existing groups byte for byte, including cross-category and custom groups', async (t) => {
-  const data = await fixture(t);
-  const contents = '{\n  "groups": {\n    "engineering": ["beta", "alpha"],\n    "productivity": ["alpha"],\n    "custom": ["alpha", "beta"]\n  }\n}\n\n';
-  await fs.writeFile(path.join(data.home, 'groups.json'), contents);
-  const before = await snapshot(data.home);
-  await run(['init'], data);
-  await run(['init'], data);
-  assert.equal(await fs.readFile(path.join(data.home, 'groups.json'), 'utf8'), contents);
-  assert.deepEqual(await snapshot(data.home), before);
-  const { stdout } = await run(['list', '--json'], data);
-  assert.deepEqual(JSON.parse(stdout).groups, JSON.parse(contents).groups);
 });
 
 test('add installs short names from categorized roots into flat project-local links', async (t) => {
@@ -166,7 +152,7 @@ test('add installs short names from categorized roots into flat project-local li
   assert.deepEqual(await snapshot(data.home), before);
 });
 
-test('list reports categorized skills, custom groups, and installed status as JSON and text', async (t) => {
+test('list reports categorized skills, inferred groups, and installed status as JSON and text', async (t) => {
   const data = await fixture(t);
   await run(['add', 'alpha'], data);
   const { stdout, stderr } = await run(['list', '--json'], data);
@@ -185,25 +171,22 @@ test('list reports categorized skills, custom groups, and installed status as JS
   assert.match(text.stdout, /●\s+alpha\s+installed/);
   assert.match(text.stdout, /engineering:\s+alpha/);
   assert.match(text.stdout, /productivity:\s+beta/);
-  assert.match(text.stdout, /core:\s+alpha, beta/);
 });
 
-for (const args of [['--group', 'core'], ['--group=core'], ['@core']]) {
+for (const args of [['--group', 'engineering'], ['--group=engineering'], ['@engineering']]) {
   test(`add accepts group syntax ${args.join(' ')}`, async (t) => {
     const data = await fixture(t);
     const result = await run(['add', ...args], data);
     assert.equal(result.stderr, '');
     await assertLink(target(data, 'alpha'), data.alpha);
-    await assertLink(target(data, 'beta'), data.beta);
   });
 }
 
 test('overlapping groups and explicit repeats warn with origins and install each skill once', async (t) => {
   const data = await fixture(t);
-  const { stdout, stderr } = await run(['add', '@core', '--group', 'engineering', 'alpha', 'alpha'], data);
+  const { stdout, stderr } = await run(['add', '@engineering', '--group', 'engineering', '@productivity', 'alpha', 'alpha'], data);
   assert.match(stderr, /warn|duplicate|overlap|repeat/i);
   assert.match(stderr, /alpha/);
-  assert.match(stderr, /core/);
   assert.match(stderr, /engineering/);
   assert.match(stderr, /explicit|argument|direct|command/i);
   assert.equal(stdout.split('\n').filter((line) => /\balpha\b/.test(line)).length, 1);
@@ -215,9 +198,9 @@ test('overlapping groups and explicit repeats warn with origins and install each
 
 test('re-adding already linked skills in a separate invocation prints normal output without warnings', async (t) => {
   const data = await fixture(t);
-  await run(['add', '@core'], data);
+  await run(['add', '@engineering', '@productivity'], data);
   const before = await snapshot(data.root);
-  const { stdout, stderr } = await run(['add', '@core'], data);
+  const { stdout, stderr } = await run(['add', '@engineering', '@productivity'], data);
   assert.match(stdout, /already linked alpha/);
   assert.match(stdout, /already linked beta/);
   assert.equal(stderr, '');
@@ -242,7 +225,7 @@ test('duplicate actual skill basenames report both source paths before any targe
   await fs.symlink(data.beta, target(data, 'beta'), 'dir');
   await fs.writeFile(path.join(target(data), 'keep.txt'), 'keep this target content\n');
   const existing = await snapshot(data.root);
-  await expectFailure(['add', '@core'], data, check);
+  await expectFailure(['add', '@engineering', '@productivity'], data, check);
   assert.deepEqual(await snapshot(data.root), existing);
   await expectFailure(['list', '--json'], data, check);
 });
@@ -274,7 +257,7 @@ test('hidden directories at every level are ignored, including duplicate skill n
   await createSkill(data.home, 'engineering/.private');
   const { stdout } = await run(['list', '--json'], data);
   assert.deepEqual(JSON.parse(stdout).skills.map(({ name }) => name), ['alpha', 'beta']);
-  await run(['add', '@core'], data);
+  await run(['add', '@engineering', '@productivity'], data);
   assert.deepEqual((await fs.readdir(target(data))).sort(), ['alpha', 'beta']);
 });
 
@@ -300,40 +283,10 @@ test('discovery and installation support symlinked skill directories when availa
   assert.equal(JSON.parse(installed.stdout).skills.find(({ name }) => name === 'gamma').installed, true);
 });
 
-for (const [label, contents, detail] of [
-  ['malformed JSON', '{ broken', /json|parse|unexpected|property/i],
-  ['null groups', '{"groups":null}', /groups|object/i],
-  ['array groups', '{"groups":[]}', /groups|object/i],
-  ['non-array members', '{"groups":{"broken":"alpha"}}', /broken|array/i],
-  ['non-string members', '{"groups":{"broken":[42]}}', /broken|skill names|string/i],
-]) {
-  test(`invalid groups fail with a useful error: ${label}`, async (t) => {
-    const data = await fixture(t);
-    const groupsFile = path.join(data.home, 'groups.json');
-    await fs.writeFile(groupsFile, contents);
-    const before = await snapshot(data.root);
-    await expectFailure(['list', '--json'], data, (stderr) => {
-      assert.match(stderr, /invalid|groups/i);
-      assert.match(stderr, detail);
-    });
-    await expectFailure(['add', 'alpha'], data, (stderr) => {
-      assert.match(stderr, detail);
-    });
-    assert.deepEqual(await snapshot(data.root), before);
-    assert.equal(await fs.readFile(groupsFile, 'utf8'), contents);
-  });
-}
-
-test('unknown groups and missing group members fail before installing any selected skills', async (t) => {
+test('unknown groups fail before installing any selected skills', async (t) => {
   const data = await fixture(t);
   await expectFailure(['add', 'alpha', '@missing-group'], data, (stderr) => {
     assert.match(stderr, /missing-group/);
-    assert.match(stderr, /not found|unknown/i);
-  });
-  await assertMissing(target(data));
-  await fs.writeFile(path.join(data.home, 'groups.json'), '{"groups":{"broken":["alpha","missing-skill"]}}');
-  await expectFailure(['add', '@broken'], data, (stderr) => {
-    assert.match(stderr, /missing-skill/);
     assert.match(stderr, /not found|unknown/i);
   });
   await assertMissing(target(data));
@@ -373,7 +326,7 @@ for (const kind of ['directory', 'file']) {
       await fs.writeFile(path.join(target(data, 'beta'), 'keep.txt'), 'keep\n');
     } else await fs.writeFile(target(data, 'beta'), 'keep\n');
     const before = await snapshot(data.root);
-    await expectFailure(['add', '@core'], data, (stderr) => {
+    await expectFailure(['add', '@engineering', '@productivity'], data, (stderr) => {
       assert.match(stderr, /beta/);
       assert.match(stderr, /already exists and is not a symlink/);
     });
@@ -400,7 +353,7 @@ test('sources metadata is ignored and removed update commands cannot modify loca
   await assertMissing(path.join(data.home, 'cache'));
 });
 
-for (const args of [['alpha', '--copy'], ['--copy', '--group', 'core'], ['@core', '--copy']]) {
+for (const args of [['alpha', '--copy'], ['--copy', '--group', 'engineering', '--group', 'productivity'], ['@engineering', '@productivity', '--copy']]) {
   test(`copy installation supports ${args.join(' ')}`, async (t) => {
     const data = await fixture(t);
     await fs.mkdir(path.join(data.alpha, 'references'));
@@ -411,7 +364,7 @@ for (const args of [['alpha', '--copy'], ['--copy', '--group', 'core'], ['@core'
     assert.match(result.stdout, /copied alpha/);
     assert.equal((await fs.lstat(target(data, 'alpha'))).isSymbolicLink(), false);
     assert.deepEqual(await snapshot(target(data, 'alpha')), await snapshot(data.alpha));
-    if (args.includes('core') || args.includes('@core')) {
+    if (args.includes('productivity') || args.includes('@productivity')) {
       assert.deepEqual(await snapshot(target(data, 'beta')), await snapshot(data.beta));
     }
     assert.deepEqual(await snapshot(data.home), before);
@@ -426,14 +379,14 @@ test('a broken supporting link leaves a fresh project untouched and allows a ret
   const data = await fixture(t);
   await fs.symlink('missing.md', path.join(data.beta, 'guide.md'));
   const before = await snapshot(data.root);
-  await expectFailure(['add', '--copy', '@core'], data, (stderr) => {
+  await expectFailure(['add', '--copy', '@engineering', '@productivity'], data, (stderr) => {
     assert.match(stderr, /beta/);
     assert.match(stderr, /guide\.md|missing\.md/);
   });
   assert.deepEqual(await snapshot(data.root), before);
 
   await fs.writeFile(path.join(data.beta, 'missing.md'), 'guide\n');
-  const { stdout } = await run(['add', '--copy', '@core'], data);
+  const { stdout } = await run(['add', '--copy', '@engineering', '@productivity'], data);
   assert.match(stdout, /copied alpha\n.*copied beta/);
   assert.deepEqual((await fs.readdir(target(data))).sort(), ['alpha', 'beta']);
   const guide = target(data, 'beta/guide.md');
@@ -443,10 +396,10 @@ test('a broken supporting link leaves a fresh project untouched and allows a ret
 
 test('a failed copy preserves existing links for the whole selection', async (t) => {
   const data = await fixture(t);
-  await run(['add', '@core'], data);
+  await run(['add', '@engineering', '@productivity'], data);
   await fs.symlink('missing.md', path.join(data.beta, 'guide.md'));
   const before = await snapshot(data.root);
-  await expectFailure(['add', '--copy', '@core'], data, (stderr) => assert.match(stderr, /beta/));
+  await expectFailure(['add', '--copy', '@engineering', '@productivity'], data, (stderr) => assert.match(stderr, /beta/));
   assert.deepEqual(await snapshot(data.root), before);
 });
 
@@ -471,7 +424,7 @@ for (const copy of [false, true]) {
     });
     const catalog = await readCatalog(config);
     await assert.rejects(
-      installSkills(config, catalog, ['@core', 'gamma'], (line) => output.push(line), console.warn, { copy }),
+      installSkills(config, catalog, ['@engineering', '@productivity', 'gamma'], (line) => output.push(line), console.warn, { copy }),
       /simulated rename failure/,
     );
     assert.deepEqual(output, []);
@@ -481,7 +434,7 @@ for (const copy of [false, true]) {
 
 test('if one link cannot be restored, other installs roll back and the backup is reported', async (t) => {
   const data = await fixture(t);
-  await run(['add', '@core'], data);
+  await run(['add', '@engineering', '@productivity'], data);
   const config = getConfig(data.project, { SKM_HOME: data.home });
   const catalog = await readCatalog(config);
   const rename = fs.rename;
@@ -495,7 +448,7 @@ test('if one link cannot be restored, other installs roll back and the backup is
   });
 
   let message;
-  await assert.rejects(installSkills(config, catalog, ['@core'], assert.fail, assert.fail, { copy: true }), (error) => {
+  await assert.rejects(installSkills(config, catalog, ['@engineering', '@productivity'], assert.fail, assert.fail, { copy: true }), (error) => {
     message = error.message;
     return /Rollback failed: .*beta.*not a symlink/.test(message);
   });
@@ -523,7 +476,7 @@ for (const kind of ['directory', 'file']) {
     if (kind === 'directory') await fs.mkdir(target(data, 'beta'));
     else await fs.writeFile(target(data, 'beta'), 'keep\n');
     const before = await snapshot(data.root);
-    await expectFailure(['add', '--copy', '@core'], data, (stderr) => {
+    await expectFailure(['add', '--copy', '@engineering', '@productivity'], data, (stderr) => {
       assert.match(stderr, /beta.*already exists and is not a symlink/);
     });
     assert.deepEqual(await snapshot(data.root), before);

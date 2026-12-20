@@ -13,7 +13,6 @@ export function getConfig(cwd = process.cwd(), env = process.env) {
   return {
     home,
     skillsDir: home,
-    groupsFile: path.join(home, 'groups.json'),
     targetDir,
   };
 }
