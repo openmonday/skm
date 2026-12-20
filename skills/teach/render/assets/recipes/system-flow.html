@@ -1,0 +1,36 @@
+<!-- b01: issue the request. b02: trace the route and hold on the response. -->
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(1280px 840px at 28% 18%, var(--color-stage-glow), transparent 70%), var(--color-ground); color:var(--color-ink); font-family:var(--font-body); }
+    #camera-stage { position:absolute; inset:0; transform-origin:0 0; }
+    #cli { position:absolute; left:180px; top:340px; width:750px; }
+    #route { position:absolute; left:1020px; top:320px; }
+  </style>
+  <div id="root" data-composition-id="c01" data-width="1920" data-height="1080">
+    <div id="camera-stage"><div id="cli"></div><div id="route"></div></div>
+  </div>
+  <script>
+    (() => {
+      const clock = __CLOCK__.forScene('c01');
+      const tl = gsap.timeline({ paused: true });
+      const cam = HFCamera.create('#camera-stage');
+      const cli = HFUI.terminal('#cli', { title: 'Health check', lines: ['curl -s localhost:8080/health', 'OK'] });
+      const graph = HFUI.graph('#route', {
+        width: 720, height: 280,
+        nodes: [{ id: 'Proxy', x: 120, y: 140 }, { id: 'API', x: 600, y: 140 }],
+        edges: [{ id: 'request', from: 'Proxy', to: 'API' }],
+      });
+      cam.setInitial('#cli', { zoom: 1.5 });
+      cli.typeCommand(tl, 0, clock.T('b01'), { duration: 1 });
+      const sweep = clock.T('b02');
+      const landed = cam.fit(tl, ['#cli', '#route'], sweep);
+      graph.revealNode(tl, 'Proxy', sweep);
+      graph.revealNode(tl, 'API', sweep + 0.3);
+      graph.drawEdge(tl, 'request', landed);
+      graph.sendToken(tl, 'request', landed + 0.4, { duration: 0.6 });
+      graph.setNodeState(tl, 'API', 'resolved', landed + 1);
+      cli.showOutput(tl, 1, landed + 1.3);
+      (window.__timelines ||= {}).c01 = tl;
+    })();
+  </script>
+</template>

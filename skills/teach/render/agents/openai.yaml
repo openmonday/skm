@@ -1,5 +1,5 @@
 interface:
   display_name: "Render"
-  short_description: "Turn any stuck question or mechanism into a crafted minimalist teaching MP4 with SRT captions, poster PNG and an editable HyperFrames project"
+  short_description: "Turn any coding topic, CS mechanism, tool or framework into a camera-directed short or multi-chapter teaching MP4 with chapter markers, SRT captions, poster PNG and a zero-copy editable project"
 policy:
   allow_implicit_invocation: false

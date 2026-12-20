@@ -190,6 +190,49 @@
     );
   }
 
+  // Progressive-stage weighted entrance: stays hidden until narration calls for it.
+  function reveal(tl, target, at, opts) {
+    const o = opts || {};
+    const dist = o.distance == null ? 32 : o.distance;
+    const from = o.from || "below";
+    const fromVars = { autoAlpha: 0 };
+    if (from === "below") fromVars.y = dist;
+    else if (from === "above") fromVars.y = -dist;
+    else if (from === "left") fromVars.x = -dist;
+    else if (from === "right") fromVars.x = dist;
+    else if (from === "scale") fromVars.scale = o.fromScale == null ? 0.92 : o.fromScale;
+    const toVars = {
+      autoAlpha: 1,
+      x: 0,
+      y: 0,
+      scale: 1,
+      duration: o.duration == null ? 0.48 : o.duration,
+      ease: o.ease || "power3.out",
+      stagger: o.stagger || 0,
+      immediateRender: o.immediateRender !== false,
+    };
+    return tl.fromTo(target, fromVars, toVars, at);
+  }
+
+  // Cleanly retire spent elements so the active focus never fights old clutter.
+  function retire(tl, target, at, opts) {
+    const o = opts || {};
+    const dist = o.distance == null ? 24 : o.distance;
+    const to = o.to || "up";
+    const toVars = {
+      autoAlpha: 0,
+      duration: o.duration == null ? 0.34 : o.duration,
+      ease: o.ease || "power2.in",
+      stagger: o.stagger || 0,
+    };
+    if (to === "up") toVars.y = -dist;
+    else if (to === "down") toVars.y = dist;
+    else if (to === "left") toVars.x = -dist;
+    else if (to === "right") toVars.x = dist;
+    else if (to === "scale") toVars.scale = 0.94;
+    return tl.to(target, toVars, at);
+  }
+
   function drawPath(tl, selector, at, opts) {
     const o = opts || {};
     const dur = o.duration || 0.5;
@@ -408,5 +451,7 @@
     focusOn: focusOn,
     releaseFocus: releaseFocus,
     impact: impact,
+    reveal: reveal,
+    retire: retire,
   };
 })(typeof window !== "undefined" ? window : globalThis);

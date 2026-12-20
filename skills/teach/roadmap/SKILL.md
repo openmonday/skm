@@ -7,7 +7,7 @@ argument-hint: "What do you want to master, and what should you be able to prove
 
 # Plan a roadmap
 
-Turn a multi-session learning goal into `courses/<topic>/plan.json`: a concise **critical path** of 3–6 load-bearing capability **landmarks** leading to a final **proof**. Do not pre-slice the entire subject into daily micro-lessons up front; diverging `concept` and `lab` branches grow around each landmark during study.
+Turn a multi-session learning goal into `courses/<topic>/plan.json`: a concise **critical path** of load-bearing capability **landmarks** leading to a final **proof**. Do not pre-slice the entire subject into daily micro-lessons up front; diverging `concept` and `lab` branches grow around each landmark during study.
 
 ## 1. Read the ground
 
@@ -34,11 +34,11 @@ Infer what the request, the material, or an existing `plan.json` already states.
 
 ## 3. Lay the critical path
 
-Work backward from `proof` at the agreed **target depth**: keep only the load-bearing **landmarks** required to cross `proof`, cutting material outside the goal even if a reference covers it.
+Work backward from `proof` at the agreed **target depth**. Let the subject’s prerequisites determine the number of landmarks. Never pad or compress the path to hit a target count.
 
 <path_rules>
-- **Critical path size:** choose **3 to 6 `landmark` nodes** plus one terminal **`proof`** node (`kind: "proof"`).
-- **Capability landmarks, not chapter headings:** each `landmark` must name a real capability checkpoint finable on an unseen problem or build (e.g., *"Trace TCP byte-stream framing and implement a receiver that survives partial reads"*, not *"Chapter 3: TCP"*). Ground objectives in `sources` when given.
+- **Necessity:** include a `landmark` only if removing it breaks `proof` or leaves part of it a black box.
+- **Capability landmarks, not chapter headings:** merge steps that cannot be verified independently on an unseen problem or build. Name each `landmark` for the capability it tests (e.g., *"Trace TCP byte-stream framing and implement a receiver that survives partial reads"*, not *"Chapter 3: TCP"*). Ground objectives in `sources` when given.
 - **Do not pre-plan branches:** never create `concept` or `lab` detail branches on day 0. Those sprout around each landmark when real gaps, contrasts, or coding tasks emerge during study.
 - **Dependencies:** order landmarks with `requires` from earliest prerequisite to `proof`.
 - **Dates only when dated:** only assign target `day` dates on `landmark` nodes if a `deadline` was agreed and the learner wants milestone dates; otherwise omit `day` until each node is finished.
@@ -47,7 +47,7 @@ Work backward from `proof` at the agreed **target depth**: keep only the load-be
 
 If the goal does not fit before an agreed `deadline`, show the landmark load and ask whether to trim scope, lower target depth, or extend the deadline (recommending one), and wait.
 
-**Done:** the critical path has 3–6 landmarks leading cleanly to `proof`.
+**Done:** every landmark is necessary and independently verifiable. The path ends in one terminal `proof` node (`kind: "proof"`).
 
 ## 4. Save and check
 
@@ -59,4 +59,4 @@ node <skill-dir>/scripts/plan_check.mjs courses/<topic>/plan.json
 
 The script exits 1 with one problem per line when invalid, or exits 0 when valid. Fix every reported problem and re-run until it exits 0.
 
-**Done:** `plan_check.mjs` exits 0. Report `courses/<topic>/plan.json`, `outcome`, `proof`, and the critical path — for each landmark, give its title, capability objective, and **one plain-language sentence explaining why it is load-bearing** (what breaks or remains a black box without it), plus any omitted material.
+**Done:** `plan_check.mjs` exits 0. Report `courses/<topic>/plan.json`, `outcome`, `proof`, and the critical path — for each landmark, give its title, capability objective, and **a plain-language explanation of why it is load-bearing** (what breaks or remains a black box without it), plus any omitted material.

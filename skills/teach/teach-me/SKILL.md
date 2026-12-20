@@ -18,7 +18,7 @@ Fix one checkable objective for the session (such as "derive why TLS 1.3 0-RTT i
 Check for existing background:
 - Read `courses/<topic>/profile.md` and any existing notes under `notes/<topic>/` when present to check recorded `Commands` and `Gaps`.
 - When gaps or prerequisites are documented, start from the earliest gap.
-- When background is unclear, open with the objective, one line placing the topic in its neighborhood (what problem it solves and adjacent alternatives), and one diagnostic question (pre-test) on a prerequisite or core mechanism to locate where the learner's understanding starts.
+- When background is unclear, open with the objective, a brief account of the problem the topic solves and the alternatives, and one diagnostic question (pre-test) on a prerequisite or core mechanism to locate where the learner's understanding starts.
 
 **Done:** the objective is fixed and the diagnostic question is asked.
 
@@ -37,7 +37,7 @@ Follow these rules while teaching:
 
 ## 3. Finish and record
 
-1. Summarize in two or three lines what the lesson established and any misconception corrected along the way.
+1. State only what changed in the learner’s understanding, including any misconception corrected, and why it matters for the objective. Make the summary easy to scan.
 2. Update or create `courses/<topic>/profile.md` (creating `courses/<topic>/` if missing) for today's date (`YYYY-MM-DD`):
    - Record unaided derivations, computations, or explanations under `## Commands` by slug.
    - Record incorrect mental models with the correcting insight under `## Gaps` by slug; append today's date when a gap recurs, or move it to `## Commands` when answered unaided on a new case on a later day.

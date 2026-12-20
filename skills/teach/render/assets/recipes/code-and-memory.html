@@ -1,0 +1,30 @@
+<!-- b01: locate the write. b02: follow i to the destination, then store. -->
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(1280px 840px at 28% 18%, var(--color-stage-glow), transparent 70%), var(--color-ground); color:var(--color-ink); font-family:var(--font-body); }
+    #camera-stage { position:absolute; inset:0; transform-origin:0 0; }
+    #code { position:absolute; left:220px; top:340px; width:640px; }
+    #memory { position:absolute; left:1020px; top:370px; opacity:0; }
+  </style>
+  <div id="root" data-composition-id="c01" data-width="1920" data-height="1080">
+    <div id="camera-stage"><div id="code"></div><div id="memory"></div></div>
+  </div>
+  <script>
+    (() => {
+      const clock = __CLOCK__.forScene('c01');
+      const tl = gsap.timeline({ paused: true });
+      const cam = HFCamera.create('#camera-stage');
+      const code = HFCode.create('#code', { filename: 'store.c', code: 'int i = 1;\na[i] = 7;' });
+      const memory = HFUI.memory('#memory', {
+        slots: [0, 0, 0, 0], baseAddr: 0x1000, stride: 4, pointers: { i: 1 }, cellWidth: 150,
+      });
+      cam.setInitial('#code', { zoom: 1.6 });
+      code.focusLines(tl, [2], clock.T('b01'));
+      const landed = cam.fit(tl, ['#code', '#memory'], clock.T('b02'));
+      tl.to('#memory', { opacity: 1, duration: 0.4 }, clock.T('b02'));
+      memory.highlightRange(tl, 1, 1, landed);
+      memory.setSlot(tl, 1, 7, landed + 0.4);
+      (window.__timelines ||= {}).c01 = tl;
+    })();
+  </script>
+</template>

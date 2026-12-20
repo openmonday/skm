@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Kokoro or Edge speech synthesis, unprompted ASR and estimated word timing.
+"""Kokoro or Edge speech synthesis, word-level timing, and caption segmentation.
 
-Default local stack:
-- English: local offline Kokoro-82M (kokoro-onnx)
-- Pure Chinese: local offline Kokoro-82M with Misaki Mandarin phonemes or Edge-TTS for mixed ZH+EN code-switching
-- Edge-TTS captures native WordBoundary events (estimated CJK phrase timing) with timeout & retries
-- Alignment & audit: local offline Faster-Whisper small via padded 16kHz PCM pipe
-- Beat-level content-hash cache: checks synthesis settings and WAV contents
+Fast, chapter-friendly audio pipeline:
+- English / pure Chinese: local offline Kokoro-82M (kokoro-onnx) when cached, or Edge-TTS
+- Mixed ZH+EN code-switching: Edge-TTS with native WordBoundary timing (no mandatory Whisper pass)
+- Optional --audit flag runs unprompted Faster-Whisper recognition for pronunciation checks
+- Beat-level content-hash cache: editing one line only re-synthesizes that single beat
 - Silent mode (--silent): computes reading-pace durations & synthetic word windows
 
-Outputs inside <project>:
+Outputs inside <chapter-work-dir>:
 - assets/audio/beats/<beat-id>.wav (narrated mode)
 - assets/audio/beats/.tts_cache.json (content-hashed beat cache)
 - assets/audio/voice_full.wav (concatenated voice track at 44.1kHz mono)
-- cues.json (authoritative beat + word timestamps in global film time)
-- captions.srt (exact SRT exported from cues.json; copied to --srt-out if provided)
+- cues.json (authoritative beat + word timestamps in chapter-local time)
+- captions.srt (chapter SRT exported from cues.json; copied to --srt-out if provided)
 """
 
 from __future__ import annotations
@@ -32,15 +31,12 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
-
 CACHE_DIR = Path(os.environ.get("RENDER_CACHE") or os.environ.get("TEACH_RENDER_CACHE") or str(Path.home() / ".cache" / "render"))
 KOKORO_MODEL = CACHE_DIR / "models" / "kokoro" / "kokoro-v1.0.onnx"
 KOKORO_VOICES = CACHE_DIR / "models" / "kokoro" / "voices-v1.0.bin"
 WHISPER_DIR = CACHE_DIR / "models" / "whisper" / "small"
 OUT_SR = 44100
-CACHE_SCHEMA_VERSION = 4
+CACHE_SCHEMA_VERSION = 5
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LATIN_RE = re.compile(r"[A-Za-z]{2,}")
 
@@ -57,7 +53,9 @@ def detect_lang(text: str, explicit: str = "auto") -> str:
     return "en"
 
 
-def load_pcm_16k(path: Path) -> np.ndarray:
+def load_pcm_16k(path: Path):
+    import numpy as np
+
     raw = subprocess.check_output(
         [
             "ffmpeg", "-v", "error", "-i", str(path),
@@ -68,10 +66,10 @@ def load_pcm_16k(path: Path) -> np.ndarray:
 
 
 def resample_and_trim_wav(src: Path, dst: Path) -> tuple[float, float]:
-    """Convert audio clip to 44.1kHz mono WAV and trim dead head/tail silence while keeping 35ms cushion.
+    """Convert audio clip to 44.1kHz mono WAV and trim dead head/tail silence while keeping 35ms cushion."""
+    import numpy as np
+    import soundfile as sf
 
-    Returns (trimmed_duration_sec, head_trimmed_sec).
-    """
     raw = subprocess.check_output(
         [
             "ffmpeg", "-v", "error", "-i", str(src),
@@ -93,7 +91,6 @@ def resample_and_trim_wav(src: Path, dst: Path) -> tuple[float, float]:
             i1 = min(samples.size, int(active[-1]) + pad)
             head_trimmed_sec = i0 / OUT_SR
             samples = samples[i0:i1]
-        # Peak normalize speech beat gently to -2 dBFS so beat volumes match
         peak = float(np.max(np.abs(samples)))
         if peak > 1e-4:
             samples = samples * (0.79 / peak)
@@ -104,8 +101,6 @@ def resample_and_trim_wav(src: Path, dst: Path) -> tuple[float, float]:
 
 
 def mandarin_phonemes(kokoro_inst, text: str) -> str:
-    # Kokoro v1.0 needs the tone symbols from Misaki, not generic eSpeak Mandarin.
-    # Its legacy Chinese frontend passes Latin letters through as if they were IPA.
     try:
         from misaki.zh import ZHG2P
     except ImportError as exc:
@@ -119,6 +114,8 @@ def mandarin_phonemes(kokoro_inst, text: str) -> str:
 
 
 def synth_kokoro(kokoro_inst, text: str, voice: str, lang_code: str, speed: float, out_wav: Path) -> tuple[float, float]:
+    import soundfile as sf
+
     if lang_code == "cmn":
         phonemes = mandarin_phonemes(kokoro_inst, text)
         samples, sr = kokoro_inst.create(phonemes, voice=voice, speed=speed, is_phonemes=True)
@@ -140,10 +137,7 @@ def synth_edge(
     timeout_sec: float = 30.0,
     retries: int = 3,
 ) -> tuple[float, list[dict]]:
-    """Synthesize speech via Edge-TTS with timeout, retries, and native WordBoundary extraction.
-
-    Returns (duration_sec, relative_words_list).
-    """
+    """Synthesize speech via Edge-TTS with timeout, retries, and native WordBoundary extraction."""
     import edge_tts
 
     tmp_mp3 = out_wav.with_suffix(".edge.mp3")
@@ -198,6 +192,8 @@ def synth_edge(
 
 def align_with_whisper(whisper_inst, out_wav: Path, lang: str, speech_dur: float) -> tuple[str, list[dict]]:
     """Decode padded speech independently of the script and previous segments."""
+    import numpy as np
+
     pcm = load_pcm_16k(out_wav)
     pad_sec = 0.20
     pad = np.zeros(int(16000 * pad_sec), dtype=np.float32)
@@ -222,8 +218,22 @@ def align_with_whisper(whisper_inst, out_wav: Path, lang: str, speech_dur: float
             we = max(ws, min(speech_dur, round(float(w.end) - pad_sec, 3)))
             rel_words.append({"word": wt, "startOffset": ws, "endOffset": we})
 
-    transcript = " ".join(t_parts).strip()
-    return transcript, rel_words
+    return " ".join(t_parts).strip(), rel_words
+
+
+def proportional_rel_words(text: str, speech_dur: float) -> list[dict]:
+    tokens = [t for t in re.findall(r"[\u4e00-\u9fff]|[A-Za-z0-9_+-]+", text) if t]
+    if not tokens:
+        return []
+    step = speech_dur / len(tokens)
+    return [
+        {
+            "word": tok,
+            "startOffset": round(i * step, 3),
+            "endOffset": round((i + 1) * step, 3),
+        }
+        for i, tok in enumerate(tokens)
+    ]
 
 
 def beat_cache_key(
@@ -233,6 +243,7 @@ def beat_cache_key(
     voice: str,
     speed: float,
     b_lang: str,
+    audit: bool,
 ) -> str:
     payload = json.dumps(
         {
@@ -243,6 +254,7 @@ def beat_cache_key(
             "voice": voice,
             "speed": round(speed, 4),
             "lang": b_lang,
+            "audit": audit,
         },
         ensure_ascii=False,
         sort_keys=True,
@@ -260,7 +272,6 @@ def format_srt_time(sec: float) -> str:
 
 
 def caption_width(text: str) -> float:
-    """Conservative em estimate for Inter / Noto Sans SC, not font measurement."""
     def advance(c):
         if not c.isascii() or c in "MW@%":
             return 1.0
@@ -272,7 +283,6 @@ def caption_width(text: str) -> float:
 
 
 def caption_anchors(text: str, words: list[dict], start: float, end: float) -> dict[int, float]:
-    """Map normalized display offsets to actual word ends, including MVP ↔ M V P."""
     display = "".join(c.lower() for c in text if c.isalnum())
     heard = []
     times = {}
@@ -296,20 +306,17 @@ def caption_anchors(text: str, words: list[dict], start: float, end: float) -> d
 
 
 def split_caption_chunks(text: str, start: float, end: float, words: list[dict], *, aspect: str | None = None) -> list[dict]:
-    """Fit one line per cue; prefer complete clauses, real word ends and ≥1s holds."""
+    """Fit one line per cue; prefer complete clauses, real word ends and >=1s holds."""
     clean = " ".join(text.split())
     start, end = round(start, 3), round(end, 3)
     if not clean:
         return []
     if start >= end:
         raise ValueError(f"No positive caption window: {clean}")
-    limit = 21 if aspect == "9:16" else 27  # leave room for padding and font variance
-    # A new sentence can reveal the answer. Split it at the spoken boundary
-    # even if the entire beat would technically fit on a single line.
+    limit = 21 if aspect == "9:16" else 27
     if caption_width(clean) <= limit and not re.search(r"[。！？]\s*\S|[.!?]\s+\S", clean):
         return [{"start": start, "end": end, "text": clean}]
 
-    # Keep Latin identifiers, contractions, decimal numbers and closing punctuation intact.
     tokens = list(re.finditer(r"[\u4e00-\u9fff]|[A-Za-z0-9_]+(?:[.’'/-][A-Za-z0-9_]+)*", clean))
     anchors = caption_anchors(clean, words, start, end)
     positions = [0]
@@ -323,8 +330,6 @@ def split_caption_chunks(text: str, start: float, end: float, words: list[dict],
             pos -= 1
         prefix = clean[positions[-1]:pos].rstrip()
         offset += sum(c.isalnum() for c in prefix)
-        # Interpolate only inside a gap between known anchors. Penalize such
-        # breaks heavily so they are used only if real words cannot fit.
         t = anchors.get(offset)
         penalty = 0 if re.search(r"[,.;:!?，。；：！？、][”’）】]*$", prefix) else 4
         sentence = bool(re.search(r"[.!?。！？][”’）】]*$", prefix))
@@ -341,8 +346,6 @@ def split_caption_chunks(text: str, start: float, end: float, words: list[dict],
     times.append(end)
     penalties.append(0)
 
-    # Shortest path over legal breaks: avoid stranding a brief final fragment
-    # rather than greedily filling the first line and snapping its estimated end.
     costs = [0.0] + [float("inf")] * (len(positions) - 1)
     previous = [None] * len(positions)
     for j in range(1, len(positions)):
@@ -354,8 +357,11 @@ def split_caption_chunks(text: str, start: float, end: float, words: list[dict],
             if duration <= 0:
                 continue
             crossed = sentence_ends[j - 1] - sentence_ends[i]
-            cost = (costs[i] + penalties[j] + 1 + 12 * crossed + (1 - width / limit) ** 2
-                    + 12 * max(0, 1 - duration) ** 2)
+            cost = (
+                costs[i] + penalties[j] + 1 + 12 * crossed
+                + (1 - width / limit) ** 2
+                + 12 * max(0, 1 - duration) ** 2
+            )
             if cost < costs[j]:
                 costs[j], previous[j] = cost, i
 
@@ -381,18 +387,14 @@ def write_srt(path: Path, captions: list[dict]) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def default_pause_after(beat: dict, next_beat: dict | None) -> float:
+def default_pause_after(beat: dict, next_beat: dict | None, is_last_chapter: bool = True) -> float:
+    if beat.get("pauseAfter") is not None:
+        return float(beat["pauseAfter"])
     if beat.get("pauseAfterSec") is not None:
         return float(beat["pauseAfterSec"])
-    treatment = str(beat.get("treatment", "")).lower()
-    act = str(beat.get("act", "")).lower()
-    if treatment == "pause-guess" or act == "pause-guess":
-        return 3.0
     if next_beat is None:
-        return 2.0
-    if beat.get("scene") != next_beat.get("scene") or beat.get("act") != next_beat.get("act"):
-        return 0.52
-    return 0.32
+        return 1.6 if is_last_chapter else 0.65
+    return 0.34
 
 
 def resolve_provider_and_voice(
@@ -433,48 +435,49 @@ def resolve_provider_and_voice(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Synthesize bilingual voiceover and align word timestamps.")
-    parser.add_argument("project", help="HyperFrames project directory containing beats.json")
+    parser = argparse.ArgumentParser(description="Synthesize voiceover and align word timestamps for a chapter or project.")
+    parser.add_argument("project", help="Work directory containing beats.json")
     parser.add_argument("--provider", choices=["auto", "kokoro", "edge"], default="auto")
     parser.add_argument("--lang", choices=["auto", "en", "zh", "bilingual"], default="auto")
-    parser.add_argument("--voice", default="", help="Override voice id (e.g. af_heart, zf_xiaoxiao, zh-CN-YunxiNeural)")
+    parser.add_argument("--voice", default="", help="Override voice id")
     parser.add_argument("--speed", type=float, default=1.02, help="Speech speed multiplier (0.85-1.15)")
-    parser.add_argument("--timeout", type=float, default=30.0, help="Per-beat network TTS timeout in seconds (default 30)")
-    parser.add_argument("--retries", type=int, default=3, help="Retry attempts for network TTS (default 3)")
-    parser.add_argument("--no-cache", action="store_true", help="Ignore cached beat WAVs/timings and re-synthesize all beats")
-    parser.add_argument("--silent", action="store_true", help="Compute reading-pace timing without synthesizing speech")
-    parser.add_argument("--offline", action="store_true", help="Never use network TTS (force local kokoro-onnx)")
-    parser.add_argument("--aspect", choices=["16:9", "9:16"], help="Caption band (default: beats.json aspect or scaffold orientation)")
-    parser.add_argument("--srt-out", default="", help="Optional additional path to copy captions.srt")
+    parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument("--retries", type=int, default=3)
+    parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--silent", action="store_true")
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--audit", action="store_true", help="Run unprompted Whisper ASR audit even when Edge provides native word timings")
+    parser.add_argument("--aspect", choices=["16:9", "9:16"])
+    parser.add_argument("--srt-out", default="")
     args = parser.parse_args()
     if not 0.85 <= args.speed <= 1.15:
-        parser.error("Use --speed between 0.85 and 1.15; edit long lines instead of racing.")
+        parser.error("Use --speed between 0.85 and 1.15.")
 
     proj = Path(args.project).resolve()
-    beats_path = proj / "beats.json"
-    data = json.loads(beats_path.read_text(encoding="utf-8"))
+    data = json.loads((proj / "beats.json").read_text(encoding="utf-8"))
     beats = data.get("beats", [])
     silent = args.silent or bool(data.get("silent", False))
-    fps = int(data.get("fps", 30))
+    fps = int(data.get("fps", 60))
+    is_last_chapter = bool(data.get("isLastChapter", True))
+    scene_default = str(data.get("chapterId") or "c01")
 
     full_text = " ".join(str(b.get("spoken", "") or b.get("display", "")) for b in beats)
     lang = detect_lang(full_text, args.lang if args.lang != "auto" else str(data.get("language", "auto")))
     has_kokoro = KOKORO_MODEL.exists() and KOKORO_VOICES.exists()
+    has_whisper = all((WHISPER_DIR / f).is_file() for f in ("model.bin", "tokenizer.json"))
     data_voice = str(data.get("voice", "") or "")
+    speed = float(data.get("speed") or args.speed)
 
-    aspect = args.aspect or data.get("aspect")
-    shell = proj / "index.html"
-    if not aspect and shell.exists() and 'data-width="1080"' in shell.read_text(encoding="utf-8"):
-        aspect = "9:16"
+    aspect = args.aspect or data.get("aspect") or "16:9"
     if not silent:
-        if not all((WHISPER_DIR / f).is_file() for f in ("model.bin", "tokenizer.json")):
-            parser.error("Missing local Whisper model/tokenizer; run setup_env.sh before synthesis.")
         try:
             provider, voice = resolve_provider_and_voice(
                 args.provider, args.offline, args.voice, data_voice, lang, has_kokoro
             )
         except ValueError as exc:
             parser.error(str(exc))
+        if args.audit and not has_whisper:
+            parser.error("--audit requires local Whisper model; run setup_env.sh first.")
         if args.offline:
             os.environ["HF_HUB_OFFLINE"] = "1"
 
@@ -501,7 +504,7 @@ def main() -> int:
 
     def get_whisper():
         nonlocal whisper_inst
-        if whisper_inst is None:
+        if whisper_inst is None and has_whisper:
             from faster_whisper import WhisperModel
 
             whisper_inst = WhisperModel(str(WHISPER_DIR), device="cpu", compute_type="int8", local_files_only=True)
@@ -509,52 +512,60 @@ def main() -> int:
 
     cues_beats = []
     all_captions = []
-    voice_segments: list[np.ndarray] = []
-    cursor = float(data.get("leadInSec", 0.25))
-    if not silent and cursor > 0:
-        voice_segments.append(np.zeros(int(round(cursor * OUT_SR)), dtype=np.float32))
+    voice_segments = []
+    cursor = float(data.get("leadInSec", 0.30))
+    if not silent:
+        import numpy as np
+        import soundfile as sf
+
+        if cursor > 0:
+            voice_segments.append(np.zeros(int(round(cursor * OUT_SR)), dtype=np.float32))
 
     cache_hits = 0
     synthesized = 0
 
     for idx, b in enumerate(beats):
         bid = str(b["id"])
+        scene_id = str(b.get("scene") or scene_default)
         spoken = str(b.get("spoken", "") or b.get("display", "")).strip()
         tts_text = str(b.get("tts_text") or spoken).strip()
         next_b = beats[idx + 1] if idx + 1 < len(beats) else None
-        pause_after = default_pause_after(b, next_b)
+        pause_after = default_pause_after(b, next_b, is_last_chapter)
         b_lang = detect_lang(tts_text, lang)
 
         if silent:
             cjk = len(CJK_RE.findall(spoken))
             en_w = len([w for w in CJK_RE.sub(" ", spoken).split() if w])
             speech_dur = round(max(2.0, 0.5 + en_w * 0.32 + cjk * 0.16), 3)
-            tokens = [t for t in re.findall(r"[\u4e00-\u9fff]|[A-Za-z0-9_+-]+", spoken) if t]
-            step = speech_dur / max(1, len(tokens))
+            rel_words = proportional_rel_words(spoken, speech_dur)
             words = [
                 {
-                    "word": tok,
-                    "start": round(cursor + i * step, 3),
-                    "end": round(cursor + (i + 1) * step, 3),
+                    "word": rw["word"],
+                    "start": round(cursor + rw["startOffset"], 3),
+                    "end": round(cursor + rw["endOffset"], 3),
                 }
-                for i, tok in enumerate(tokens)
+                for rw in rel_words
             ]
             audio_rel = None
             engine_used = "silent"
             transcript = ""
         else:
             out_wav = beats_audio_dir / f"{bid}.wav"
-            key = beat_cache_key(tts_text, spoken, provider, voice, args.speed, b_lang)
+            key = beat_cache_key(tts_text, spoken, provider, voice, speed, b_lang, args.audit)
             cached = None if args.no_cache else beat_cache.get(bid)
 
-            if (cached and cached.get("hash") == key and cached.get("transcript")
-                    and cached.get("engine") == provider and out_wav.is_file()
-                    and cached.get("audioSha256") == hashlib.sha256(out_wav.read_bytes()).hexdigest()):
+            if (
+                cached
+                and cached.get("hash") == key
+                and cached.get("engine") == provider
+                and out_wav.is_file()
+                and cached.get("audioSha256") == hashlib.sha256(out_wav.read_bytes()).hexdigest()
+            ):
                 cache_hits += 1
                 pcm, sr = sf.read(str(out_wav), dtype="float32")
                 speech_dur = round(len(pcm) / sr, 4)
                 rel_words = cached.get("relWords", [])
-                transcript = cached["transcript"]
+                transcript = cached.get("transcript", "")
                 engine_used = f"{cached.get('engine', provider)}(cached)"
             else:
                 synthesized += 1
@@ -564,10 +575,10 @@ def main() -> int:
                 if provider == "kokoro" and has_kokoro:
                     k = get_kokoro()
                     k_lang = "cmn" if b_lang in ("zh", "bilingual") else "en-us"
-                    synth_kokoro(k, tts_text, voice, k_lang, args.speed, out_wav)
+                    synth_kokoro(k, tts_text, voice, k_lang, speed, out_wav)
                 else:
                     try:
-                        rate_pct = int(round((args.speed - 1.0) * 100))
+                        rate_pct = int(round((speed - 1.0) * 100))
                         _, edge_rel_words = synth_edge(
                             tts_text,
                             voice,
@@ -578,16 +589,23 @@ def main() -> int:
                         )
                         engine_used = "edge"
                     except Exception as exc:
-                        raise RuntimeError(f"Edge-TTS failed on beat {bid}; not switching voices: {exc}") from exc
+                        raise RuntimeError(f"Edge-TTS failed on beat {bid}: {exc}") from exc
 
                 pcm, sr = sf.read(str(out_wav), dtype="float32")
                 speech_dur = round(len(pcm) / sr, 4)
 
-                w_lang = "zh" if b_lang in ("zh", "bilingual") else "en"
-                transcript, whisper_rel_words = align_with_whisper(get_whisper(), out_wav, w_lang, speech_dur)
-
-                # Native synthesis times can guide captions, never the transcript.
-                rel_words = edge_rel_words if len(edge_rel_words) >= 2 else whisper_rel_words
+                # Use native Edge WordBoundary directly when available; run Whisper only when
+                # explicitly auditing or when Kokoro needs word-level timestamps and Whisper exists.
+                transcript = ""
+                need_whisper = args.audit or (len(edge_rel_words) < 2 and has_whisper)
+                if need_whisper:
+                    w_lang = "zh" if b_lang in ("zh", "bilingual") else "en"
+                    transcript, whisper_rel_words = align_with_whisper(get_whisper(), out_wav, w_lang, speech_dur)
+                    rel_words = edge_rel_words if len(edge_rel_words) >= 2 else whisper_rel_words
+                elif len(edge_rel_words) >= 2:
+                    rel_words = edge_rel_words
+                else:
+                    rel_words = proportional_rel_words(spoken, speech_dur)
 
                 beat_cache[bid] = {
                     "hash": key,
@@ -599,8 +617,6 @@ def main() -> int:
                     "relWords": rel_words,
                 }
 
-            if not transcript:
-                print(f"Beat {bid}: no Whisper transcript; check local model and audio. Gate 2 will fail.", file=sys.stderr)
             voice_segments.append(pcm)
             if pause_after > 0:
                 voice_segments.append(np.zeros(int(round(pause_after * OUT_SR)), dtype=np.float32))
@@ -622,15 +638,12 @@ def main() -> int:
 
         chunks = split_caption_chunks(spoken, b_start, speech_end, words, aspect=aspect)
         for ch in chunks:
-            if ch["end"] - ch["start"] < 0.8:
-                print(f"REVIEW {bid}: caption under 0.8s: {ch['text']!r}. Rephrase or split the beat.", file=sys.stderr)
             all_captions.append({**ch, "beatId": bid, "suppressCaption": suppress})
 
         cues_beats.append(
             {
                 "id": bid,
-                "scene": b["scene"],
-                "act": b.get("act", ""),
+                "scene": scene_id,
                 "start": b_start,
                 "speechEnd": speech_end,
                 "end": b_end,

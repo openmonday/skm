@@ -2,47 +2,47 @@
 <html
   lang="en"
   data-composition-variables='[
-    {"id":"color-ground","type":"color","label":"Ground","default":"#F6F3EC"},
-    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#111114"},
-    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#57554F"},
-    {"id":"color-hairline","type":"color","label":"Hairline","default":"#D6D1C6"},
-    {"id":"color-accent","type":"color","label":"Signal Accent","default":"#DF3B1A"},
-    {"id":"color-accent-2","type":"color","label":"Secondary Accent","default":"#1D4ED8"},
-    {"id":"color-success","type":"color","label":"Resolved","default":"#0F766E"},
-    {"id":"color-error","type":"color","label":"Error","default":"#DC2626"},
+    {"id":"color-ground","type":"color","label":"Ground","default":"#FAF9F5"},
+    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#1C1917"},
+    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#66615A"},
+    {"id":"color-hairline","type":"color","label":"Hairline","default":"#DDD6C9"},
+    {"id":"color-accent","type":"color","label":"Signal Accent","default":"#C9522B"},
+    {"id":"color-accent-2","type":"color","label":"Secondary Accent","default":"#22557A"},
+    {"id":"color-success","type":"color","label":"Resolved","default":"#2F6F56"},
+    {"id":"color-error","type":"color","label":"Error","default":"#B93829"},
     {"id":"title-main","type":"string","label":"Title","default":"Mechanism Explained"}
   ]'
 >
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Teach Render Composition</title>
+    <title>Mechanism Explained</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
     <style>
       :root {
-        --color-ground: #f6f3ec;
-        --color-surface: #ffffff;
-        --color-surface-2: #ece7dc;
-        --color-ink: #111114;
-        --color-muted: #57554f;
-        --color-hairline: #d6d1c6;
-        --color-rim: #111114;
+        --color-ground: #FAF9F5;
+        --color-surface: #FFFFFF;
+        --color-surface-2: #F1EDE3;
+        --color-ink: #1C1917;
+        --color-muted: #66615A;
+        --color-hairline: #DDD6C9;
+        --color-rim: #1C1917;
+        --color-accent: #C9522B;
+        --color-accent-2: #22557A;
+        --color-success: #2F6F56;
+        --color-error: #B93829;
+        --color-code-dim: #8A8277;
+        --color-code-key: #22557A;
+        --color-code-str: #2F6F56;
         --color-stage-glow: rgba(255, 255, 255, 0.78);
         --shadow-plate: none;
-        --color-accent: #df3b1a;
-        --color-accent-2: #1d4ed8;
-        --color-success: #0f766e;
-        --color-error: #dc2626;
-        --color-code-dim: #78756e;
-        --color-code-key: #1d4ed8;
-        --color-code-str: #0f766e;
-        --color-flip-ground: #e7e1d5;
-        --color-flip-ink: #111114;
-        --caption-bg: rgba(17, 17, 20, 0.90);
-        --caption-ink: #f6f3ec;
-        --font-display: 'Inter Tight', 'Noto Sans SC', sans-serif;
-        --font-body: 'Inter', 'Noto Sans SC', sans-serif;
-        --font-serif: 'Instrument Serif', 'Noto Serif SC', serif;
+        --color-flip-ground: #F1EDE3;
+        --color-flip-ink: #1C1917;
+        --caption-bg: #1C1917;
+        --caption-ink: #FAF9F5;
+        --font-display: 'Instrument Serif', serif;
+        --font-serif: 'Instrument Serif', serif;
+        --font-body: 'Inter', sans-serif;
         --font-mono: 'JetBrains Mono', monospace;
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,11 +66,70 @@
         inset: 0;
         z-index: 1;
       }
+
+      /* Bilibili-style segmented chapter bar (shown only for multi-chapter videos) */
+      #chapter-rail {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 25;
+        padding: 14px 48px 0 48px;
+        pointer-events: none;
+        display: none;
+      }
+      body.portrait #chapter-rail {
+        padding: 44px 48px 0 48px;
+      }
+      #chapter-segments {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+        height: 5px;
+      }
+      .ch-seg {
+        position: relative;
+        height: 100%;
+        background: var(--color-hairline);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .ch-seg-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: var(--color-accent);
+        border-radius: 99px;
+      }
+      .ch-seg.done .ch-seg-fill {
+        width: 100%;
+        background: var(--color-muted);
+        opacity: 0.45;
+      }
+      #chapter-meta {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-body);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--color-muted);
+        letter-spacing: -0.01em;
+      }
+      #chapter-idx {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        color: var(--color-accent);
+      }
+
       #caption-rail {
         position: absolute;
         left: 160px;
         right: 160px;
-        bottom: 50px;
+        bottom: 46px;
         z-index: 20;
         display: flex;
         justify-content: center;
@@ -87,7 +146,7 @@
         border: 1.5px solid var(--color-rim);
         border-radius: 4px;
         font-family: var(--font-body);
-        font-size: 48px;
+        font-size: 46px;
         font-weight: 600;
         line-height: 1.32;
         letter-spacing: -0.01em;
@@ -106,6 +165,8 @@
     <script src="assets/beats.js"></script>
     <script src="assets/rig/beat-runtime.js"></script>
     <script src="assets/rig/motion-primitives.js"></script>
+    <script src="assets/rig/camera-and-code.js"></script>
+    <script src="assets/rig/components.js"></script>
   </head>
   <body>
     <div
@@ -115,14 +176,14 @@
       data-duration="30"
       data-width="1920"
       data-height="1080"
-      data-fps="30"
+      data-fps="60"
     >
-      <!-- Add sequential hosts on track 1 for distinct viewpoints or hard cuts -->
+      <!-- __SCENE_HOSTS__ -->
       <div
-        id="s01-main"
+        id="c01"
         class="clip scene-host"
-        data-composition-id="s01-main"
-        data-composition-src="compositions/s01-main.html"
+        data-composition-id="c01"
+        data-composition-src="compositions/c01.html"
         data-start="0"
         data-duration="30"
         data-track-index="1"
@@ -131,23 +192,21 @@
         data-height="1080"
       ></div>
 
-      <!-- Theme-aware minimal caption rail (track 2) driven deterministically from __BEATS_DATA__ -->
+      <!-- Segmented chapter rail (track 2a) -->
+      <div id="chapter-rail" data-layout-ignore="true" data-motion-blur="off">
+        <div id="chapter-segments"></div>
+        <div id="chapter-meta">
+          <span id="chapter-idx"></span>
+          <span id="chapter-title"></span>
+        </div>
+      </div>
+
+      <!-- Minimalist caption rail (track 2b) -->
       <div id="caption-rail" data-layout-allow-caption-zone="true" data-motion-blur="off">
         <div id="caption-line"></div>
       </div>
 
-      <!-- Mastered audio mix (voice + real CC0 Foley + optional ducked BGM at -14 LUFS) -->
-      <!-- Uncomment once scripts/audio_master.py writes assets/audio/master.wav:
-      <audio
-        id="audio-master"
-        class="clip"
-        src="assets/audio/master.wav"
-        data-start="0"
-        data-duration="30"
-        data-volume="1"
-        data-track-index="3"
-      ></audio>
-      -->
+      <!-- __AUDIO_TAG__ -->
     </div>
 
     <script>
@@ -156,8 +215,75 @@
         const totalDur = parseFloat(root.dataset.duration) || 30;
         const captionLine = document.getElementById("caption-line");
         const captions = (window.__BEATS_DATA__ && window.__BEATS_DATA__.captions) || [];
+        const chMeta = window.__CHAPTERS__ || null;
 
-        const tl = gsap.timeline({ paused: true });
+        // Mount segmented chapter rail when video has >= 2 chapters and showBar !== false
+        const chapterRail = document.getElementById("chapter-rail");
+        const segContainer = document.getElementById("chapter-segments");
+        const chIdxEl = document.getElementById("chapter-idx");
+        const chTitleEl = document.getElementById("chapter-title");
+        const segFills = [];
+        const showChapterBar = Boolean(
+          chMeta &&
+          Array.isArray(chMeta.chapters) &&
+          chMeta.chapters.length >= 2 &&
+          chMeta.showBar !== false
+        );
+
+        if (showChapterBar && chapterRail && segContainer) {
+          chapterRail.style.display = "block";
+          for (let i = 0; i < chMeta.chapters.length; i++) {
+            const ch = chMeta.chapters[i];
+            const seg = document.createElement("div");
+            seg.className = "ch-seg";
+            seg.style.flexGrow = String(Math.max(1, ch.duration || 1));
+            const fill = document.createElement("div");
+            fill.className = "ch-seg-fill";
+            seg.appendChild(fill);
+            segContainer.appendChild(seg);
+            segFills.push({ seg: seg, fill: fill, ch: ch });
+          }
+        }
+
+        function updateChapterBar(localT) {
+          if (!showChapterBar || segFills.length === 0) return;
+          const isSingleChapterStage = typeof chMeta.currentIndex === "number" && chMeta.currentIndex >= 0;
+          const curIdx = isSingleChapterStage ? chMeta.currentIndex : -1;
+          const globalT = isSingleChapterStage
+            ? (chMeta.chapters[curIdx].start || 0) + localT
+            : localT;
+
+          let activeIdx = curIdx;
+          if (activeIdx < 0) {
+            activeIdx = 0;
+            for (let i = 0; i < segFills.length; i++) {
+              if (globalT >= segFills[i].ch.start) activeIdx = i;
+            }
+          }
+
+          for (let i = 0; i < segFills.length; i++) {
+            const item = segFills[i];
+            if (i < activeIdx) {
+              item.seg.className = "ch-seg done";
+              item.fill.style.width = "100%";
+            } else if (i === activeIdx) {
+              item.seg.className = "ch-seg active";
+              const dur = Math.max(0.01, item.ch.duration || 1);
+              const elapsed = Math.max(0, globalT - (item.ch.start || 0));
+              const pct = Math.max(0, Math.min(100, (elapsed / dur) * 100));
+              item.fill.style.width = pct.toFixed(2) + "%";
+            } else {
+              item.seg.className = "ch-seg";
+              item.fill.style.width = "0%";
+            }
+          }
+
+          const cur = segFills[activeIdx].ch;
+          const pad = (n) => String(n + 1).padStart(2, "0");
+          if (chIdxEl) chIdxEl.textContent = pad(activeIdx) + "/" + pad(segFills.length - 1);
+          if (chTitleEl) chTitleEl.textContent = cur.title || "";
+        }
+
         function updateCaption(t) {
           if (!captionLine || captions.length === 0) return;
           let active = null;
@@ -177,6 +303,12 @@
           }
         }
 
+        function syncOverlays(t) {
+          updateCaption(t);
+          updateChapterBar(t);
+        }
+
+        const tl = gsap.timeline({ paused: true });
         const proxy = { t: 0 };
         tl.to(
           proxy,
@@ -185,16 +317,16 @@
             duration: totalDur,
             ease: "none",
             onUpdate: function () {
-              updateCaption(proxy.t);
+              syncOverlays(proxy.t);
             },
           },
           0
         );
 
         window.addEventListener("hf-seek", function (e) {
-          updateCaption(e.detail.time);
+          syncOverlays(e.detail.time);
         });
-        updateCaption(0);
+        syncOverlays(0);
 
         window.__timelines = window.__timelines || {};
         window.__timelines["main"] = tl;

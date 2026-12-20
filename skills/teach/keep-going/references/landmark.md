@@ -6,10 +6,10 @@ Work interactively around the active `landmark` (or a focused `concept` branch a
 
 Check the node's `objective` and `sources` in `plan.json`, plus `courses/<topic>/profile.md`.
 
-Open with a compact **3–5 line orientation**:
+Open with an **orientation** the learner can scan at a glance:
 - Where this landmark sits on the critical path to `proof`.
 - What concrete bottleneck or failure forces this mechanism to exist.
-- What adjacent alternatives or neighbor designs border it (one line each so the learner sees where this room sits in the city).
+- Which alternatives address the same problem and how they differ.
 
 Then ask **one concrete diagnostic question** on the prerequisite or core mechanism (unless `profile.md` already pinpoints the exact starting gap) and stop for the learner's answer.
 

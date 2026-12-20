@@ -169,16 +169,11 @@ if katex_css.is_file():
     for font in sorted(set(re.findall(r"fonts/KaTeX_[\w-]+\.woff2", katex_css.read_text()))):
         fetch(vendors["katex.min.css"].rsplit("/", 1)[0] + "/" + font, vendor_dir / font)
 
-# Curated minimalist Latin + CJK fonts (copied per archetype by scaffold_project.mjs)
+# Cache the paper typefaces. Only projects with CJK text stage the Noto faces.
 font_specs = [
-    ("Inter Tight", 600, "normal", "InterTight-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-600-normal.woff2"),
-    ("Inter Tight", 700, "normal", "InterTight-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-700-normal.woff2"),
-    ("Inter Tight", 800, "normal", "InterTight-ExtraBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-800-normal.woff2"),
-    ("Inter Tight", 900, "normal", "InterTight-Black.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-900-normal.woff2"),
     ("Inter", 500, "normal", "Inter-Medium.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-500-normal.woff2"),
     ("Inter", 600, "normal", "Inter-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.woff2"),
     ("Inter", 700, "normal", "Inter-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.woff2"),
-    ("Space Grotesk", 700, "normal", "SpaceGrotesk-Bold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/space-grotesk@latest/latin-700-normal.woff2"),
     ("Instrument Serif", 400, "normal", "InstrumentSerif-Regular.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/instrument-serif@latest/latin-400-normal.woff2"),
     ("JetBrains Mono", 500, "normal", "JetBrainsMono-Medium.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-500-normal.woff2"),
     ("JetBrains Mono", 600, "normal", "JetBrainsMono-SemiBold.woff2", "https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-600-normal.woff2"),

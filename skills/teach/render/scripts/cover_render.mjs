@@ -9,7 +9,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -33,14 +33,30 @@ function parseArgs(argv) {
   return opts;
 }
 
-// HyperFrames 0.10.52 gives standalone HTML a landscape viewport even when
-// CSS declares portrait dimensions. Supply a sized root only in an isolated
-// throwaway project; never register a second composition in the real project.
+function linkTree(srcDir, dstDir) {
+  mkdirSync(dstDir, { recursive: true });
+  for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
+    const s = join(srcDir, entry.name);
+    const d = join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      linkTree(s, d);
+    } else {
+      try {
+        linkSync(s, d);
+      } catch {
+        copyFileSync(s, d);
+      }
+    }
+  }
+}
+
+// HyperFrames gives standalone HTML a landscape viewport even when CSS declares
+// portrait dimensions. Stage a sized root in an isolated temp project with hardlinked assets.
 function stagePortrait(html, projectDir, tmpDir) {
   const stage = join(tmpDir, "poster");
   mkdirSync(stage);
   const assets = join(projectDir, "assets");
-  if (existsSync(assets)) symlinkSync(assets, join(stage, "assets"), "junction");
+  if (existsSync(assets)) linkTree(assets, join(stage, "assets"));
   const sized = html.replace(/<[^>]*\bdata-no-timeline\s*=\s*["']true["'][^>]*>/, tag => {
     const attrs = tag.slice(0, -1).replace(/\sdata-(?:width|height|duration)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g, "");
     return `${attrs} data-composition-id="poster" data-width="1080" data-height="1920" data-duration="1">`;

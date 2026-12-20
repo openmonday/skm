@@ -4,10 +4,10 @@ Run the skills from the root of a study workspace. Each skill has one job, knows
 
 | Skill | Responsibility | Reads | Writes |
 | --- | --- | --- | --- |
-| `roadmap` | Lay down the critical path (`outcome`, `proof`, and 3–6 capability `landmark`s) | `plan.json`, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/plan.json` |
+| `roadmap` | Lay down the critical path (`outcome`, `proof`, and the load-bearing capability `landmark`s) | `plan.json`, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/plan.json` |
 | `keep-going` | Work around the active landmark through live causal dialogue and labs, spawning diverging branch nodes as gaps emerge | `plan.json`, `profile.md`, `notes/<topic>/` notes | `plan.json` (status/days/branches), `profile.md`, `notes/<topic>/<landmark>.md`, `notes/<topic>/assets/`, `labs/<topic>/` |
 | `teach-me` | Teach any small concept or problem on demand without planning | Current conversation, `profile.md`, `notes/<topic>/` notes (when present) | `courses/<topic>/profile.md`, `notes/<topic>/assets/` |
-| `render` | Produce a voice-synced MP4 teaching video, SRT captions, cover PNG, and editable HyperFrames project when a mechanism is still unclear | Current conversation, `plan.json`, `profile.md` | `courses/<topic>/<slug>/assets/<slug>.mp4`, `<slug>.srt`, `<slug>-cover.png`, `<slug>-project/` |
+| `render` | Produce a camera-directed short or multi-chapter MP4 teaching video with embedded chapter markers, SRT captions, chapter list, cover PNG, and zero-copy editable project | Current conversation, `plan.json`, `profile.md`, `notes/<topic>/` | `courses/<topic>/<slug>/assets/<slug>.mp4`, `<slug>.srt`, `<slug>-chapters.txt`, `<slug>-cover.png`, `<slug>-project/` |
 | `write-notes` | Archive a lesson note from the conversation context | Current conversation, `plan.json` (when present), existing note | `notes/<topic>/<slug>.md` |
 | `quiz-me` | Quiz finished landmarks and archived notes in Q&A form (spaced retrieval + deep probing) | `plan.json`, `profile.md`, all `notes/<topic>/` notes, `notes/logs/` | `plan.json` (landmark `box`/`due`), `courses/<topic>/profile.md` |
 | `quiz-code` | Quiz archived notes in code form (implement, debug, trace, extend) | all `notes/<topic>/` notes, `plan.json`, `profile.md`, `notes/logs/` | `labs/<topic>/practice-<slug>/`, `courses/<topic>/profile.md` |

@@ -83,8 +83,8 @@
     const beats = (data && data.beats) || {};
     const scenes = (data && data.scenes) || {};
 
-    function getBeat(id) {
-      const b = beats[id];
+    function getBeat(id, sceneId) {
+      const b = (sceneId && beats[sceneId + ":" + id]) || beats[id];
       if (!b) throw new Error("[HFBeat] Unknown beat id: " + id);
       return b;
     }
@@ -96,8 +96,8 @@
         .trim();
     }
 
-    function resolveAnchor(beatId, phrase, sceneOffset) {
-      const b = getBeat(beatId);
+    function resolveAnchor(beatId, phrase, sceneOffset, sceneId) {
+      const b = getBeat(beatId, sceneId);
       const offset = sceneOffset || 0;
       const target = normalizeToken(phrase);
       if (!target) return Math.max(0, b.start - offset);
@@ -178,35 +178,38 @@
     function forScene(sceneId) {
       const scene = scenes[sceneId] || { start: 0, duration: data ? data.totalDuration || 30 : 30 };
       const origin = scene.start || 0;
+      const getScoped = function (beatId) {
+        return getBeat(beatId, sceneId);
+      };
       return {
         sceneId: sceneId,
         origin: origin,
         duration: scene.duration || 0,
         T: function (beatId, delta) {
-          return Math.max(0, getBeat(beatId).start - origin + (delta || 0));
+          return Math.max(0, getScoped(beatId).start - origin + (delta || 0));
         },
         E: function (beatId, delta) {
-          return Math.max(0, getBeat(beatId).end - origin + (delta || 0));
+          return Math.max(0, getScoped(beatId).end - origin + (delta || 0));
         },
         S: function (beatId, delta) {
-          const b = getBeat(beatId);
+          const b = getScoped(beatId);
           return Math.max(0, (b.speechEnd || b.end) - origin + (delta || 0));
         },
         D: function (beatId) {
-          return getBeat(beatId).duration;
+          return getScoped(beatId).duration;
         },
         P: function (beatId, frac) {
-          const b = getBeat(beatId);
+          const b = getScoped(beatId);
           return Math.max(0, b.start + b.duration * clamp01(frac) - origin);
         },
         B: function (beatId, phrase, leadFrames) {
           const lead = ((leadFrames == null ? 1 : leadFrames) / ((data && data.fps) || 30));
-          return Math.max(0, resolveAnchor(beatId, phrase, origin) - lead);
+          return Math.max(0, resolveAnchor(beatId, phrase, origin, sceneId) - lead);
         },
         Wd: function (beatId, phrase, leadFrames) {
           return this.B(beatId, phrase, leadFrames);
         },
-        beat: getBeat,
+        beat: getScoped,
       };
     }
 

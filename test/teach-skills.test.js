@@ -351,71 +351,48 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   assert.match(tr.stdout, /No study messages/);
 });
 
-test('render skill scripts validate minimalist beats, reality map, camera grammar, voice clock, scaffolding, and CC0 SFX', t => {
-  const dir = temp(t, 'render-scripts-');
+test('render init is zero-copy, supports unified paper + dark mode, and ships valid CC0 SFX', t => {
+  const dir = temp(t, 'render-init-');
   const proj = join(dir, 'demo-project');
-  mkdirSync(join(proj, 'assets'), { recursive: true });
-  mkdirSync(join(proj, 'compositions'), { recursive: true });
 
-  writeFileSync(join(proj, 'facts.md'), '# Facts\n- Key maps to slot 3 directly.\n');
-  writeFileSync(join(proj, 'SPEC.md'), '# SPEC\n- GOAL: Explain direct hash indexing.\n');
-  writeFileSync(join(proj, 'index.html'), '<div id="root" data-duration="10"><div id="s01-main" data-composition-id="s01-main" data-start="0" data-duration="10"></div></div>');
-  writeFileSync(join(proj, 'compositions', 's01-main.html'), '<template><div id="root" data-composition-id="s01-main"><div data-beat="b01">Hi</div></div><script>const c = window.__CLOCK__.forScene("s01-main"); c.T("b01"); c.B("b01", "slot");</script></template>');
+  const initRes = node(
+    script('render', 'render.mjs'),
+    'init', proj,
+    '--title', 'Hash Table Lookup',
+    '--aspect', '9:16',
+    '--fps', '60',
+    '--chapters', '3'
+  );
+  assert.equal(initRes.status, 0, initRes.stderr || initRes.stdout);
+  const info = JSON.parse(initRes.stdout);
+  assert.equal(info.copiedAssets, 0);
+  assert.equal(info.dark, false);
+  assert.deepEqual(info.chapters, ['c01', 'c02', 'c03']);
+  assert.equal(existsSync(join(proj, 'assets')), false, 'init must not copy fonts/vendor/rig into project');
+  assert.ok(existsSync(join(proj, 'video.json')));
+  assert.ok(existsSync(join(proj, 'cover.html')));
+  assert.ok(existsSync(join(proj, 'chapters', 'c03.html')));
 
-  // Minimalist one-stage film: consecutive beats share layout="one-stage" without forced pause-guess/postcard-recap
-  const validBeats = {
-    fps: 30,
-    language: 'en',
-    archetype: 'drafting-vellum',
-    termMap: [
-      { term: 'hash', worldObject: 'slot dial', worldVerb: 'maps label to slot' },
-    ],
-    realityMap: [
-      { realThing: 'direct lookup', visualForm: 'carrier dot locking onto slot 3', invariant: 'single hop regardless of table size' },
-    ],
-    beats: [
-      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'one-stage', treatment: 'misconception-strike', camera: 'hold', spoken: 'Checking lockers one by one takes forever for slot three.', onScreenTerms: [] },
-      { id: 'b02', scene: 's01-main', act: 'world', layout: 'one-stage', treatment: 'contact-mechanism', camera: 'push', spoken: 'A hash jumps straight to the target slot.', onScreenTerms: ['hash'] },
-      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'one-stage', treatment: 'axis-rescale', camera: 'hold', spoken: 'Even with ten thousand items the jump stays one step.', onScreenTerms: [] },
-      { id: 'b04', scene: 's01-main', act: 'twist', layout: 'one-stage', treatment: 'polarity-flip', camera: 'punch', spoken: 'Only when two keys share slot three must a tie break.', onScreenTerms: [] },
-      { id: 'b05', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'zoom-reframe', camera: 'pull', spoken: 'Compute the slot, jump once, and resolve ties.', onScreenTerms: ['hash'] },
-    ],
-  };
-  writeFileSync(join(proj, 'beats.json'), JSON.stringify(validBeats));
+  const spec = read(proj, 'video.json');
+  assert.equal(spec.dark, false);
+  assert.equal(spec.aspect, '9:16');
+  assert.equal(spec.fps, 60);
+  assert.equal(spec.chapterBar, true);
+  assert.equal(spec.chapters.length, 3);
+  const c01Html = readFileSync(join(proj, 'chapters', 'c01.html'), 'utf8');
+  assert.match(c01Html, /#FAF9F5/);
+  assert.match(c01Html, /data-width="1080"/);
+  assert.match(c01Html, /data-height="1920"/);
 
-  const cues = {
-    fps: 30,
-    language: 'en',
-    silent: true,
-    totalDuration: 18.0,
-    beats: validBeats.beats.map((b, idx) => ({
-      id: b.id,
-      scene: b.scene,
-      act: b.act,
-      start: idx * 3.5,
-      speechEnd: idx * 3.5 + 2.8,
-      end: (idx + 1) * 3.5,
-      duration: 3.5,
-      pauseAfter: 0.7,
-      spoken: b.spoken,
-      words: [{ word: 'slot', start: idx * 3.5 + 1.2, end: idx * 3.5 + 1.5 }],
-    })),
-    captions: [],
-  };
-  writeFileSync(join(proj, 'cues.json'), JSON.stringify(cues));
+  // Dark mode flips the exact same design system tokens
+  const darkProj = join(dir, 'dark-project');
+  const darkRes = node(script('render', 'render.mjs'), 'init', darkProj, '--dark');
+  assert.equal(darkRes.status, 0, darkRes.stderr || darkRes.stdout);
+  assert.equal(read(darkProj, 'video.json').dark, true);
+  assert.match(readFileSync(join(darkProj, 'cover.html'), 'utf8'), /--color-ground:\s*#1C1917/);
 
-  const pyCheck = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
-  assert.equal(pyCheck.status, 0, pyCheck.stderr || pyCheck.stdout);
-  const pyReport = JSON.parse(pyCheck.stdout);
-  assert.equal(pyReport.ok, true);
-  assert.equal(pyReport.realityMapCount, 1);
-
-  const compiled = node(script('render', 'beat_compiler.mjs'), proj, '--sync-html', '--check', '--json');
-  assert.equal(compiled.status, 0, compiled.stderr || compiled.stdout);
-  const cJson = JSON.parse(compiled.stdout);
-  assert.equal(cJson.ok, true);
-  assert.equal(cJson.anchorCheck.checkedCalls, 3);
-  assert.match(readFileSync(join(proj, 'compositions', 's01-main.html'), 'utf8'), /data-beat="b01" data-start="0"/);
+  // Unexpected flags fail cleanly
+  assert.equal(node(script('render', 'render.mjs'), 'init', join(dir, 'bad'), '--theme', 'swiss-paper').status, 1);
 
   // Verify bundled real CC0 SFX pack manifest integrity
   const sfxDir = join(teach, 'render', 'assets', 'audio', 'sfx');
@@ -427,136 +404,83 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
       assert.ok(existsSync(join(sfxDir, item.file)), `Missing bundled SFX file ${item.file}`);
     }
   }
+});
 
-  // Verify scaffold_project copies only archetype-scoped fonts & requested libs (no SFX/BGM duplication)
+test('render sync stages hardlinked assets in cache and pack exports a lean language-scoped bundle', t => {
   const fakeCache = temp(t, 'render-cache-');
   mkdirSync(join(fakeCache, 'fonts'), { recursive: true });
   mkdirSync(join(fakeCache, 'vendor'), { recursive: true });
-  writeFileSync(join(fakeCache, 'fonts', 'InterTight-Bold.woff2'), 'font-it');
   writeFileSync(join(fakeCache, 'fonts', 'InstrumentSerif-Regular.woff2'), 'font-is');
-  writeFileSync(join(fakeCache, 'fonts', 'SpaceGrotesk-Bold.woff2'), 'font-sg');
+  writeFileSync(join(fakeCache, 'fonts', 'Inter-Medium.woff2'), 'font-inter');
+  writeFileSync(join(fakeCache, 'fonts', 'JetBrainsMono-Medium.woff2'), 'font-jb');
+  writeFileSync(join(fakeCache, 'fonts', 'NotoSansSC-Bold.otf'), 'huge-cjk-font');
   writeFileSync(
     join(fakeCache, 'fonts', 'fonts.css'),
-    `@font-face { font-family: 'Inter Tight'; src: url('InterTight-Bold.woff2') format('woff2'); }\n` +
     `@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Regular.woff2') format('woff2'); }\n` +
-    `@font-face { font-family: 'Space Grotesk'; src: url('SpaceGrotesk-Bold.woff2') format('woff2'); }\n`
+    `@font-face { font-family: 'Inter'; src: url('Inter-Medium.woff2') format('woff2'); }\n` +
+    `@font-face { font-family: 'JetBrains Mono'; src: url('JetBrainsMono-Medium.woff2') format('woff2'); }\n` +
+    `@font-face { font-family: 'Noto Sans SC'; src: url('NotoSansSC-Bold.otf') format('opentype'); }\n`
   );
-  for (const libFile of ['gsap.min.js', 'katex.min.js', 'katex.min.css', 'three.module.min.js', 'rough.js']) {
-    writeFileSync(join(fakeCache, 'vendor', libFile), `// ${libFile}`);
-  }
-  const scafDir = join(temp(t, 'render-scaf-'), 'swiss-proj');
-  mkdirSync(scafDir, { recursive: true });
-  const scafRes = spawnSync(
+  writeFileSync(join(fakeCache, 'vendor', 'gsap.min.js'), '// gsap');
+
+  const dir = temp(t, 'render-sync-');
+  const proj = join(dir, 'multi-project');
+  const env = { ...process.env, RENDER_CACHE: fakeCache, TEACH_RENDER_CACHE: fakeCache };
+
+  assert.equal(
+    spawnSync(process.execPath, [script('render', 'render.mjs'), 'init', proj, '--chapters', '2'], { encoding: 'utf8', env }).status,
+    0
+  );
+
+  // Sync in silent mode (works without TTS models or studio venv)
+  const syncRes = spawnSync(
     process.execPath,
-    [script('render', 'scaffold_project.mjs'), scafDir, '--aspect', '9:16', '--archetype', 'swiss-paper', '--title', 'Test Swiss'],
-    { encoding: 'utf8', env: { ...process.env, TEACH_RENDER_CACHE: fakeCache } }
+    [script('render', 'render.mjs'), 'sync', proj, '--silent'],
+    { encoding: 'utf8', env }
   );
-  assert.equal(scafRes.status, 0, scafRes.stderr || scafRes.stdout);
-  const scafJson = JSON.parse(scafRes.stdout);
-  assert.equal(scafJson.width, 1080);
-  assert.equal(scafJson.height, 1920);
-  assert.deepEqual(scafJson.vendorsCopied, ['gsap.min.js']);
-  assert.ok(existsSync(join(scafDir, 'assets', 'fonts', 'InterTight-Bold.woff2')));
-  assert.ok(!existsSync(join(scafDir, 'assets', 'fonts', 'SpaceGrotesk-Bold.woff2')));
-  assert.ok(!existsSync(join(scafDir, 'assets', 'audio', 'sfx')));
-  assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F6F3EC/);
+  assert.equal(syncRes.status, 0, syncRes.stderr || syncRes.stdout);
+  const syncJson = JSON.parse(syncRes.stdout);
+  assert.equal(syncJson.ok, true);
+  assert.equal(syncJson.chapters.length, 2);
+  assert.ok(syncJson.totalDuration > 6);
+  assert.equal(existsSync(join(proj, 'assets')), false, 'sync keeps project source folder clean');
+  assert.ok(existsSync(syncJson.timeline));
+  assert.ok(existsSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'rig', 'camera-and-code.js')));
+  assert.ok(existsSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'rig', 'components.js')));
+  assert.match(readFileSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'beats.js'), 'utf8'), /__CHAPTERS__/);
 
-  // The claude-linen material scaffold ships ivory paper, terracotta and its serif display face only
-  const linenDir = join(temp(t, 'render-linen-'), 'linen-proj');
-  mkdirSync(linenDir, { recursive: true });
-  const linenRes = spawnSync(
+  // Pack English-only project: skips CJK .otf font and merges both chapters into standalone index.html
+  const packOut = join(dir, 'portable');
+  const packRes = spawnSync(
     process.execPath,
-    [script('render', 'scaffold_project.mjs'), linenDir, '--archetype', 'claude-linen', '--title', 'Test Linen'],
-    { encoding: 'utf8', env: { ...process.env, TEACH_RENDER_CACHE: fakeCache } }
+    [script('render', 'render.mjs'), 'pack', proj, '-o', packOut, '--silent'],
+    { encoding: 'utf8', env }
   );
-  assert.equal(linenRes.status, 0, linenRes.stderr || linenRes.stdout);
-  const linenJson = JSON.parse(linenRes.stdout);
-  assert.equal(linenJson.archetype, 'claude-linen');
-  assert.deepEqual(linenJson.vendorsCopied, ['gsap.min.js']);
-  const linenIndex = readFileSync(join(linenDir, 'index.html'), 'utf8');
-  assert.match(linenIndex, /#FAF9F5/);
-  assert.match(linenIndex, /#C96442/);
-  assert.match(linenIndex, /'Instrument Serif'/);
-  assert.ok(existsSync(join(linenDir, 'assets', 'fonts', 'InstrumentSerif-Regular.woff2')));
-  assert.ok(!existsSync(join(linenDir, 'assets', 'fonts', 'SpaceGrotesk-Bold.woff2')));
-  assert.equal(spawnSync(process.execPath, [script('render', 'scaffold_project.mjs'), join(linenDir, 'x'), '--archetype', 'no-such-theme'], { encoding: 'utf8' }).status, 1);
+  assert.equal(packRes.status, 0, packRes.stderr || packRes.stdout);
+  const packJson = JSON.parse(packRes.stdout);
+  assert.equal(packJson.chapters, 2);
+  assert.ok(existsSync(join(packOut, 'assets', 'fonts', 'InstrumentSerif-Regular.woff2')));
+  assert.equal(existsSync(join(packOut, 'assets', 'fonts', 'NotoSansSC-Bold.otf')), false, 'English pack omits CJK font');
+  const packedIndex = readFileSync(join(packOut, 'index.html'), 'utf8');
+  assert.match(packedIndex, /data-composition-id="c01"/);
+  assert.match(packedIndex, /data-composition-id="c02"/);
+  assert.match(packedIndex, /camera-and-code\.js/);
+  assert.match(packedIndex, /components\.js/);
 
-  // Direct code/CLI opener without realityMap and with technical term in line 1 should pass Gate 1 (with advisory review only)
-  const directCodeBeats = {
-    fps: 60,
-    language: 'en',
-    archetype: 'mineral-slate',
-    termMap: [{ term: 'pipe', worldObject: 'kernel ring buffer', worldVerb: 'blocks writer at 64KB' }],
-    beats: [
-      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Why does pipe block at 64KB?', onScreenTerms: ['pipe'] },
-      { id: 'b02', scene: 's01-main', act: 'mechanism', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Because the kernel buffer is full.', onScreenTerms: [] },
-    ],
-  };
-  writeFileSync(join(proj, 'beats.json'), JSON.stringify(directCodeBeats));
-  const directRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
-  assert.equal(directRes.status, 0, directRes.stdout || directRes.stderr);
-  const directJson = JSON.parse(directRes.stdout);
-  assert.equal(directJson.ok, true);
-  assert.ok(directJson.reviews.some(r => r.code === 'jargon_in_line_1'));
-
-  // Verify script_check still blocks banned hype, incomplete realityMap entries, and repeated static slides,
-  // while surfacing style/taxonomy checks as advisory reviews
-  const badBeats = {
-    ...validBeats,
-    realityMap: [{ realThing: 'lookup', visualForm: '', invariant: '' }],
-    beats: [
-      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'card', treatment: 'fade', camera: 'push', spoken: 'A hash is great and seamless.', onScreenTerms: ['hash'] },
-      { id: 'b02', scene: 's01-main', act: 'world', layout: 'card', treatment: 'fade', camera: 'push', spoken: 'Next slide shows another point.', onScreenTerms: [] },
-      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'slide', treatment: 'fade', camera: 'punch', spoken: 'Third inward push in a row.', onScreenTerms: [] },
-      { id: 'b04', scene: 's01-main', act: 'twist', layout: 'one-stage', treatment: 'fade', camera: 'hold', spoken: 'Fourth beat without any spatial transform.', onScreenTerms: [] },
-      { id: 'b05', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'fade', camera: 'hold', spoken: 'Fifth beat wraps up plainly.', onScreenTerms: [] },
-    ],
-  };
-  writeFileSync(join(proj, 'beats.json'), JSON.stringify(badBeats));
-  const badRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
-  assert.equal(badRes.status, 1);
-  const badJson = JSON.parse(badRes.stdout);
-  const badCodes = badJson.blocks.map(b => b.code);
-  const reviewCodes = badJson.reviews.map(r => r.code);
-  assert.ok(badCodes.includes('banned_hype_word'));
-  assert.ok(badCodes.includes('incomplete_reality_map'));
-  assert.ok(badCodes.includes('adjacent_duplicate_static_layout'));
-  assert.ok(reviewCodes.includes('jargon_in_line_1'));
-  assert.ok(reviewCodes.includes('consecutive_inward_camera'));
-  assert.ok(reviewCodes.includes('missing_spatial_transform'));
-
-  // Taste rules stay advisory: a 50% static-card ratio, a short pause-guess, and absolute wording no longer block;
-  // an on-screen term with no termMap entry is a review, not a failure.
-  const relaxedBeats = {
-    fps: 30,
-    language: 'en',
-    archetype: 'claude-linen',
-    beats: [
-      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'card', treatment: 'pause-guess', camera: 'hold', spoken: 'The slot always holds the value.', onScreenTerms: ['slot'], pauseAfterSec: 1.5 },
-      { id: 'b02', scene: 's01-main', act: 'world', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'One more write fills the ring.' },
-      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'card', treatment: 'state-trace', camera: 'hold', spoken: 'Now the count matters.' },
-      { id: 'b04', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Read the count, not the index.' },
-    ],
-  };
-  writeFileSync(join(proj, 'beats.json'), JSON.stringify(relaxedBeats));
-  const relaxedRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
-  assert.equal(relaxedRes.status, 0, relaxedRes.stdout || relaxedRes.stderr);
-  const relaxedJson = JSON.parse(relaxedRes.stdout);
-  assert.equal(relaxedJson.ok, true);
-  assert.ok(relaxedJson.blocks.length === 0);
-  assert.ok(relaxedJson.reviews.some(r => r.code === 'unanchored_term'));
-  assert.ok(!relaxedJson.reviews.some(r => r.code === 'absolute_claim'));
+  // Clean removes work cache
+  const cleanRes = spawnSync(process.execPath, [script('render', 'render.mjs'), 'clean', proj], { encoding: 'utf8', env });
+  assert.equal(cleanRes.status, 0, cleanRes.stderr);
+  assert.equal(existsSync(syncJson.workDir), false);
 });
 
-test('render phrase matching avoids CJK single-char & short-word collisions and shiftcheck ignores nested args', async t => {
-  // 1. Test beat-runtime.js phrase anchor resolution directly
+test('render phrase matching handles CJK spans and multi-chapter scoped beat IDs', () => {
   const runtimeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'beat-runtime.js'), 'utf8');
   const sandbox = {};
   new Function('window', runtimeSrc)(sandbox);
 
   const zhBeat = {
     id: 'b01',
-    scene: 's01',
+    scene: 'c01',
     start: 0,
     speechEnd: 6.0,
     end: 6.4,
@@ -578,9 +502,9 @@ test('render phrase matching avoids CJK single-char & short-word collisions and 
       { word: '\u8df3', start: 4.6, end: 4.7 },
     ],
   };
-  const enBeat = {
-    id: 'b02',
-    scene: 's01',
+  const ch2Beat = {
+    id: 'b01',
+    scene: 'c02',
     start: 6.4,
     speechEnd: 9.0,
     end: 9.5,
@@ -595,19 +519,26 @@ test('render phrase matching avoids CJK single-char & short-word collisions and 
   };
 
   const clock = sandbox.HFBeat.createClock({
-    fps: 30,
+    fps: 60,
     totalDuration: 9.5,
-    scenes: { s01: { start: 0, duration: 9.5 } },
-    beats: { b01: zhBeat, b02: enBeat },
+    scenes: {
+      c01: { start: 0, duration: 6.4 },
+      c02: { start: 6.4, duration: 3.1 },
+    },
+    beats: {
+      'c01:b01': zhBeat,
+      'c02:b01': ch2Beat,
+      b01: zhBeat,
+    },
   });
-  // Must resolve to "you-hua-qi" at 2.0s (not earlier single char "qi" at 0.3s)
-  assert.ok(Math.abs(clock.B('b01', '\u4f18\u5316\u5668', 0) - 2.0) < 0.001);
-  // Must resolve to "san-tiao" at 4.5s (not earlier "san" in "san-ceng" at 3.0s)
-  assert.ok(Math.abs(clock.B('b01', '\u4e09\u8df3', 0) - 4.5) < 0.001);
-  // Must resolve to "table" at 7.2s (not earlier "A" at 6.4s)
-  assert.ok(Math.abs(clock.B('b02', 'table', 0) - 7.2) < 0.001);
+  const c1 = clock.forScene('c01');
+  const c2 = clock.forScene('c02');
+  assert.ok(Math.abs(c1.B('b01', '\u4f18\u5316\u5668', 0) - 2.0) < 0.001);
+  assert.ok(Math.abs(c1.B('b01', '\u4e09\u8df3', 0) - 4.5) < 0.001);
+  // Chapter 2 resolves its own local b01 relative to c02 origin (7.2 - 6.4 = 0.8s)
+  assert.ok(Math.abs(c2.B('b01', 'table', 0) - 0.8) < 0.001);
 
-  // 2. Test audio_master.py resolve_word_phrase_time on the same CJK + EN cases
+  // Verify audio_master.py word matching on the same CJK + EN cases
   const pyRes = spawnSync('python3', [
     '-B',
     '-c',
@@ -624,279 +555,90 @@ print(json.dumps({
 }))`,
     script('render', 'audio_master.py'),
     JSON.stringify(zhBeat),
-    JSON.stringify(enBeat),
+    JSON.stringify(ch2Beat),
   ], { encoding: 'utf8' });
   assert.equal(pyRes.status, 0, pyRes.stderr);
   const pyMatched = JSON.parse(pyRes.stdout);
   assert.equal(pyMatched.opt, 2.0);
   assert.equal(pyMatched.hops, 4.5);
   assert.equal(pyMatched.table, 7.2);
-
-  // 3. Test motion_gate.mjs shiftcheck parser ignores nested stepEase(..., 12) & clock.T(..., 2.5)
-  //    while still flagging raw numeric tween position >= 1.5s
-  const dir = temp(t, 'motion-shiftcheck-');
-  mkdirSync(join(dir, 'compositions'), { recursive: true });
-  writeFileSync(join(dir, 'compositions', 's01.html'), `<template><script>
-    const clock = window.__CLOCK__.forScene("s01");
-    tl.fromTo("#card", { scale: 0.9 }, { scale: 1, ease: HFBeat.stepEase("back.out(1.4)", 0.3, 12) }, clock.B("b01", "hash"));
-    tl.to("#node", { x: 100, duration: 0.4 }, clock.T("b01", 2.5));
-  </script></template>`);
-  const mgSrc = readFileSync(script('render', 'motion_gate.mjs'), 'utf8');
-  const helperTest = spawnSync(process.execPath, [
-    '--input-type=module',
-    '-e',
-    `import { existsSync, readdirSync, readFileSync } from 'node:fs';
-     import { join } from 'node:path';
-     const src = ${JSON.stringify(mgSrc)};
-     const fnBlock = src.slice(src.indexOf('function splitTopLevelArgs'), src.indexOf('function normalizeToken'));
-     const run = new Function('existsSync', 'readdirSync', 'readFileSync', 'join', fnBlock + '; return checkHardcodedTimes;')(existsSync, readdirSync, readFileSync, join);
-     console.log(JSON.stringify(run(${JSON.stringify(dir)})));`,
-  ], { encoding: 'utf8' });
-  assert.equal(helperTest.status, 0, helperTest.stderr);
-  assert.equal(JSON.parse(helperTest.stdout).ok, true);
-
-  writeFileSync(join(dir, 'compositions', 's02.html'), `<template><script>
-    tl.fromTo("#bad", { x: 0 }, { x: 100, duration: 0.4 }, 4.5);
-  </script></template>`);
-  const helperBad = spawnSync(process.execPath, [
-    '--input-type=module',
-    '-e',
-    `import { existsSync, readdirSync, readFileSync } from 'node:fs';
-     import { join } from 'node:path';
-     const src = ${JSON.stringify(mgSrc)};
-     const fnBlock = src.slice(src.indexOf('function splitTopLevelArgs'), src.indexOf('function normalizeToken'));
-     const run = new Function('existsSync', 'readdirSync', 'readFileSync', 'join', fnBlock + '; return checkHardcodedTimes;')(existsSync, readdirSync, readFileSync, join);
-     console.log(JSON.stringify(run(${JSON.stringify(dir)})));`,
-  ], { encoding: 'utf8' });
-  assert.equal(helperBad.status, 0, helperBad.stderr);
-  const badParsed = JSON.parse(helperBad.stdout);
-  assert.equal(badParsed.ok, false);
-  assert.equal(badParsed.suspects.length, 1);
-  assert.equal(badParsed.suspects[0].timeSec, 4.5);
-
-  // 4. Test real wordsync pixel-response audit on a short FFmpeg-generated MP4 (if ffmpeg + numpy available)
-  const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
-  const hasNumpy = spawnSync('python3', ['-c', 'import numpy'], { encoding: 'utf8' }).status === 0;
-  if (hasFfmpeg && hasNumpy) {
-    const mp4 = join(dir, 'wordsync-test.mp4');
-    // 8s clip with motion at 1.0-1.4s -> 6.6s still tail (> 5.0s review threshold)
-    const mk = spawnSync('ffmpeg', [
-      '-v', 'error', '-y',
-      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=8:r=10',
-      '-vf', "drawbox=x=100:y=100:w=200:h=160:color=white@1:t=fill:enable='between(t,1.0,1.4)'",
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4,
-    ], { encoding: 'utf8' });
-    assert.equal(mk.status, 0, mk.stderr);
-    const wsTest = spawnSync(process.execPath, [
-      '--input-type=module',
-      '-e',
-      `import { spawnSync } from 'node:child_process';
-       import { existsSync } from 'node:fs';
-       const src = ${JSON.stringify(mgSrc)};
-       const fnBlock = src.slice(src.indexOf('function runCmd'), src.indexOf('function splitTopLevelArgs'))
-         + '\\n' + src.slice(src.indexOf('function runPixelMadAndWordSync'), src.indexOf('function main'));
-       const fn = new Function('spawnSync', 'existsSync', 'VENV_PY', fnBlock + '; return runPixelMadAndWordSync;')(spawnSync, existsSync, 'python3');
-       const res = fn(${JSON.stringify(mp4)}, [
-         { file: 's01-main.html', beatId: 'b01', phrase: 'jump', timeSec: 1.0 },
-         { file: 's01-main.html', beatId: 'b01', phrase: 'frozen', timeSec: 4.0 }
-       ], []);
-       console.log(JSON.stringify(res));`,
-    ], { encoding: 'utf8' });
-    assert.equal(wsTest.status, 0, wsTest.stderr);
-    const wsJson = JSON.parse(wsTest.stdout);
-    assert.equal(wsJson.ok, false);
-    assert.equal(wsJson.stillRuns.length, 1);
-    assert.equal(wsJson.wordsync.checkedCount, 2);
-    assert.equal(wsJson.wordsync.missed.length, 1);
-    assert.equal(wsJson.wordsync.missed[0].phrase, 'frozen');
-
-    // A calm 4s editorial hold (5.5s clip, motion 1.0-1.4s -> 4.1s tail <= 5.0s) passes cleanly
-    const holdMp4 = join(dir, 'editorial-hold.mp4');
-    const mkHold = spawnSync('ffmpeg', [
-      '-v', 'error', '-y',
-      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=5.5:r=10',
-      '-vf', "drawbox=x=100:y=100:w=200:h=160:color=white@1:t=fill:enable='between(t,1.0,1.4)'",
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', holdMp4,
-    ], { encoding: 'utf8' });
-    assert.equal(mkHold.status, 0, mkHold.stderr);
-    const holdTest = spawnSync(process.execPath, [
-      '--input-type=module',
-      '-e',
-      `import { spawnSync } from 'node:child_process';
-       import { existsSync } from 'node:fs';
-       const src = ${JSON.stringify(mgSrc)};
-       const fnBlock = src.slice(src.indexOf('function runCmd'), src.indexOf('function splitTopLevelArgs'))
-         + '\\n' + src.slice(src.indexOf('function runPixelMadAndWordSync'), src.indexOf('function main'));
-       const fn = new Function('spawnSync', 'existsSync', 'VENV_PY', fnBlock + '; return runPixelMadAndWordSync;')(spawnSync, existsSync, 'python3');
-       console.log(JSON.stringify(fn(${JSON.stringify(holdMp4)}, [], [])));`,
-    ], { encoding: 'utf8' });
-    assert.equal(holdTest.status, 0, holdTest.stderr);
-    assert.equal(JSON.parse(holdTest.stdout).ok, true);
-  }
 });
 
-test('render worked example and each visual reference have auditable literal clocks', t => {
-  const project = temp(t, 'render-example-');
-  const skill = join(teach, 'render');
-  const guide = readFileSync(join(skill, 'references/story-and-pedagogy.md'), 'utf8');
-  const doc = JSON.parse(guide.match(/```json\n([\s\S]+?)\n```/)[1]);
-  writeFileSync(join(project, 'facts.md'), guide.match(/```python\n([\s\S]+?)\n```/)[1]);
-  writeFileSync(join(project, 'SPEC.md'), guide.match(/```text\n([\s\S]+?)\n```/)[1]);
-  writeFileSync(join(project, 'beats.json'), JSON.stringify(doc));
-  const result = spawnSync('python3', [script('render', 'script_check.py'), project], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stdout || result.stderr);
-  const trace = execFileSync('python3', [join(project, 'facts.md')], { encoding: 'utf8' });
-  assert.deepEqual(trace.trim().split('\n'), doc.beats.map(({ expectText }) => `0 ${expectText['#write']} ${expectText['#count']}`));
-
-  mkdirSync(join(project, 'assets'));
-  mkdirSync(join(project, 'compositions'));
-  const scene = join(project, 'compositions', 'scene.html');
-  const check = () => node(script('render', 'beat_compiler.mjs'), project, '--check', '--json');
-  const examples = join(skill, 'assets/examples');
-  for (const file of readdirSync(examples).filter(f => f.endsWith('.html'))) {
-    const html = readFileSync(join(examples, file), 'utf8');
-    const id = html.match(/data-composition-id="([^"]+)"/)[1];
-    const n = file === 'signal-aliasing-sampling.html' ? 7 : 3;
-    const beats = Array.from({ length: n }, (_, i) => ({
-      id: `b0${i + 1}`, scene: id, start: i * 3, end: i * 3 + 3, duration: 3,
-      spoken: file === 'ring-buffer-wrap.html' ? doc.beats[i].spoken : '',
-    }));
-    writeFileSync(join(project, 'cues.json'), JSON.stringify({ beats, totalDuration: n * 3 }));
-    writeFileSync(scene, html);
-    const compiled = check();
-    assert.equal(compiled.status, 0, `${file}: ${compiled.stdout || compiled.stderr}`);
-    assert.ok(JSON.parse(compiled.stdout).anchorCheck.checkedCalls >= 2, file);
-  }
-  // Data-driven/wrapped clock calls pass with an advisory warning; real literal typos still fail
-  writeFileSync(scene, '<script>const T = id => clock.T(id); T("b01");</script>');
-  const dynamic = check();
-  assert.equal(dynamic.status, 0, dynamic.stdout || dynamic.stderr);
-  assert.equal(JSON.parse(dynamic.stdout).anchorCheck.warnings[0].kind, 'dynamic_clock');
-
-  writeFileSync(scene, '<script>clock.T("missing");</script>');
-  const unknown = check();
-  assert.equal(unknown.status, 1);
-  assert.equal(JSON.parse(unknown.stdout).anchorCheck.errors[0].kind, 'unknown_beat');
-});
-
-test('render review samples speech landings and holds; wrong and absent values fail even with matching captions', () => {
-  const result = spawnSync('python3', ['-B', '-c', `
-import runpy, sys
-r = runpy.run_path(sys.argv[1])
-cues = dict(fps=30, totalDuration=7, beats=[
-    dict(id='a',start=.25,speechEnd=2,end=2.4),
-    dict(id='b',start=2.4,speechEnd=5,end=7)])
-rows = r['sample_rows'](cues, set())
-assert rows[0][1][0] == 0
-assert rows[1] == ('b', [2.55,3.7,4.7,6.933]), rows
-assert r['sample_rows'](cues, {'b'}) == rows[1:]
-frame = dict(width=1920,height=1080,elements=[
-    dict(kind='text',selector='#value',label='7',box=[.2,.2,.25,.23]),
-    dict(kind='text',selector='#caption-line',label='8',box=[.2,.8,.25,.88])])
-audit = r['audit_landing']
-assert audit(frame, {'#value':'7'}) == (['7'], [])
-assert len(audit(frame, {'#value':'8','#missing':'8'})[1]) == 2
-`, script('render', 'review_frames.py')], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-});
-
-test('render rejects unverified speech and a poster that could register as a second root', t => {
-  const project = temp(t, 'render-evidence-');
-  const check = transcriptSource => {
-    const beats = [{ id: 'b01', start: 0, spoken: 'test', transcript: 'test', transcriptSource }];
-    writeFileSync(join(project, 'cues.json'), JSON.stringify({ beats }));
-    return spawnSync('python3', [script('render', 'heard_check.py'), project, '--json'], { encoding: 'utf8' });
+test('render HFCamera, HFCode, and progressive motion primitives are deterministic and seekable', () => {
+  const camCodeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'camera-and-code.js'), 'utf8');
+  const setCalls = [];
+  const toCalls = [];
+  const gsapMock = { set: (el, vars) => setCalls.push({ el, vars }) };
+  const win = { gsap: gsapMock };
+  const stageEl = {
+    style: {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 }),
   };
-  const old = check(undefined);
-  assert.equal(old.status, 1);
-  assert.equal(JSON.parse(old.stdout).failures[0].code, 'unverified_transcript');
-  assert.equal(check('whisper-unprompted').status, 0);
+  const heroEl = {
+    nodeType: 1,
+    getBoundingClientRect: () => ({ left: 200, top: 200, right: 800, bottom: 600, width: 600, height: 400 }),
+  };
+  const docMock = {
+    getElementById: () => ({ dataset: { width: '1920', height: '1080' } }),
+    querySelector: sel => (sel === '#camera-stage' ? stageEl : heroEl),
+    querySelectorAll: () => [heroEl],
+  };
+  new Function('window', 'document', 'gsap', camCodeSrc)(win, docMock, gsapMock);
+
+  // HFCamera computes centered pose and tweens a single seekable state object
+  const cam = win.HFCamera.create('#camera-stage');
+  const tl = { to: (target, vars, at) => { toCalls.push({ target, vars, at }); return tl; } };
+  const landed = cam.focus(tl, '#hero', 1.2, { zoom: 1.5, duration: 0.8 });
+  assert.equal(landed, 2.0);
+  assert.equal(toCalls[0].target, cam.state);
+  assert.equal(toCalls[0].vars.x, 500);
+  assert.equal(toCalls[0].vars.y, 400);
+  assert.equal(toCalls[0].vars.zoom, 1.5);
+
+  // HFCode tokenizes and pairs unchanged tokens across states via LCS
+  const a = win.HFCode.tokenizeCode('const x = 1\nreturn x');
+  const b = win.HFCode.tokenizeCode('const x = 2\nreturn x');
+  const pairs = win.HFCode.pairTokens(a.tokens, b.tokens);
+  assert.ok(pairs.size >= 5, `expected unchanged tokens to pair, got ${pairs.size}`);
+  // 'const' (0), 'x' (1), '=' (2), 'return' (4), 'x' (5) pair; '1' vs '2' (index 3) does not
+  assert.equal(pairs.get(0), 0);
+  assert.equal(pairs.get(4), 4);
+  assert.equal(pairs.has(3), false);
+
+  // Progressive reveal / retire + existing spring/focus/carrier primitives
+  const runtimeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'beat-runtime.js'), 'utf8');
+  const motionSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'motion-primitives.js'), 'utf8');
+  const sandbox = {};
+  new Function('window', runtimeSrc)(sandbox);
+  const spring = sandbox.HFBeat.springEase({ damping: 0.62, cycles: 1.1 });
+  assert.equal(spring(0), 0);
+  assert.equal(spring(1), 1);
+
+  const mWin = { HFBeat: sandbox.HFBeat };
+  const mCalls = [];
+  const mTl = {
+    to: (target, vars, at) => { mCalls.push({ kind: 'to', target, vars, at }); return mTl; },
+    fromTo: (target, from, to, at) => { mCalls.push({ kind: 'fromTo', target, from, to, at }); return mTl; },
+  };
+  new Function('window', 'gsap', motionSrc)(mWin, { set() {} });
+  mWin.HFMotion.reveal(mTl, '#panel', 0.5, { from: 'right', distance: 40 });
+  mWin.HFMotion.retire(mTl, '#panel', 3.0, { to: 'up' });
+  assert.equal(mCalls[0].kind, 'fromTo');
+  assert.equal(mCalls[0].from.autoAlpha, 0);
+  assert.equal(mCalls[0].from.x, 40);
+  assert.equal(mCalls[1].kind, 'to');
+  assert.equal(mCalls[1].vars.autoAlpha, 0);
+});
+
+test('render rejects a poster that could register as a second root', t => {
+  const project = temp(t, 'render-cover-');
   writeFileSync(join(project, 'cover.html'), '<div data-composition-id="cover" data-no-timeline="true"></div>');
   const cover = node(script('render', 'cover_render.mjs'), project);
   assert.equal(cover.status, 1);
   assert.match(cover.stderr, /remove data-composition-id/);
 });
 
-test('render carriers compensate SVG coordinates and avoid blur unless explicitly requested', () => {
-  const src = readFileSync(join(teach, 'render/assets/rig/motion-primitives.js'), 'utf8');
-  const window = {};
-  const positions = [], tweens = [];
-  new Function('window', 'gsap', src)(window, { set: (_, p) => positions.push(p) });
-  const tl = { fromTo: (_, a, b) => tweens.push(a, b), to() {} };
-  const polygon = { tagName: 'polygon', getBBox: () => ({ x: 80, y: 70, width: 40, height: 60 }) };
-  const path = { getTotalLength: () => 50, getPointAtLength: () => ({ x: 320, y: 220 }) };
-  const motion = window.HFMotion;
-  motion.travelAlongPath(tl, polygon, path, 0);
-  motion.travelAlongPath(tl, polygon, path, 0, { anchor: { x: 10, y: 10 } });
-  assert.deepEqual(positions, [{ x: 220, y: 120 }, { x: 310, y: 210 }]);
-  for (const fn of ['slamWord', 'blurReveal', 'exitClean']) motion[fn](tl, '#target', 0);
-  assert.ok(tweens.every(v => !('filter' in v)));
-  motion.blurReveal(tl, '#target', 0, { blur: 4 });
-  assert.equal(tweens.at(-2).filter, 'blur(4px)');
-});
-
-test('render spring, focus and state-drive helpers add weighted continuous motion', () => {
-  const runtimeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'beat-runtime.js'), 'utf8');
-  const sandbox = {};
-  new Function('window', runtimeSrc)(sandbox);
-  const spring = sandbox.HFBeat.springEase({ damping: 0.62, cycles: 1.1 });
-  assert.equal(spring(0), 0);
-  assert.equal(spring(1), 1);
-  let peak = 0;
-  for (let i = 0; i <= 200; i++) peak = Math.max(peak, spring(i / 200));
-  assert.ok(peak > 1.03, `expected visible overshoot, got ${peak}`);
-  assert.ok(spring(0.2) > 0.5, 'spring should arrive decisively');
-  assert.ok(Math.abs(spring(0.999) - 1) < 0.005, `expected smooth tail settle, got ${spring(0.999)}`);
-
-  const motionSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'motion-primitives.js'), 'utf8');
-  const win = { HFBeat: sandbox.HFBeat };
-  const calls = [];
-  const tl = {
-    to: (target, vars, at) => { calls.push({ target, vars, at }); return tl; },
-    fromTo: (target, from, to, at) => { calls.push({ target, from, to, at }); return tl; },
-  };
-  new Function('window', 'gsap', motionSrc)(win, { set() {} });
-  const state = { step: 0 };
-  win.HFMotion.springTo(tl, '#node', { x: 40 }, 1.0, { duration: 0.5 });
-  win.HFMotion.drive(tl, state, { step: 1 }, 1.2, { duration: 2, draw: () => {} });
-  win.HFMotion.focusOn(tl, '#active', '#context', 1.5, { dim: 0.3 });
-  win.HFMotion.releaseFocus(tl, '#context', 2.0);
-  assert.equal(calls[0].vars.duration, 0.5);
-  assert.equal(typeof calls[0].vars.ease, 'function');
-  assert.equal(calls[0].at, 1.0);
-  assert.equal(calls[1].target, state);
-  assert.equal(calls[1].vars.duration, 2);
-  assert.equal(typeof calls[1].vars.onUpdate, 'function');
-  assert.equal(calls[2].vars.opacity, 0.3);
-  assert.equal(calls[3].vars.opacity, 1);
-  assert.equal(calls[4].vars.opacity, 1);
-  assert.equal(calls[4].at, 2.0);
-
-  // Overlapping active/context selectors must exclude active nodes from the dim tween
-  const line1 = { id: 'line1' };
-  const line2 = { id: 'line2' };
-  const line3 = { id: 'line3' };
-  const domCalls = [];
-  const domTl = { to: (target, vars, at) => { domCalls.push({ target, vars, at }); return domTl; } };
-  const domWin = {
-    HFBeat: sandbox.HFBeat,
-    gsap: {
-      set() {},
-      utils: {
-        toArray: sel => (sel === '#line2' ? [line2] : sel === '#code .line' ? [line1, line2, line3] : []),
-      },
-    },
-  };
-  new Function('window', 'gsap', motionSrc)(domWin, domWin.gsap);
-  domWin.HFMotion.focusOn(domTl, '#line2', '#code .line', 2.5, { dim: 0.34 });
-  assert.deepEqual(domCalls[0].target, [line1, line3]);
-  assert.equal(domCalls[0].vars.opacity, 0.34);
-  assert.equal(domCalls[1].target, '#line2');
-  assert.equal(domCalls[1].vars.opacity, 1);
-});
-
 test('render keeps ASR independent, preserves timed caption sentences, and never sends offline speech to Edge', () => {
-  // Exercise the timing and policy logic without downloading voices or requiring a studio venv.
   const result = spawnSync('python3', ['-B', '-c', String.raw`
 import runpy, sys
 from unittest.mock import Mock

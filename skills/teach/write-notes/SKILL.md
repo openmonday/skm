@@ -40,6 +40,6 @@ Record only what was established in the conversation, in the subject's own terms
 
 ## 3. Report
 
-Report the note written or updated, its path, and a one-line summary of what it covers.
+Report the note written or updated, its path, and a brief summary of what it covers.
 
 **Done:** the report is presented.

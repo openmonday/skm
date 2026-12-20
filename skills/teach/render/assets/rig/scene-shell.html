@@ -6,12 +6,11 @@
       overflow: hidden;
       background:
         radial-gradient(1280px 840px at 28% 18%, var(--color-stage-glow, rgba(255, 255, 255, 0.78)), transparent 70%),
-        var(--color-ground, #f6f3ec);
-      color: var(--color-ink, #111114);
-      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
+        var(--color-ground, #FAF9F5);
+      color: var(--color-ink, #1C1917);
+      font-family: var(--font-body, 'Inter', sans-serif);
       font-variant-numeric: tabular-nums;
     }
-    /* Subtle static paper/ceramic micro-grain for tactile depth */
     #root::after {
       content: "";
       position: absolute;
@@ -23,7 +22,7 @@
     #camera-stage {
       position: absolute;
       inset: 0;
-      transform-origin: 50% 50%;
+      transform-origin: 0px 0px;
     }
     .stage-svg {
       position: absolute;
@@ -33,36 +32,34 @@
     }
     .plate {
       background: var(--color-surface, #ffffff);
-      border: 1.5px solid var(--color-rim, #111114);
-      border-radius: 3px;
+      border: 1.5px solid var(--color-rim, #1C1917);
+      border-radius: 4px;
       box-shadow: var(--shadow-plate, none);
     }
   </style>
 
-  <div id="root" data-composition-id="s01-main" data-width="1920" data-height="1080">
-    <!-- Timed beat marker (.clip) for `hyperframes snapshot --review` (never animate .clip directly) -->
-    <div id="s01-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="4" data-layout-ignore="true"></div>
+  <div id="root" data-composition-id="c01" data-width="1920" data-height="1080">
     <div id="camera-stage">
-      <!-- Build the actual experiment here. Put .scene-hero on the primary visible
-           object inside the stage, not on the whole SVG or a headline. -->
+      <!-- Progressive single-focus stage: introduce only the active hero on Frame 0,
+           grow supporting structures as narration names them, and direct the viewer's
+           eye with HFCamera.focus / panTo / reset and HFCode or HFUI state changes. -->
       <svg class="stage-svg" viewBox="0 0 1920 1080"></svg>
     </div>
   </div>
 
   <script>
     (function () {
-      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-main") : null;
+      const clock = window.__CLOCK__.forScene("c01");
       const tl = gsap.timeline({ paused: true });
+      const cam = window.HFCamera.create("#camera-stage");
 
-      // One plain state object drives every attribute, so before, during and after
-      // are the same drawing code. Draw state zero synchronously here, then tween
-      // the state from the voice clock:
-      //   HFMotion.drive(tl, state, { step: 1 }, clock.B("b02", "word"), { duration: 0.6, draw });
-      //   HFMotion.springTo(tl, "#settling", { scale: 1 }, clock.S("b02", -0.2));
-      //   HFMotion.focusOn(tl, "#active", "#context", at, { dim: 0.34 });
+      // Example choreography:
+      //   HFMotion.reveal(tl, "#hero", clock.T("b01"), { from: "below" });
+      //   cam.focus(tl, "#detail", clock.B("b02", "key-word"), { zoom: 1.45, context: ".node" });
+      //   cam.reset(tl, clock.T("b03"), { releaseContext: ".node" });
 
       window.__timelines = window.__timelines || {};
-      window.__timelines["s01-main"] = tl;
+      window.__timelines["c01"] = tl;
     })();
   </script>
 </template>

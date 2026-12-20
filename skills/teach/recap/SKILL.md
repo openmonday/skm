@@ -28,7 +28,7 @@ A stuck point is a place where the learner:
 
 For each, record the question as asked, what the learner said, and the matching `<topic>/<slug>` from `plan.json` when it belongs to a course. Name the **wrong model**: the specific belief that would produce that answer ("halves always round up", "the public key is one number like a password"), not a restatement of the error. Merge stuck points caused by the same wrong model, and mark one as recurring when it appears in an earlier log or in `Gaps` of `profile.md`.
 
-When there are no stuck points, say so in one line, skip step 3, and go to step 4. Otherwise post the stuck points as a numbered list of short titles without the correct ideas, and start step 3 in the same message with the first question.
+When there are no stuck points, say so directly, skip step 3, and go to step 4. Otherwise post the stuck points as a numbered list of short titles without the correct ideas, and start step 3 in the same message with the first question.
 
 **Done:** every stuck point has its question, the learner's answer, and a wrong model (or 0 stuck points were found).
 
@@ -43,7 +43,7 @@ Follow these rules while questioning and grading:
 
 Handle each answer as follows:
 
-- **Correct with the right reason:** confirm in one line and move to the next stuck point.
+- **Correct with the right reason:** confirm briefly and move to the next stuck point.
 - **Correct without a reason, or with the wrong one:** ask for the reason.
 - **Wrong:** when the learner was sure, first ask what made that answer feel right. Then state what is wrong, give the correct idea and its reason in a few lines, and ask the same idea on a new case. Repeat until the learner answers a new case correctly with its reason.
 

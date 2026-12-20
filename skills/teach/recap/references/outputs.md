@@ -26,6 +26,6 @@
 
 - `Retry`: one question per stuck point on a new case, without the answer, tagged `[<topic>/<slug>]` when it belongs to a course (`None` when there were no stuck points).
 - `Stuck points`: one `###` block per stuck point with its re-ask outcome (`None` when there were none), recurring ones marked in the heading.
-- `Tomorrow`: one line naming the first thing to tackle next: the recurring or costliest wrong model when there were stuck points, or the active landmark/branch when there were none.
+- `Tomorrow`: name the first thing to tackle next: the recurring or costliest wrong model when there were stuck points, or the active landmark/branch when there were none.
 
 When the file already exists, keep its content and merge into these sections.

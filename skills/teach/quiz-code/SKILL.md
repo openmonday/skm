@@ -19,7 +19,7 @@ Read `courses/<topic>/profile.md`, `courses/<topic>/plan.json`, and recent `note
 2. Mechanisms, algorithms, invariants, or protocols that have not yet been proven in code (`labs/<topic>/`).
 3. Ideas that connect across two archived notes when the learner asks for a combined drill.
 
-Pick one target note (or ask the learner to choose when they requested a menu), state the chosen note and exercise goal in one line, and open the exercise in step 2 in the same message.
+Pick one target note (or ask the learner to choose when they requested a menu), briefly state the chosen note and exercise goal, and open the exercise in step 2 in the same message.
 
 **Done:** one archived note target is selected and its context is loaded.
 
