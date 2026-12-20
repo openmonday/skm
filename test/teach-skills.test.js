@@ -447,6 +447,7 @@ test('render sync stages hardlinked assets in cache and pack exports a lean lang
   assert.ok(existsSync(syncJson.timeline));
   assert.ok(existsSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'rig', 'camera-and-code.js')));
   assert.ok(existsSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'rig', 'components.js')));
+  assert.ok(existsSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'rig', 'reactive-stage.js')));
   assert.match(readFileSync(join(syncJson.workDir, 'chapters', 'c01', 'assets', 'beats.js'), 'utf8'), /__CHAPTERS__/);
 
   // Pack English-only project: skips CJK .otf font and merges both chapters into standalone index.html
@@ -466,6 +467,7 @@ test('render sync stages hardlinked assets in cache and pack exports a lean lang
   assert.match(packedIndex, /data-composition-id="c02"/);
   assert.match(packedIndex, /camera-and-code\.js/);
   assert.match(packedIndex, /components\.js/);
+  assert.match(packedIndex, /reactive-stage\.js/);
 
   // Clean removes work cache
   const cleanRes = spawnSync(process.execPath, [script('render', 'render.mjs'), 'clean', proj], { encoding: 'utf8', env });
@@ -628,6 +630,20 @@ test('render HFCamera, HFCode, and progressive motion primitives are determinist
   assert.equal(mCalls[0].from.x, 40);
   assert.equal(mCalls[1].kind, 'to');
   assert.equal(mCalls[1].vars.autoAlpha, 0);
+
+  // HFSignal reactive values, lazy computed values, and timeline attachment stay deterministic
+  const reactiveSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'reactive-stage.js'), 'utf8');
+  const rWin = {};
+  new Function('window', 'document', reactiveSrc)(rWin, { createElement: () => ({ style: {}, appendChild() {} }) });
+  const x = rWin.HFSignal.value(2);
+  const sq = rWin.HFSignal.computed(() => x.get() * x.get());
+  const observed = [];
+  rWin.HFSignal.effect(() => observed.push(sq.get()));
+  assert.deepEqual(observed, [4]);
+  x.set(5);
+  assert.deepEqual(observed, [4, 25]);
+  x.set(2);
+  assert.deepEqual(observed, [4, 25, 4]);
 });
 
 test('render rejects a poster that could register as a second root', t => {

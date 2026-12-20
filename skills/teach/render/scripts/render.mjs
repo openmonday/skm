@@ -5,6 +5,8 @@
  * Subcommands:
  *   init    <project-dir> [--title ...] [--dark] [--aspect 16:9|9:16] [--fps 60|30] [--chapters 1] [--libs ...] [--motion-blur] [--force]
  *   sync    <project-dir> [--chapter c01,c02] [--provider auto|kokoro|edge] [--voice NAME] [--speed 1.02] [--silent] [--offline] [--no-cache] [--audit]
+ *   check   <project-dir> [--chapter c01,c02] [--hz 4] [--silent]
+ *   hero    <project-dir> [--chapter c01] [--beat b01] [--at 0.85] [-o assets/hero-frame.png] [--silent]
  *   build   <project-dir> [-o <out.mp4>] [--chapter c01,c02] [--quality delivery|looks|draft] [--resolution 1080p|1440p|4k] [--skip-cover] [--force]
  *   frames  <project-dir> [--chapter c01] [--beats b01,b02] [--at 0,2.5,5.0]
  *   preview <project-dir> [--chapter c01] [--port 3002] [--background]
@@ -61,7 +63,7 @@ const OPTIONAL_LIBS = {
   three: ["three.module.min.js"],
 };
 
-const RIG_FILES = ["beat-runtime.js", "motion-primitives.js", "camera-and-code.js", "components.js"];
+const RIG_FILES = ["beat-runtime.js", "motion-primitives.js", "camera-and-code.js", "components.js", "reactive-stage.js"];
 const CJK_RE = /[\u3000-\u9fff\uff00-\uffef]/;
 
 function sha256(input) {
@@ -1268,6 +1270,82 @@ function cmdPack(args) {
 }
 
 /* ========================================================================
+ * Subcommand: check (zero-vision-token DOM/SVG geometry probe)
+ * ====================================================================== */
+function cmdCheck(args) {
+  let hz = 4;
+  const filtered = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--hz" && args[i + 1]) hz = Number(args[++i]);
+    else filtered.push(args[i]);
+  }
+  const opts = parseCommonSyncFlags(filtered);
+  if (!opts.projectDir) throw new Error("Usage: render.mjs check <project-dir> [--chapter c01] [--hz 4]");
+  const res = syncProject(opts.projectDir, opts);
+  const selected = opts.chapters.length ? new Set(opts.chapters) : null;
+  const reports = [];
+  let allOk = true;
+  for (const item of res.chapterResults) {
+    if (selected && !selected.has(item.cid)) continue;
+    const probe = spawnSync(
+      process.execPath,
+      [join(SCRIPT_DIR, "geometry_probe.mjs"), "check", item.chWork, "--hz", String(hz)],
+      { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
+    );
+    const parsed = probe.stdout.trim()
+      ? JSON.parse(probe.stdout)
+      : { ok: false, chapterId: item.cid, error: (probe.stderr || "probe failed").trim() };
+    if (!parsed.ok) allOk = false;
+    reports.push(parsed);
+  }
+  console.log(JSON.stringify({ ok: allOk, hz, chapters: reports }, null, 2));
+  if (!allOk) process.exit(2);
+}
+
+/* ========================================================================
+ * Subcommand: hero (capture a climax frame PNG for visual cover art)
+ * ====================================================================== */
+function cmdHero(args) {
+  let beatId = "";
+  let atFrac = 0.85;
+  let explicitSec = null;
+  let outPath = "";
+  const filtered = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--beat" && args[i + 1]) beatId = args[++i];
+    else if (a === "--at" && args[i + 1]) atFrac = Number(args[++i]);
+    else if (a === "--time" && args[i + 1]) explicitSec = Number(args[++i]);
+    else if ((a === "-o" || a === "--out") && args[i + 1]) outPath = args[++i];
+    else filtered.push(a);
+  }
+  const opts = parseCommonSyncFlags(filtered);
+  if (!opts.projectDir) throw new Error("Usage: render.mjs hero <project-dir> [--chapter c01] [--beat b01] [--at 0.85 | --time SEC] [-o assets/hero-frame.png]");
+  const absProject = resolve(opts.projectDir);
+  const res = syncProject(absProject, opts);
+  const cid = opts.chapters[0] || res.chapterResults[0].cid;
+  const item = res.chapterResults.find((c) => c.cid === cid);
+  if (!item) throw new Error(`Unknown chapter '${cid}'.`);
+  const cues = JSON.parse(readFileSync(join(item.chWork, "cues.json"), "utf8"));
+  let sec = explicitSec;
+  if (sec === null || Number.isNaN(sec)) {
+    const b = (beatId ? cues.beats.find((x) => x.id === beatId) : cues.beats.at(-1)) || cues.beats[0];
+    sec = Number((b.start + (b.end - b.start) * Math.max(0, Math.min(1, atFrac))).toFixed(3));
+  }
+  const dst = outPath ? resolve(absProject, outPath) : join(absProject, "assets", "hero-frame.png");
+  const cap = runCmd(process.execPath, [
+    join(SCRIPT_DIR, "geometry_probe.mjs"),
+    "hero",
+    item.chWork,
+    "--time",
+    String(sec),
+    "-o",
+    dst,
+  ]);
+  process.stdout.write(cap.stdout);
+}
+
+/* ========================================================================
  * Subcommand: clean
  * ====================================================================== */
 function cmdClean(args) {
@@ -1287,18 +1365,20 @@ function cmdClean(args) {
 function main() {
   const [sub, ...rest] = process.argv.slice(2);
   if (!sub || sub === "-h" || sub === "--help") {
-    console.error("Usage: node render.mjs <init|sync|build|frames|preview|pack|clean> ...");
+    console.error("Usage: node render.mjs <init|sync|check|hero|build|frames|preview|pack|clean> ...");
     process.exit(sub ? 0 : 1);
   }
   try {
     if (sub === "init") cmdInit(rest);
     else if (sub === "sync") cmdSync(rest);
+    else if (sub === "check") cmdCheck(rest);
+    else if (sub === "hero") cmdHero(rest);
     else if (sub === "build") cmdBuild(rest);
     else if (sub === "frames") cmdFrames(rest);
     else if (sub === "preview") cmdPreview(rest);
     else if (sub === "pack") cmdPack(rest);
     else if (sub === "clean") cmdClean(rest);
-    else throw new Error(`Unknown subcommand '${sub}'. Use: init, sync, build, frames, preview, pack, clean.`);
+    else throw new Error(`Unknown subcommand '${sub}'. Use: init, sync, check, hero, build, frames, preview, pack, clean.`);
   } catch (err) {
     console.error(`ERROR: ${err.message}`);
     process.exit(1);

@@ -11,8 +11,11 @@ Every `chapters/cXX.html` is a HyperFrames sub-composition wrapped in one `<temp
 
 ## Shared components
 
-The host loads [HFUI](../assets/rig/components.js) after [HFCamera and HFCode](../assets/rig/camera-and-code.js). Pass a selector or element followed by the options object. Schedule methods on the chapter timeline `tl` at chapter-local seconds `at`. Append `{ duration, ease }` to animated methods. Use zero-based indices for HFUI and one-based line numbers for code. Schedule consecutive writes to a field in chronological order without overlap.
+The host loads [HFUI](../assets/rig/components.js) and [reactive-stage](../assets/rig/reactive-stage.js) after [HFCamera and HFCode](../assets/rig/camera-and-code.js). Pass a selector or element followed by the options object. Schedule methods on the chapter timeline `tl` at chapter-local seconds `at`. Append `{ duration, ease }` to animated methods. Use zero-based indices for HFUI and one-based line numbers for code. Schedule consecutive writes to a field in chronological order without overlap.
 
+- `HFStage.slots(container, "split" | "center" | "wide-left")`: returns semantic safe-area flex containers (`left`/`right` or `main`) clear of the caption lane so chapters avoid manual pixel coordinates.
+- `HFSignal.value(initial)`, `HFSignal.computed(fn)`, `HFSignal.effect(fn)`, `HFSignal.attachTimeline(tl)`: deterministic seekable reactive state. Tween a numeric signal with `sig.to(tl, target, at, { duration, ease })` and derive dependent SVG/Canvas/DOM attributes inside `HFSignal.effect(...)` so forward and backward seeks stay mathematically locked.
+- `HFPlane.create(container, { width, height, xRange, yRange, step })`: crisp 2D SVG coordinate plane with `pathFromPoints`, `drawPath`, `reactiveLine(p1Fn, p2Fn, { extend, dashed })`, `reactivePoint(coordFn, { label, color, r, dx, dy })`, and `formula(targetEl, htmlOrLatex, { size, color })`.
 - `HFUI.terminal(container, { title, lines, fontSize })`: reserve a string per row. Use `typeCommand(tl, i, at)` or `showOutput(tl, i, at)` per row, then `focusLine(tl, i, at)`.
 - `HFUI.memory(container, { slots, baseAddr, stride, pointers, cellWidth, cellHeight })`: pass initial values or a slot count, byte addresses and a pointer map such as `{ head: 0 }`. Use `setSlot(tl, i, value, at)`, `movePointer(tl, name, i, at)` and inclusive `highlightRange(tl, first, last, at)`.
 - `HFUI.graph(container, { width, height, nodes, edges })`: nodes use `{ id, x, y, label }` with center coordinates; edges use `{ id, from, to }`. Schedule `revealNode(tl, id, at)`, `drawEdge(tl, edgeId, at)`, `sendToken(tl, edgeId, at)` and `setNodeState(tl, id, state, at)` (`default`, `active`, `dim`, `resolved`, `error`).
@@ -24,7 +27,7 @@ Use shell variables such as `--color-ground`, `--color-accent-2` and `--font-dis
 ## Cover Poster Contract (`cover.html`)
 
 - Keep `<div id="cover-root" data-no-timeline="true">` and **never** add `data-composition-id` to `cover.html`.
-- Design `cover.html` as a clean standalone poster in the same material language: one short question/hook with one accented keyword, and one crisp hero visual — no paragraphs, badges, or raw video screenshots.
+- Keep the cover visual-first: one dominant visual anchor (a crisp diagram, zoomed UI/code artifact, contrast graphic, or captured `assets/hero-frame.png` from `render.mjs hero`) paired with a bold subject name and a short hook — never paragraphs or explanatory sentences.
 
 ## Optical Craft Levers
 
@@ -55,6 +58,18 @@ Creates only `video.json`, `chapters/cXX.html`, and `cover.html`. Zero fonts, JS
 node "$R/scripts/render.mjs" sync "$P" [--chapter c02] [--silent] [--offline] [--provider auto|kokoro|edge] [--voice NAME] [--speed 1.02] [--audit]
 ```
 Stages hardlinked shared assets in `~/.cache/render/work/...`, runs cached beat-level TTS and chapter mastering, and writes `timeline.json` with exact beat/word seconds.
+
+### `check` — Zero-vision-token DOM/SVG geometry probe
+```bash
+node "$R/scripts/render.mjs" check "$P" [--chapter c01] [--hz 4] [--silent]
+```
+Seeks the chapter timeline in headless Chrome without rasterizing video and reports canvas overflows, subtitle-lane intrusions, pairwise label overlaps, page errors, and visible non-code text density. Exits non-zero when defects are found.
+
+### `hero` — Capture a climax frame PNG for visual covers
+```bash
+node "$R/scripts/render.mjs" hero "$P" [--chapter c01] [--beat b04] [--at 0.85 | --time 12.4] [-o assets/hero-frame.png]
+```
+Renders a single full-resolution PNG from the chapter into `$P/assets/hero-frame.png` so `cover.html` can reference `<img src="assets/hero-frame.png">` cleanly.
 
 ### `build` — Render changed chapters and assemble the complete video
 ```bash

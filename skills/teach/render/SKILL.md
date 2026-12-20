@@ -45,17 +45,19 @@ Read the printed `timeline.json` for word timings. Pass `--silent` to both `sync
 
 ## 3. Direct each chapter
 
-Follow the [authoring contract](references/authoring-contract.md). Adapt [code and memory](assets/recipes/code-and-memory.html) or [system flow](assets/recipes/system-flow.html) to the chapter clock. Use `HFCode` for source edits, `HFUI` for runtime state and `HFCamera` for changes of focus.
+Follow the [authoring contract](references/authoring-contract.md). Keep the audio-visual split strict: **the screen shows the live state of the object** (geometry, memory, code diff, protocol packets, formulas, nouns and numbers), while **the voice carries the causal explanation**. Never turn chapters into prose slides.
 
-Run the Squint Test on Frame 0: one unmistakable protagonist. Reveal each supporting element only when narration invokes it. Let the camera settle before the decisive change. Give `cover.html` the same visual subject.
+Adapt [code and memory](assets/recipes/code-and-memory.html) or [system flow](assets/recipes/system-flow.html) to the chapter clock. Use `HFStage` for safe-area layout slots, `HFCode` for source edits, `HFUI` for runtime state, `HFSignal` + `HFPlane` for continuous parametric linkage, and `HFCamera` for changes of focus.
 
-Spot-check any tricky chapter quickly without rendering MP4:
+Run the Squint Test on Frame 0: one unmistakable protagonist. Reveal each supporting element only when narration invokes it. Let the camera settle before the decisive change.
+
+Before rendering MP4, run the zero-vision-token geometry probe to catch overflows, subtitle-lane collisions, and label overlaps in under a second:
 
 ```bash
-node "$R/scripts/render.mjs" frames "$P" --chapter c01
+node "$R/scripts/render.mjs" check "$P" --chapter c01
 ```
 
-Open the printed contact sheet JPEG to verify readability, camera framing, and zero overlaps.
+Fix any reported coordinate defects, or capture a climax frame for `cover.html` with `render.mjs hero "$P" --chapter c01` and spot-check visuals with `render.mjs frames "$P" --chapter c01`.
 
 ## 4. Build and deliver the complete film
 
