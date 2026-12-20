@@ -28,13 +28,6 @@ SR = 44100
 SKILL_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = Path(os.environ.get("TEACH_RENDER_CACHE", str(Path.home() / ".cache" / "teach-render")))
 
-ARCHETYPE_DEFAULT_BGM = {
-    "obsidian-line": "calm_ambient",
-    "swiss-paper": "clean_minimal",
-    "luminous-math": "calm_ambient",
-}
-
-
 def norm_tok(s: str) -> str:
     return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", s.lower())
 
@@ -112,8 +105,8 @@ def resolve_sfx_time(cue: dict, spec: dict, fps: int) -> float:
         matched = resolve_word_phrase_time(cue, s[5:])
         if matched is not None:
             return max(0.0, matched + offset)
-        return max(0.0, float(cue["start"]) + offset)
-    return max(0.0, float(cue["start"]) + offset)
+        raise ValueError(f"Missing Foley word anchor {s} in beat {cue['id']}")
+    raise ValueError(f"Unknown Foley timing: {s}")
 
 
 def decode_mono_float32(path: Path) -> "np.ndarray":
@@ -171,13 +164,13 @@ def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float)
             cat = str(ev.get("type", "")).strip().lower()
             variants = manifest.get(cat)
             if not variants:
-                continue
+                raise ValueError(f"Unknown Foley type {cat!r} on beat {bid}")
             vi = rot_idx.get(cat, 0) % len(variants)
             rot_idx[cat] = vi + 1
             meta = variants[vi]
             clip_path = sfx_dir / meta["file"]
             if not clip_path.exists():
-                continue
+                raise FileNotFoundError(clip_path)
             samples = decode_mono_float32(clip_path)
 
             target_t = resolve_sfx_time(cue, ev, fps)
@@ -204,15 +197,13 @@ def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float)
 
 def choose_bgm(proj: Path, beats_doc: dict, explicit: str) -> Path | None:
     req = (explicit or str(beats_doc.get("bgm", ""))).strip()
-    if req.lower() == "none":
+    if not req or req.lower() == "none":
         return None
-    if req:
-        p = Path(req).expanduser()
-        if p.is_file():
-            return p
+    p = Path(req).expanduser()
+    if p.is_file():
+        return p
 
-    arch = str(beats_doc.get("archetype", "")).strip().lower()
-    stem_id = req or ARCHETYPE_DEFAULT_BGM.get(arch, "calm_ambient")
+    stem_id = req
 
     search_dirs = [proj / "assets" / "audio" / "bgm", CACHE_DIR / "bgm"]
     for d in search_dirs:

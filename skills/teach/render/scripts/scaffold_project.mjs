@@ -9,7 +9,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,8 +36,6 @@ const ARCHETYPES = {
     body: "'Inter', 'Noto Sans SC', sans-serif",
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
     fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
-    defaultLibs: [],
-    recommendedBgm: "calm_ambient",
   },
   "swiss-paper": {
     ground: "#F7F5F0",
@@ -56,8 +54,6 @@ const ARCHETYPES = {
     body: "'Inter', 'Noto Sans SC', sans-serif",
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
     fonts: ["InterTight-", "Inter-", "InstrumentSerif-", "JetBrainsMono-", "NotoSansSC-", "NotoSerifSC-"],
-    defaultLibs: [],
-    recommendedBgm: "clean_minimal",
   },
   "luminous-math": {
     ground: "#0B0D12",
@@ -76,8 +72,6 @@ const ARCHETYPES = {
     body: "'Inter', 'Noto Sans SC', sans-serif",
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
     fonts: ["InstrumentSerif-", "Inter-", "JetBrainsMono-", "NotoSerifSC-", "NotoSansSC-"],
-    defaultLibs: ["katex"],
-    recommendedBgm: "calm_ambient",
   },
 };
 
@@ -159,21 +153,21 @@ function copyArchetypeFonts(cacheFontsDir, dstFontsDir, prefixes) {
   return copiedFiles;
 }
 
-function copyRequestedVendors(cacheVendorDir, dstVendorDir, libs) {
-  mkdirSync(dstVendorDir, { recursive: true });
+function resolveVendors(cacheVendorDir, libs) {
   const wanted = new Set(["gsap.min.js"]);
   for (const lib of libs) {
-    for (const f of OPTIONAL_LIBS[lib] || []) wanted.add(f);
+    if (!Object.hasOwn(OPTIONAL_LIBS, lib)) throw new Error(`Unknown library: ${lib}`);
+    for (const f of OPTIONAL_LIBS[lib]) wanted.add(f);
   }
-  const copied = [];
   for (const fname of wanted) {
     const src = join(cacheVendorDir, fname);
-    if (existsSync(src)) {
-      copyFileSync(src, join(dstVendorDir, fname));
-      copied.push(fname);
+    if (!existsSync(src)) throw new Error(`Missing ${src}. Run scripts/setup_env.sh first.`);
+    if (fname === "katex.min.css") {
+      const fonts = readFileSync(src, "utf8").match(/fonts\/KaTeX_[\w-]+\.woff2/g) || [];
+      for (const font of fonts) wanted.add(font);
     }
   }
-  return copied;
+  return [...wanted];
 }
 
 function applyTokens(html, palette, width, height, title, isPortrait) {
@@ -194,7 +188,8 @@ function applyTokens(html, palette, width, height, title, isPortrait) {
     .replaceAll("#34d399", palette.success)
     .replaceAll("#FB7185", palette.error)
     .replaceAll("#fb7185", palette.error)
-    .replaceAll("Mechanism Explained", title.replace(/"/g, "&quot;"));
+    .replaceAll("Mechanism Explained", () => JSON.stringify(title).slice(1, -1)
+      .replaceAll("&", "&amp;").replaceAll("'", "&#39;").replaceAll('"', "&quot;"));
 
   out = out
     .replace(/--color-flip-ground:\s*[^;]+;/g, `--color-flip-ground: ${palette.flipGround};`)
@@ -224,6 +219,11 @@ function main() {
   const width = isPortrait ? 1080 : 1920;
   const height = isPortrait ? 1920 : 1080;
 
+  if (existsSync(join(projectDir, "index.html"))) {
+    throw new Error("Project already has an index.html. Edit it in place; scaffold only a new project.");
+  }
+  const vendorDir = join(CACHE_DIR, "vendor");
+  const copiedVendors = resolveVendors(vendorDir, opts.libs);
   if (!existsSync(projectDir)) {
     mkdirSync(dirname(projectDir), { recursive: true });
     execFileSync("hyperframes", ["init", projectDir, "--skip-skills"], { stdio: "inherit" });
@@ -241,16 +241,15 @@ function main() {
   }
 
   // Copy only archetype-required fonts & requested offline libraries
-  const requestedLibs = [...new Set([...palette.defaultLibs, ...opts.libs])];
   const copiedFonts = copyArchetypeFonts(join(CACHE_DIR, "fonts"), join(projectDir, "assets", "fonts"), palette.fonts);
-  const copiedVendors = copyRequestedVendors(join(CACHE_DIR, "vendor"), join(projectDir, "assets", "vendor"), requestedLibs);
-  if (copiedVendors.length === 0) {
-    console.warn(`WARN: Offline vendor cache missing at ${join(CACHE_DIR, "vendor")}. Run scripts/setup_env.sh first.`);
+  for (const file of copiedVendors) {
+    const dest = join(projectDir, "assets", "vendor", file);
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(join(vendorDir, file), dest);
   }
-
   // Only declare Inter Tight in CSS font stack when its offline woff2 is cached (avoids compiler warning)
   const effectivePalette = { ...palette };
-  if (!copiedFonts.some((f) => f.startsWith("InterTight-"))) {
+  if (effectivePalette.display.includes("Inter Tight") && !copiedFonts.some((f) => f.startsWith("InterTight-"))) {
     effectivePalette.display = effectivePalette.display.replace(/'Inter Tight',\s*/g, "");
     if (!effectivePalette.display.includes("'Inter'")) {
       effectivePalette.display = `'Inter', ${effectivePalette.display}`;
@@ -259,10 +258,13 @@ function main() {
 
   // Write minimalist starter shells tailored to aspect & archetype
   const rigDir = join(SKILL_DIR, "assets", "rig");
-  const indexHtml = applyTokens(readFileSync(join(rigDir, "index-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
+  let indexHtml = applyTokens(readFileSync(join(rigDir, "index-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
   const sceneHtml = applyTokens(readFileSync(join(rigDir, "scene-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
   const coverHtml = applyTokens(readFileSync(join(rigDir, "cover-shell.html"), "utf8"), effectivePalette, width, height, opts.title, isPortrait);
 
+  if (opts.libs.includes("katex")) {
+    indexHtml = indexHtml.replace("</head>", '<link rel="stylesheet" href="assets/vendor/katex.min.css" />\n    <script src="assets/vendor/katex.min.js"></script>\n  </head>');
+  }
   writeFileSync(join(projectDir, "index.html"), indexHtml);
   mkdirSync(join(projectDir, "compositions"), { recursive: true });
   if (!existsSync(join(projectDir, "compositions", "s01-main.html"))) {
@@ -284,7 +286,7 @@ function main() {
         {
           assertions: [
             { kind: "staysInFrame", selector: ".scene-hero" },
-            { kind: "keepsMoving", withinSelector: "#root" },
+            { kind: "appearsBy", selector: ".scene-hero", bySec: 0.3 },
           ],
         },
         null,
@@ -302,7 +304,7 @@ function main() {
         width,
         height,
         archetype: opts.archetype,
-        recommendedBgm: palette.recommendedBgm,
+        recommendedBgm: "none",
         fontsCopied: copiedFonts.length,
         vendorsCopied: copiedVendors,
       },

@@ -1,109 +1,102 @@
-<!-- Golden Pattern 1: One-Stage Mechanism with Contact, Delayed Arrowhead, and Camera Reframe
-     - Zero cards, zero cuts: geometry grows directly on the ground and reframes via #camera-stage.
-     - Arrowhead appears only when path draw finishes; carrier travels via getPointAtLength; contact triggers visible state change. -->
+<!-- 16:9 / obsidian-line. Read and next-write start at slot 0. No reads, eight writes.
+     Same camera and pointer positions in the opening and payoff: only occupancy differs.
+     Three beats: b01 both zero; b02 seven writes; b03 wrap, compare the count. -->
 <template>
   <style>
-    #root {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      background: var(--color-ground, #09090b);
-      color: var(--color-ink, #fafafa);
-      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
-    }
-    #camera-stage {
-      position: absolute;
-      inset: 0;
-      transform-origin: 960px 540px;
-    }
-    .stage-title {
-      position: absolute;
-      left: 160px;
-      top: 96px;
-      font-family: var(--font-display, 'Inter Tight', 'Noto Sans SC', sans-serif);
-      font-size: 64px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-    }
-    .node-label {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
-      font-size: 30px;
-      font-weight: 600;
-      fill: var(--color-ink, #fafafa);
-    }
-    .muted-label {
-      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
-      font-size: 28px;
-      font-weight: 500;
-      fill: var(--color-muted, #a1a1aa);
-    }
+    #root { position:absolute; inset:0; overflow:hidden; background:#111214; color:#faf9f6;
+      font-family:var(--font-body); font-variant-numeric:tabular-nums; }
+    #status { position:absolute; left:154px; top:240px; font:800 156px/1 var(--font-display);
+      letter-spacing:-.035em; }
+    #pointers { position:absolute; left:160px; top:495px; display:grid;
+      grid-template-columns:325px 80px; gap:28px 0; font:600 68px/1.16 var(--font-mono); }
+    #pointers .writer { color:#ff6842; }
+    #buffer { position:absolute; inset:0; width:100%; height:100%; }
+    #cells text { text-anchor:middle; font:700 56px var(--font-mono); }
+    #count { fill:#faf9f6; font:800 120px var(--font-display); letter-spacing:-.04em; }
+    #capacity { fill:#a7abb4; font:600 56px var(--font-body); }
   </style>
-
   <div id="root" data-composition-id="s01-main" data-width="1920" data-height="1080">
-    <div id="s01-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="3" data-layout-ignore="true"></div>
-    <div id="camera-stage">
-      <div id="s01-title" class="stage-title scene-hero">One request. One lock.</div>
-
-      <svg viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0;">
-        <!-- Hairline paths (strokeDashoffset=110 hidden until drawn) -->
-        <path id="s01-edge-1" d="M 380 560 L 860 560" fill="none" stroke="var(--color-hairline, #2e2e35)" stroke-width="4" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
-        <polygon id="s01-arrow-1" points="860,560 842,550 842,570" fill="var(--color-ink, #fafafa)" opacity="0" />
-
-        <path id="s01-edge-2" d="M 1060 560 L 1520 560" fill="none" stroke="var(--color-accent, #ff4d2e)" stroke-width="5" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
-        <polygon id="s01-arrow-2" points="1520,560 1502,550 1502,570" fill="var(--color-accent, #ff4d2e)" opacity="0" />
-
-        <!-- Minimalist geometric actors (circles/lines directly on canvas — no rounded SaaS cards) -->
-        <g id="s01-node-a">
-          <circle cx="300" cy="560" r="68" fill="none" stroke="var(--color-ink, #fafafa)" stroke-width="3" />
-          <text x="300" y="570" text-anchor="middle" class="node-label">REQ</text>
-          <text x="300" y="676" text-anchor="middle" class="muted-label">client</text>
-        </g>
-
-        <g id="s01-node-b" opacity="0">
-          <circle id="s01-lock-ring" cx="960" cy="560" r="88" fill="none" stroke="var(--color-ink, #fafafa)" stroke-width="3" />
-          <circle id="s01-impact-ring" cx="960" cy="560" r="88" fill="none" stroke="var(--color-accent, #ff4d2e)" stroke-width="4" opacity="0" />
-          <text x="960" y="570" text-anchor="middle" class="node-label">CAS</text>
-          <text id="s01-lock-val" x="960" y="694" text-anchor="middle" class="muted-label">v = 1</text>
-        </g>
-
-        <g id="s01-node-c" opacity="0">
-          <circle cx="1600" cy="560" r="68" fill="none" stroke="var(--color-success, #34d399)" stroke-width="4" />
-          <text x="1600" y="570" text-anchor="middle" class="node-label">OK</text>
-          <text x="1600" y="676" text-anchor="middle" class="muted-label">commit</text>
-        </g>
-
-        <!-- Moving carrier dot -->
-        <circle id="s01-packet" cx="380" cy="560" r="14" fill="var(--color-accent, #ff4d2e)" opacity="0" />
-      </svg>
+    <div id="status">Empty.</div>
+    <div id="pointers">
+      <span>read</span><span>0</span>
+      <span class="writer">write</span><span class="writer" id="write">0</span>
     </div>
+    <svg id="buffer" viewBox="0 0 1920 1080">
+      <g transform="translate(1190 470)">
+        <g id="cells" class="scene-hero"></g>
+        <!-- Inner white index = read; outer orange index = next write. -->
+        <path d="M-23 -131 L0 -165 L23 -131Z" fill="#faf9f6"/>
+        <path id="needle" d="M-26 -32 H26 L0 10Z" fill="#ff6842"/>
+        <text id="count" x="-18" y="46" text-anchor="end">0</text>
+        <text id="capacity" x="6" y="41">/ 8</text>
+      </g>
+    </svg>
   </div>
-
   <script>
     (function () {
-      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-main") : null;
+      const clock = window.__CLOCK__.forScene("s01-main");
       const tl = gsap.timeline({ paused: true });
-      const T = (id, d) => (clock ? clock.T(id, d) : (d || 0));
-
-      // Frame 0 already shows node A + title; grow the stage causally.
-      window.HFMotion.drawPath(tl, "#s01-edge-1", T("b01", 0.5), { duration: 0.45, arrowhead: "#s01-arrow-1" });
-      window.HFMotion.popNode(tl, "#s01-node-b", T("b01", 0.9), { duration: 0.3 });
-
-      // Contact: carrier travels along edge 1 and strikes CAS ring, triggering pulse + state update
-      const hitAt = window.HFMotion.travelAlongPath(tl, "#s01-packet", "#s01-edge-1", T("b02", 0.1), { duration: 0.55 });
-      tl.fromTo(
-        "#s01-impact-ring",
-        { autoAlpha: 0.95, scale: 1, transformOrigin: "960px 560px" },
-        { autoAlpha: 0, scale: 1.48, duration: 0.45, ease: "expo.out", immediateRender: false },
-        hitAt
-      );
-      tl.to("#s01-lock-ring", { attr: { stroke: "var(--color-accent, #ff4d2e)" }, duration: 0.16 }, hitAt);
-
-      // Smooth reframe right to reveal commit node, then pull back to full view
-      window.HFMotion.drawPath(tl, "#s01-edge-2", T("b03", 0.1), { duration: 0.45, arrowhead: "#s01-arrow-2" });
-      window.HFMotion.popNode(tl, "#s01-node-c", T("b03", 0.45), { duration: 0.32 });
-      window.HFMotion.travelAlongPath(tl, "#s01-packet", "#s01-edge-2", T("b03", 0.55), { duration: 0.55, hideOnArrive: true });
-      window.HFMotion.cameraReframe(tl, "#camera-stage", { scale: 0.92, x: 0, y: 12 }, T("b03", 1.2), { role: "pull" });
-
+      const cellRoot = document.getElementById("cells");
+      const n = 8, step = 2 * Math.PI / n, squash = .61;
+      function point(r, a) { return [r * Math.sin(a), -r * Math.cos(a) * squash]; }
+      function svg(parent, tag, attrs) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
+        parent.appendChild(el);
+        return el;
+      }
+      // Split the ring into eight real annular sectors. Extrude back to front once,
+      // then lift the filled sectors instead of redrawing the SVG on every seek.
+      const slots = [];
+      for (const i of [0, 7, 1, 6, 2, 5, 3, 4]) {
+        const a = i * step, l = a - step/2 + .019, r = a + step/2 - .019;
+        const face = `M${point(509,l)} A509 ${509*squash} 0 0 1 ${point(509,r)}
+          L${point(275,r)} A275 ${275*squash} 0 0 0 ${point(275,l)}Z`;
+        const slot = svg(cellRoot, "g", {});
+        const wall = svg(slot, "g", {fill:"#25272d"});
+        // The lower face and the four connecting skirts form a single solid.
+        svg(wall, "path", {d:face, transform:"translate(0 74)"});
+        for (const radius of [275,509]) {
+          const start = point(radius,l), end = point(radius,r);
+          const arc = `A${radius} ${radius*squash} 0 0`;
+          svg(wall, "path", {d:`M${start} ${arc} 1 ${end} v74 ${arc} 0 ${start[0]},${start[1]+74}Z`});
+        }
+        for (const angle of [l,r]) {
+          const inner = point(275,angle);
+          svg(wall, "path", {d:`M${inner} L${point(509,angle)} v74 L${inner[0]},${inner[1]+74}Z`});
+        }
+        const lid = svg(slot, "path", {d:face, "stroke-width":3});
+        const [x,y] = point(392,a);
+        const label = svg(slot, "text", {x, y:y+19});
+        label.textContent = i;
+        slots[i] = {slot, wall, lid, label};
+      }
+      const state = {writes:0};
+      function draw() {
+        const k = Math.round(state.writes);
+        const a = step * state.writes;
+        const [px,py] = point(589,a);
+        document.getElementById("status").textContent = k === 0 ? "Empty." : k === n ? "Full." : "Filling.";
+        document.getElementById("count").textContent = k;
+        document.getElementById("write").textContent = k % n;
+        document.getElementById("needle").setAttribute("transform",
+          `translate(${px} ${py + 66*Math.max(0,-Math.cos(a))}) rotate(${360*state.writes/n})`);
+        slots.forEach(({slot,wall,lid,label}, i) => {
+          const used = i < k;
+          const lift = Math.min(1, Math.max(0, state.writes - i));
+          slot.setAttribute("transform", `translate(0 ${-38*lift})`);
+          wall.setAttribute("fill", used ? "#a4361b" : "#25272d");
+          lid.setAttribute("fill", used ? "#ff6842" : "#373a42");
+          lid.setAttribute("stroke", used ? "#ff906e" : "#686d79");
+          label.setAttribute("fill", used ? "#171411" : "#faf9f6");
+        });
+      }
+      draw();
+      // Land on the last word of the instruction, before the next caption gives the result.
+      // When localizing the narration, replace the word anchor with its spoken equivalent.
+      const begin = clock.T("b02"), seven = clock.B("b02", "reading", 0);
+      tl.to(state, {writes:7, duration:Math.max(.2, seven-begin), ease:"none", onUpdate:draw}, begin);
+      tl.to(state, {writes:8, duration:.66, ease:"power2.inOut", onUpdate:draw}, clock.T("b03", 0.12));
       window.__timelines = window.__timelines || {};
       window.__timelines["s01-main"] = tl;
     })();

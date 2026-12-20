@@ -1,145 +1,137 @@
-<!-- Golden Pattern 4: Minimalist 3Blue1Brown Geometric Morph + Color-Linked Formula + Optional Hairline Countdown
-     - Discrete bars refine directly into a smooth continuous curve on one flat charcoal canvas (no containers).
-     - Color carries strict variable meaning across geometry and equation symbols. -->
+<!-- 16:9 / swiss-paper. The same seven measurements fit two different sine waves.
+     b01 ask about dots; b02 trace 1 Hz; b03 trace 7 Hz; b04 first interval at 1 Hz;
+     b05 same at 7 Hz; b06 return and propose an extra probe; b07 compare heights.
+     At t=k/6 the phases differ by 2*pi*k. At t=1/4 the values are +1 and -1. -->
 <template>
   <style>
-    #root {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      background: var(--color-ground, #0b0d12);
-      color: var(--color-ink, #f4f6fa);
-      font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
-    }
-    .formula-bar {
-      position: absolute;
-      left: 160px;
-      right: 160px;
-      top: 108px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      font-family: var(--font-serif, 'Instrument Serif', 'Noto Serif SC', serif);
-      font-size: 86px;
-      font-weight: 400;
-      letter-spacing: 0.01em;
-    }
-    .var-a { color: var(--color-accent, #4fd1ff); display: inline-block; }
-    .var-b { color: var(--color-accent-2, #ffd166); display: inline-block; }
-    .var-c { color: var(--color-success, #4ade80); display: inline-block; }
-    .hold-ring {
-      position: absolute;
-      right: 140px;
-      top: 104px;
-      width: 112px;
-      height: 112px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-    }
-    .hold-num {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
-      font-size: 44px;
-      font-weight: 700;
-      color: var(--color-accent-2, #ffd166);
-    }
+    #root { position:absolute; inset:0; overflow:hidden; background:#f7f5ef; color:#16191f;
+      font:800 136px/1 var(--font-display); letter-spacing:-.05em; }
+    #plot, #detail { position:absolute; inset:0; width:100%; height:100%; }
+    #plot text, #detail text { letter-spacing:-.02em; font:600 56px var(--font-body); }
+    #detail .frequency { font:800 100px var(--font-display); }
+    #slow-key, #unknown, #fast-key, #rate { position:absolute; top:102px; }
+    #slow-key, #unknown { left:166px; }
+    #slow-key { color:#234de2; opacity:0; }
+    #fast-key { left:565px; color:#cf3816; opacity:0; }
+    #rate { opacity:0; top:165px; right:166px; font:600 56px/1 var(--font-body); letter-spacing:-.03em; }
   </style>
-
-  <div id="root" data-composition-id="s01-math" data-width="1920" data-height="1080">
-    <div id="mm-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="3" data-layout-ignore="true"></div>
-    <div class="formula-bar scene-hero">
-      <span id="mm-lhs" class="var-a">Area</span>
-      <span style="opacity:0.55;">=</span>
-      <span id="mm-sum" class="var-b" style="opacity:0;">&Sigma; f(x)&thinsp;&Delta;x</span>
-      <span id="mm-arrow" style="opacity:0;">&rarr;</span>
-      <span id="mm-int" class="var-c" style="opacity:0;">&int; f(x)&thinsp;dx</span>
-    </div>
-
-    <!-- Optional minimal hairline Pause-to-Guess ring (zero card chrome) -->
-    <div id="mm-hold" class="hold-ring" data-hold="true">
-      <svg width="112" height="112" viewBox="0 0 112 112" style="position:absolute;inset:0;transform:rotate(-90deg);">
-        <circle cx="56" cy="56" r="48" fill="none" stroke="var(--color-hairline, #2a3040)" stroke-width="4" />
-        <circle id="mm-ring" cx="56" cy="56" r="48" fill="none" stroke="var(--color-accent-2, #ffd166)" stroke-width="4" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="0" stroke-linecap="round" />
+  <div id="root" data-composition-id="s01-main" data-width="1920" data-height="1080">
+    <div id="overview">
+      <div id="unknown">? Hz</div>
+      <div id="slow-key">1 Hz</div><div id="fast-key">7 Hz</div>
+      <div id="rate">Every 1/6 s</div>
+      <svg id="plot" viewBox="0 0 1920 1080" fill="currentColor">
+        <g id="guides" stroke="#cac9c2" stroke-width="3"></g>
+        <path id="interval" d="M170 300v-32H433.333v32" fill="none" stroke="#16191f" stroke-width="7" opacity="0"/>
+        <path d="M170 557H1750" stroke="#868680" stroke-width="3"/>
+        <g fill="none" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+          <path id="slow" stroke="#234de2"/>
+          <path id="fast" stroke="#cf3816"/>
+        </g>
+        <g id="samples" class="scene-hero" stroke="#f7f5ef" stroke-width="6"></g>
+        <text x="170" y="884">0 s</text>
+        <text x="1750" y="884" text-anchor="end">1 s</text>
+        <g id="probe" opacity="0">
+          <path id="gap" stroke="#16191f" stroke-width="6"/>
+          <circle id="plus" r="22" fill="#234de2" stroke="#f7f5ef" stroke-width="6" opacity="0"/>
+          <circle id="minus" r="22" fill="#cf3816" stroke="#f7f5ef" stroke-width="6" opacity="0"/>
+          <text id="probe-time" y="884" text-anchor="middle">1/4 s</text>
+        </g>
       </svg>
-      <div id="mm-count" class="hold-num">3</div>
     </div>
-
-    <svg id="mm-svg" viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0;">
-      <line x1="240" y1="840" x2="1680" y2="840" stroke="var(--color-hairline, #2a3040)" stroke-width="2.5" />
-      <line x1="240" y1="300" x2="240" y2="840" stroke="var(--color-hairline, #2a3040)" stroke-width="2.5" />
-      <g id="mm-bars"></g>
-      <path id="mm-curve" fill="none" stroke="var(--color-success, #4ade80)" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
+    <svg id="detail" viewBox="0 0 1920 1080" opacity="0" fill="currentColor">
+      <text x="850" y="127" text-anchor="middle">0 s</text>
+      <text x="1690" y="127" text-anchor="middle">1/6 s</text>
+      <path d="M850 162V885 M1690 162V885" stroke="#aaa9a2" stroke-width="3"/>
     </svg>
   </div>
-
   <script>
     (function () {
-      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-math") : null;
-      const tl = gsap.timeline({ paused: true });
-      const T = (id, d) => (clock ? clock.T(id, d) : (d || 0));
-
-      const NS = "http://www.w3.org/2000/svg";
-      const barsG = document.getElementById("mm-bars");
-      const curveEl = document.getElementById("mm-curve");
-      const X0 = 260, X1 = 1640, Y0 = 840, H = 460;
-
-      function f(u) {
-        return 0.18 + 0.72 * Math.sin(u * Math.PI * 0.85) + 0.1 * u;
+      const clock = window.__CLOCK__.forScene("s01-main");
+      const tl = gsap.timeline({paused:true});
+      const byId = id => document.getElementById(id);
+      function svg(parent, tag, attrs, text = '') {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+        el.textContent = text;
+        parent.appendChild(el);
+        return el;
       }
-
-      // Build continuous curve once
-      let dCurve = "";
-      for (let i = 0; i <= 80; i++) {
-        const u = i / 80;
-        const x = X0 + (X1 - X0) * u;
-        const y = Y0 - H * f(u);
-        dCurve += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
+      const phase = (t,f) => 2*Math.PI*f*t;
+      const x = t => 170 + 1580*t, y = (t,f) => 557 - 246*Math.sin(phase(t,f));
+      for (let k=0; k<=6; k++) {
+        const t = k/6;
+        svg(byId('guides'), 'path', {d:`M${x(t)} 303V811`,opacity:0});
+        svg(byId('samples'), 'circle', {cx:x(t),cy:y(t,1),r:20});
       }
-      curveEl.setAttribute("d", dCurve);
+      // Reveal by elapsed time, not by arc length: each dot must land on its reading.
+      function trace(id,f,start,end) {
+        const state = {t:0};
+        const path = Array.from({length:841}, (_,i) => (i ? 'L' : 'M') + x(i/840) + ',' + y(i/840,f));
+        tl.to('#'+id+'-key', {opacity:1, duration:.2}, start);
+        tl.to(state, {t:1,duration:end-start,ease:'none',onUpdate() {
+          byId(id).setAttribute('d',path.slice(0,1+Math.round(840*state.t)).join(''));
+        }},start);
+      }
+      tl.to('#rate',{opacity:1,duration:.25},clock.T("b02"));
+      tl.to('#guides path',{opacity:1,duration:.15,stagger:.18},clock.T("b02"));
+      const slowAt = clock.P("b02", 0.38);
+      tl.to('#unknown',{opacity:0,duration:.16},slowAt-.16);
+      trace('slow',1,slowAt,clock.S("b02", -0.34));
+      trace('fast',7,clock.T("b03"),clock.S("b03", -0.34));
 
-      // Pure seek-safe Riemann bar refinement: 4 -> 12 -> 48 slices
-      function drawBars(count, alpha) {
-        const n = Math.max(4, Math.round(count));
-        barsG.innerHTML = "";
-        const w = (X1 - X0) / n;
-        for (let i = 0; i < n; i++) {
-          const u = (i + 0.5) / n;
-          const h = H * f(u);
-          const r = document.createElementNS(NS, "rect");
-          r.setAttribute("x", (X0 + i * w + 1).toFixed(1));
-          r.setAttribute("y", (Y0 - h).toFixed(1));
-          r.setAttribute("width", Math.max(2, w - 2).toFixed(1));
-          r.setAttribute("height", h.toFixed(1));
-          r.setAttribute("fill", "var(--color-accent-2, #ffd166)");
-          r.setAttribute("fill-opacity", String(alpha));
-          barsG.appendChild(r);
+      // A close-up explains the coincidence instead of merely announcing it.
+      // Each arm tip and its time trace share the same height, even mid-turn.
+      function oscillator(f,cy,color,id,start,end) {
+        const row = svg(byId('detail'),'g',{transform:`translate(0 ${cy})`,fill:color});
+        svg(row,'text',{class:'frequency',x:115,y:-8},f+' Hz');
+        const turns = svg(row,'g',{opacity:0});
+        svg(turns,'text',{id:'turn-'+id,x:120,y:75},f+'/6');
+        svg(turns,'text',{x:227,y:75},f === 1 ? 'turn' : 'turns');
+        svg(row,'circle',{cx:565,cy:0,r:153,fill:'none',stroke:'#b5b4ae','stroke-width':5});
+        svg(row,'path',{d:'M412 0H1690',stroke:'#aaa9a2','stroke-width':3});
+        const arm = svg(row,'path',{stroke:color,'stroke-width':11});
+        const line = svg(row,'path',{stroke:color,'stroke-width':4,'stroke-dasharray':'11 10'});
+        const path = svg(row,'path',{stroke:color,'stroke-width':10,fill:'none','stroke-linejoin':'round'});
+        const tip = svg(row,'circle',{r:17});
+        const dot = svg(row,'circle',{r:18,fill:'#16191f'});
+        const state = {u:0};
+        const height = u => -153*Math.sin(phase(u/6,f));
+        const points = Array.from({length:241},(_,i)=>`${850+840*i/240},${height(i/240)}`);
+        function draw() {
+          const u = state.u, h = height(u), px = 565+153*Math.cos(phase(u/6,f)), tx = 850+840*u;
+          arm.setAttribute('d',`M565 0L${px} ${h}`);
+          tip.setAttribute('cx',px); tip.setAttribute('cy',h);
+          line.setAttribute('d',`M${px} ${h}H${tx}`);
+          path.setAttribute('d','M'+points.slice(0,1+Math.floor(240*u)).join(' ')+` L${tx} ${h}`);
+          dot.setAttribute('cx',tx); dot.setAttribute('cy',h);
+          turns.setAttribute('opacity',u===1 ? 1 : 0);
         }
+        draw();
+        tl.to(state,{u:1,duration:end-start,ease:'none',onUpdate:draw},start);
       }
+      const zoom = clock.T("b04"), back = clock.T("b06");
+      tl.to('#interval',{opacity:1,duration:.18},zoom-.65);
+      tl.set('#overview',{opacity:0},zoom).set('#detail',{opacity:1},zoom);
+      tl.set('#interval',{opacity:0},zoom);
+      oscillator(1,320,'#234de2','blue',clock.P("b04", 0.36),clock.S("b04", -0.45));
+      oscillator(7,716,'#cf3816','red',clock.T("b05"),clock.P("b05", 0.56));
+      tl.set('#detail',{opacity:0},back).set('#overview',{opacity:1},back);
+      const t = 1/4;
+      byId('gap').setAttribute('d', `M${x(t)} ${y(t,1)}V${y(t,7)}`);
+      byId('probe-time').setAttribute('x', x(t));
+      for (const [id,f] of [['plus',1],['minus',7]]) {
+        byId(id).setAttribute('cx',x(t)); byId(id).setAttribute('cy',y(t,f));
+      }
+      tl.to('#probe',{opacity:1,duration:.24},clock.P("b06", 0.33));
+      tl.to(['#slow','#fast','#samples'],{opacity:.46,duration:.32},clock.T("b07"));
+      tl.to('#plus',{opacity:1,duration:.18},clock.T("b07", 0.12));
+      tl.to('#minus',{opacity:1,duration:.18},clock.P("b07", 0.19));
 
-      drawBars(5, 0.32);
-
-      // Reveal discrete sum, morph bars smoothly finer, then trace continuous integral curve
-      window.HFMotion.blurReveal(tl, "#mm-sum", T("b01", 0.6), { duration: 0.28, immediateRender: false });
-
-      const morphProxy = { n: 5, a: 0.32 };
-      tl.to(
-        morphProxy,
-        {
-          n: 48,
-          a: 0.16,
-          duration: 1.4,
-          ease: "expo.inOut",
-          onUpdate: function () { drawBars(morphProxy.n, morphProxy.a); },
-        },
-        T("b02", 0.1)
-      );
-      window.HFMotion.drawPath(tl, "#mm-curve", T("b02", 0.9), { duration: 0.7 });
-      window.HFMotion.blurReveal(tl, ["#mm-arrow", "#mm-int"], T("b02", 1.1), { duration: 0.26, stagger: 0.08, immediateRender: false });
-
+      // Bring back the actual observations on the closing clause.
+      tl.to('#samples',{opacity:1,duration:.3},clock.P("b07", 0.44));
       window.__timelines = window.__timelines || {};
-      window.__timelines["s01-math"] = tl;
+      window.__timelines['s01-main'] = tl;
     })();
   </script>
 </template>

@@ -62,7 +62,7 @@
         position: absolute;
         left: 160px;
         right: 160px;
-        bottom: 56px;
+        bottom: 50px;
         z-index: 20;
         display: flex;
         justify-content: center;
@@ -77,34 +77,19 @@
         background: var(--caption-bg);
         color: var(--caption-ink);
         font-family: var(--font-body);
-        font-size: 36px;
+        font-size: 50px;
         font-weight: 600;
         line-height: 1.32;
         letter-spacing: -0.01em;
         padding: 10px 24px;
-        border-radius: 6px;
         text-align: center;
         max-width: 1480px;
         opacity: 0;
       }
       body.portrait #caption-line {
+        padding: 10px 16px;
         font-size: 40px;
         max-width: 920px;
-      }
-      #progress-track {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 3px;
-        background: transparent;
-        z-index: 30;
-      }
-      #progress-fill {
-        width: 100%;
-        height: 100%;
-        background: var(--color-accent);
-        transform-origin: 0% 50%;
       }
     </style>
     <script src="assets/vendor/gsap.min.js"></script>
@@ -122,7 +107,7 @@
       data-height="1080"
       data-fps="30"
     >
-      <!-- Single continuous stage (add sequential hosts on track 1 only on true world changes) -->
+      <!-- Add sequential hosts on track 1 for distinct viewpoints or hard cuts -->
       <div
         id="s01-main"
         class="clip scene-host"
@@ -139,11 +124,6 @@
       <!-- Theme-aware minimal caption rail (track 2) driven deterministically from __BEATS_DATA__ -->
       <div id="caption-rail" data-layout-allow-caption-zone="true">
         <div id="caption-line"></div>
-      </div>
-
-      <!-- Hairline global progress bar -->
-      <div id="progress-track" data-layout-ignore="true">
-        <div id="progress-fill"></div>
       </div>
 
       <!-- Mastered audio mix (voice + real CC0 Foley + optional ducked BGM at -14 LUFS) -->
@@ -168,13 +148,6 @@
         const captions = (window.__BEATS_DATA__ && window.__BEATS_DATA__.captions) || [];
 
         const tl = gsap.timeline({ paused: true });
-        tl.fromTo(
-          "#progress-fill",
-          { scaleX: 0 },
-          { scaleX: 1, duration: totalDur, ease: "none" },
-          0
-        );
-
         function updateCaption(t) {
           if (!captionLine || captions.length === 0) return;
           let active = null;

@@ -1,4 +1,4 @@
-<!-- Golden Pattern 2: Minimalist Growth Curve with Dynamic Axis Rescale + Giant Tabular Counter
+<!-- Technique only: Minimalist Growth Curve with Dynamic Axis Rescale + Giant Tabular Counter
      - Inspired by architectural editorial charts: pure flat ground, one bold curve, 156px tabular counter.
      - Pure function of seekable timeline time t: when the curve explodes, yMax(t) rescales smoothly so the viewer FEELS the magnitude jump. -->
 <template>
@@ -20,7 +20,7 @@
       gap: 6px;
     }
     .counter-label {
-      font-size: 32px;
+      font-size: 54px;
       font-weight: 600;
       color: var(--color-muted, #52525b);
     }
@@ -35,7 +35,7 @@
     }
     .tick-label {
       font-family: var(--font-mono, 'JetBrains Mono', monospace);
-      font-size: 28px;
+      font-size: 52px;
       fill: var(--color-muted, #52525b);
     }
   </style>
@@ -43,7 +43,7 @@
   <div id="root" data-composition-id="s01-curve" data-width="1920" data-height="1080">
     <div id="rc-mark-b01" class="clip" data-beat="b01" data-start="0" data-duration="4" data-layout-ignore="true"></div>
     <div class="counter-block scene-hero">
-      <div class="counter-label">Steps checked</div>
+      <div class="counter-label">Illustrative growth</div>
       <div id="rc-num" class="counter-num">1</div>
     </div>
 
@@ -70,7 +70,7 @@
       const areaEl = document.getElementById("rc-area");
       const dotEl = document.getElementById("rc-dot");
 
-      // Concrete deterministic curve: gentle rise then exponential surge
+      // Concrete deterministic curve: linear plus cubic; illustrative, not measured data
       function valueAt(u) {
         return 1 + 18 * u + (u > 0.5 ? 980 * Math.pow((u - 0.5) / 0.5, 3) : 0);
       }

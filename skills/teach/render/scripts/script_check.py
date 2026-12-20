@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Gate 1: Truth, cognitive load, minimalist expressiveness, and camera grammar validation.
+"""Gate 1: check a teaching plan, not the truth of its claims or its visual quality.
 
 Checks:
 - facts.md, SPEC.md, and beats.json exist and are non-empty.
 - Every beat has required structural fields (id, scene, act, layout, treatment, spoken/display).
 - One Thing per Term: termMap entries define worldObject + worldVerb; every onScreenTerm
   is mapped and spoken aloud by the time it appears; zero technical jargon in sentence 1.
-- Reality Map: validates realityMap entries (realThing, visualForm, invariant); advises
-  adding realityMap if omitted.
+- Reality Map: requires realityMap entries (realThing, visualForm, invariant).
 - Minimalist Expressiveness Floor (anti-slideshow without rigid variety-show bloat):
   * Static-card layouts <= 1/3 and never repeated adjacently.
   * Continuous single-stage layouts (one-stage, growing-diagram, shared-axis, reframe-stage)
     ARE allowed across consecutive beats so minimalist models can evolve smoothly without cuts.
-  * For >= 5-beat films: requires >= 2 distinct signature visual treatments and >= 1
-    continuous spatial transformation (morph, contact-mechanism, axis-rescale, polarity-flip,
+  * For >= 5-beat films: requires >= 1
+    state change or spatial transformation (state-trace, morph, contact-mechanism, axis-rescale,
     zoom-reframe, zoom-through, zoom-isolation).
   * Optional pause-guess beats must still provide pauseAfterSec >= 2.8.
 - Camera Grammar: blocks 3 consecutive inward zoom beats (push/punch) and flags excessive
@@ -42,12 +41,14 @@ CONTINUOUS_TRANSFORMS = {
     "morph",
     "contact-mechanism",
     "axis-rescale",
-    "polarity-flip",
+    "state-trace",
+    "controlled-comparison",
     "zoom-reframe",
     "zoom-through",
     "zoom-isolation",
 }
 SIGNATURE_TREATMENTS = CONTINUOUS_TRANSFORMS | {
+    "polarity-flip",
     "misconception-strike",
     "visual-stat-proof",
     "kinetic-statement",
@@ -92,7 +93,7 @@ def first_sentence(text: str) -> str:
 def count_units(text: str) -> tuple[int, int]:
     cjk = len(CJK_RE.findall(text))
     non_cjk = CJK_RE.sub(" ", text)
-    en_words = len([w for w in re.split(r"\s+", non_cjk.strip()) if w])
+    en_words = len(re.findall(r"[A-Za-z0-9_]+", non_cjk))
     return en_words, cjk
 
 
@@ -152,7 +153,7 @@ def main() -> int:
 
     # Validate Reality Map (isomorphic visual mapping)
     if not isinstance(reality_map, list) or len(reality_map) == 0:
-        add_review(
+        add_block(
             "missing_reality_map",
             "Add 'realityMap' entries ({realThing, visualForm, invariant}) so every visual keeps an isomorphic truth.",
         )
@@ -242,14 +243,29 @@ def main() -> int:
             nt = normalize(str(raw_term))
             if not nt:
                 continue
-            if mapped_terms and nt not in mapped_terms:
+            if nt not in mapped_terms:
                 add_block("unmapped_term", f"On-screen term '{raw_term}' is missing from termMap (One Thing per Term).", bid)
             if not silent and nt not in spoken_so_far_norm:
                 add_block("unspoken_screen_term", f"On-screen term '{raw_term}' appears before being spoken aloud.", bid)
 
+        # Optional tests for concrete readouts on the rendered landing frame.
+        expected = b.get("expectText", {})
+        if not isinstance(expected, dict) or any(
+            not re.fullmatch(r"#[A-Za-z_][\w-]*", key) or key == "#caption-line"
+            or not isinstance(value, str) or not value.strip() for key, value in expected.items()
+        ):
+            add_block("invalid_expect_text", 'Use expectText: {"#readout": "42"} with visible non-caption element IDs.', bid)
+
+        if idx == 0:
+            en, cjk = count_units(first_sentence(spoken))
+            if en / 3 + cjk / 5 > 3.5:
+                add_review("slow_hook", "Lead with a visible contradiction or prediction before the setup. Check the first 3s.", bid)
+        if len(b.get("sfx", [])) > 1:
+            add_review("busy_sound", "Keep only impacts that distinguish state changes, not every spoken term.", bid)
+
         # Pacing density check
         en_w, cjk_c = count_units(spoken)
-        if en_w > 34 or cjk_c > 68:
+        if en_w / 3 + cjk_c / 5 > 8:
             add_review("dense_beat", f"Beat '{bid}' has {en_w} EN words / {cjk_c} CJK chars; consider splitting into 2 beats.", bid)
 
         # Banned marketing hype check
@@ -285,17 +301,11 @@ def main() -> int:
 
     matched_signatures = sorted(treatments_seen & SIGNATURE_TREATMENTS)
     matched_transforms = sorted(treatments_seen & CONTINUOUS_TRANSFORMS)
-    if n >= 5:
-        if len(matched_transforms) < 1:
-            add_block(
-                "missing_spatial_transform",
-                f"Films with >= 5 beats require >= 1 continuous spatial transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
-            )
-        if len(matched_signatures) < 2:
-            add_block(
-                "low_visual_expressiveness",
-                f"Films with >= 5 beats require >= 2 distinct signature treatments (found {matched_signatures}).",
-            )
+    if n >= 5 and not matched_transforms:
+        add_block(
+            "missing_spatial_transform",
+            f"Films with >= 5 beats need one state change or transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
+        )
 
     report = {
         "ok": len(blocks) == 0,

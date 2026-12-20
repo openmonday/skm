@@ -646,3 +646,130 @@ print(json.dumps({
     assert.equal(wsJson.wordsync.missed[0].phrase, 'frozen');
   }
 });
+
+test('render worked example and each visual reference have auditable literal clocks', t => {
+  const project = temp(t, 'render-example-');
+  const skill = join(teach, 'render');
+  const guide = readFileSync(join(skill, 'references/story-and-pedagogy.md'), 'utf8');
+  const doc = JSON.parse(guide.match(/```json\n([\s\S]+?)\n```/)[1]);
+  writeFileSync(join(project, 'facts.md'), guide.match(/```python\n([\s\S]+?)\n```/)[1]);
+  writeFileSync(join(project, 'SPEC.md'), guide.match(/```text\n([\s\S]+?)\n```/)[1]);
+  writeFileSync(join(project, 'beats.json'), JSON.stringify(doc));
+  const result = spawnSync('python3', [script('render', 'script_check.py'), project], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout || result.stderr);
+  const trace = execFileSync('python3', [join(project, 'facts.md')], { encoding: 'utf8' });
+  assert.deepEqual(trace.trim().split('\n'), doc.beats.map(({ expectText }) => `0 ${expectText['#write']} ${expectText['#count']}`));
+
+  mkdirSync(join(project, 'assets'));
+  mkdirSync(join(project, 'compositions'));
+  const scene = join(project, 'compositions', 'scene.html');
+  const check = () => node(script('render', 'beat_compiler.mjs'), project, '--check', '--json');
+  const examples = join(skill, 'assets/examples');
+  for (const file of readdirSync(examples).filter(f => f.endsWith('.html'))) {
+    const html = readFileSync(join(examples, file), 'utf8');
+    const id = html.match(/data-composition-id="([^"]+)"/)[1];
+    const n = file === 'math-morph-stage.html' ? 7 : 3;
+    const beats = Array.from({ length: n }, (_, i) => ({
+      id: `b0${i + 1}`, scene: id, start: i * 3, end: i * 3 + 3, duration: 3,
+      spoken: file === 'one-stage-mechanism.html' ? doc.beats[i].spoken : '',
+    }));
+    writeFileSync(join(project, 'cues.json'), JSON.stringify({ beats, totalDuration: n * 3 }));
+    writeFileSync(scene, html);
+    const compiled = check();
+    assert.equal(compiled.status, 0, `${file}: ${compiled.stdout || compiled.stderr}`);
+    assert.ok(JSON.parse(compiled.stdout).anchorCheck.checkedCalls >= 2, file);
+  }
+  writeFileSync(scene, '<script>const T = id => clock.T(id); T("missing");</script>');
+  const opaque = check();
+  assert.equal(opaque.status, 1);
+  assert.equal(JSON.parse(opaque.stdout).anchorCheck.errors[0].kind, 'opaque_clock');
+});
+
+test('render review samples speech landings and holds; wrong and absent values fail even with matching captions', () => {
+  const result = spawnSync('python3', ['-B', '-c', `
+import runpy, sys
+r = runpy.run_path(sys.argv[1])
+cues = dict(fps=30, totalDuration=7, beats=[
+    dict(id='a',start=.25,speechEnd=2,end=2.4),
+    dict(id='b',start=2.4,speechEnd=5,end=7)])
+rows = r['sample_rows'](cues, set())
+assert rows[0][1][0] == 0
+assert rows[1] == ('b', [2.55,3.7,4.7,6.933]), rows
+assert r['sample_rows'](cues, {'b'}) == rows[1:]
+frame = dict(width=1920,height=1080,elements=[
+    dict(kind='text',selector='#value',label='7',box=[.2,.2,.25,.23]),
+    dict(kind='text',selector='#caption-line',label='8',box=[.2,.8,.25,.88])])
+audit = r['audit_landing']
+assert audit(frame, {'#value':'7'}) == (['7'], [])
+assert len(audit(frame, {'#value':'8','#missing':'8'})[1]) == 2
+`, script('render', 'review_frames.py')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('render rejects unverified speech and a poster that could register as a second root', t => {
+  const project = temp(t, 'render-evidence-');
+  const check = transcriptSource => {
+    const beats = [{ id: 'b01', start: 0, spoken: 'test', transcript: 'test', transcriptSource }];
+    writeFileSync(join(project, 'cues.json'), JSON.stringify({ beats }));
+    return spawnSync('python3', [script('render', 'heard_check.py'), project, '--json'], { encoding: 'utf8' });
+  };
+  const old = check(undefined);
+  assert.equal(old.status, 1);
+  assert.equal(JSON.parse(old.stdout).failures[0].code, 'unverified_transcript');
+  assert.equal(check('whisper-unprompted').status, 0);
+  writeFileSync(join(project, 'cover.html'), '<div data-composition-id="cover" data-no-timeline="true"></div>');
+  const cover = node(script('render', 'cover_render.mjs'), project);
+  assert.equal(cover.status, 1);
+  assert.match(cover.stderr, /remove data-composition-id/);
+});
+
+test('render carriers compensate SVG coordinates and avoid blur unless explicitly requested', () => {
+  const src = readFileSync(join(teach, 'render/assets/rig/motion-primitives.js'), 'utf8');
+  const window = {};
+  const positions = [], tweens = [];
+  new Function('window', 'gsap', src)(window, { set: (_, p) => positions.push(p) });
+  const tl = { fromTo: (_, a, b) => tweens.push(a, b), to() {} };
+  const polygon = { tagName: 'polygon', getBBox: () => ({ x: 80, y: 70, width: 40, height: 60 }) };
+  const path = { getTotalLength: () => 50, getPointAtLength: () => ({ x: 320, y: 220 }) };
+  const motion = window.HFMotion;
+  motion.travelAlongPath(tl, polygon, path, 0);
+  motion.travelAlongPath(tl, polygon, path, 0, { anchor: { x: 10, y: 10 } });
+  assert.deepEqual(positions, [{ x: 220, y: 120 }, { x: 310, y: 210 }]);
+  for (const fn of ['slamWord', 'blurReveal', 'exitClean']) motion[fn](tl, '#target', 0);
+  assert.ok(tweens.every(v => !('filter' in v)));
+  motion.blurReveal(tl, '#target', 0, { blur: 4 });
+  assert.equal(tweens.at(-2).filter, 'blur(4px)');
+});
+
+test('render keeps ASR independent, preserves timed caption sentences, and never sends offline speech to Edge', () => {
+  // Exercise the timing and policy logic without downloading voices or requiring a studio venv.
+  const result = spawnSync('python3', ['-B', '-c', String.raw`
+import runpy, sys
+from unittest.mock import Mock
+sys.modules['numpy'] = Mock()
+sys.modules['soundfile'] = Mock()
+r = runpy.run_path(sys.argv[1])
+decode = r['align_with_whisper']
+decode.__globals__['load_pcm_16k'] = Mock()
+model = Mock()
+model.transcribe.return_value = ([], None)
+assert decode(model, None, 'zh', 4) == ('', [])
+kwargs = model.transcribe.call_args.kwargs
+assert 'initial_prompt' not in kwargs and kwargs['condition_on_previous_text'] is False
+choose = r['resolve_provider_and_voice']
+assert choose('auto', True, '', '', 'bilingual', True)[0] == 'kokoro'
+for provider, local in [('auto', False), ('edge', True)]:
+    try: choose(provider, True, '', '', 'zh', local)
+    except ValueError: pass
+    else: raise AssertionError('Offline mode must fail closed')
+split = r['split_caption_chunks']
+words = [dict(word='H',end=.2),dict(word='T',end=.3),dict(word='T',end=.4),
+         dict(word='P',end=.5),dict(word='404',end=1.85)]
+chunks = split('HTTP 404? Try again.', .1, 5, words)
+assert chunks == [dict(text='HTTP 404?', start=.1, end=1.85),dict(text='Try again.',start=1.85,end=5)], chunks
+text = '\u6bcf\u9694\u516d\u5206\u4e4b\u4e00\u79d2\u6d4b\u4e00\u6b21\u3002'
+chunks = split(text + 'HTTP 404', .1, 5, [dict(word=text,end=2.7)], aspect='9:16')
+assert [c['text'] for c in chunks] == [text, 'HTTP 404'] and chunks[1]['start'] == 2.7
+`, script('render', 'tts_and_align.py')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});

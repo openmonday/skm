@@ -158,7 +158,7 @@ function normalizeToken(s) {
     .trim();
 }
 
-function resolveWordTimeGlobal(beat, phrase, fps = 30) {
+function resolveWordTimeGlobal(beat, phrase, fps = 30, leadFrames = 1) {
   const target = normalizeToken(phrase);
   if (!target) return Number(beat.start);
   const words = Array.isArray(beat.words) ? beat.words : [];
@@ -166,7 +166,7 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
     const normWords = words.map((w) => normalizeToken(w.word || w.text));
     for (let i = 0; i < words.length; i++) {
       if (normWords[i] && normWords[i] === target) {
-        return Math.max(0, Number(words[i].start) - 1 / fps);
+        return Math.max(0, Number(words[i].start) - leadFrames / fps);
       }
     }
     const maxSpan = Math.min(words.length, Math.max(12, target.length + 4));
@@ -176,7 +176,7 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
       for (let j = i; j < Math.min(words.length, i + maxSpan); j++) {
         acc += normWords[j];
         if (acc === target) {
-          return Math.max(0, Number(words[i].start) - 1 / fps);
+          return Math.max(0, Number(words[i].start) - leadFrames / fps);
         }
         if (acc.length >= target.length) break;
       }
@@ -192,11 +192,11 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
           for (let k = i; k <= j; k++) {
             const len = normWords[k].length;
             if (pos + len > startIdx) {
-              return Math.max(0, Number(words[k].start) - 1 / fps);
+              return Math.max(0, Number(words[k].start) - leadFrames / fps);
             }
             pos += len;
           }
-          return Math.max(0, Number(words[i].start) - 1 / fps);
+          return Math.max(0, Number(words[i].start) - leadFrames / fps);
         }
         if (acc.length > target.length + 8) break;
       }
@@ -205,10 +205,10 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
       const wn = normWords[i];
       if (!wn) continue;
       if (wn.includes(target)) {
-        return Math.max(0, Number(words[i].start) - 1 / fps);
+        return Math.max(0, Number(words[i].start) - leadFrames / fps);
       }
       if (wn.length >= 2 && target.length >= 2 && target.includes(wn) && wn.length >= Math.ceil(target.length * 0.6)) {
-        return Math.max(0, Number(words[i].start) - 1 / fps);
+        return Math.max(0, Number(words[i].start) - leadFrames / fps);
       }
     }
   }
@@ -216,7 +216,7 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
   const idx = full.indexOf(target);
   if (idx >= 0 && full.length > 0) {
     const speechDur = Math.max(0.1, Number(beat.speechEnd || beat.end) - Number(beat.start));
-    return Number(beat.start) + (speechDur * idx) / full.length;
+    return Math.max(0, Number(beat.start) + (speechDur * idx) / full.length - leadFrames / fps);
   }
   return Number(beat.start);
 }
@@ -237,7 +237,7 @@ function extractSceneClockEvents(projectDir, cues, fps = 30) {
     const aliasPat = [...aliases].map((a) => a.replace(/\$/g, "\\$")).join("|");
     const tCallRe = new RegExp(`\\b(?:${aliasPat})\\.(T|E|S)\\(\\s*["']([^"']+)["'](?:\\s*,\\s*([-+]?\\d+(?:\\.\\d+)?))?\\s*\\)`, "g");
     const pCallRe = new RegExp(`\\b(?:${aliasPat})\\.P\\(\\s*["']([^"']+)["']\\s*,\\s*([-+]?\\d+(?:\\.\\d+)?)\\s*\\)`, "g");
-    const bCallRe = new RegExp(`\\b(?:${aliasPat})\\.(B|Wd)\\(\\s*["']([^"']+)["']\\s*,\\s*["']([^"']+)["']`, "g");
+    const bCallRe = new RegExp(`\\b(?:${aliasPat})\\.(B|Wd)\\(\\s*["']([^"']+)["']\\s*,\\s*["']([^"']+)["'](?:\\s*,\\s*([-+]?\\d+))?`, "g");
 
     for (const m of text.matchAll(tCallRe)) {
       const b = beatsById.get(m[2]);
@@ -255,7 +255,7 @@ function extractSceneClockEvents(projectDir, cues, fps = 30) {
     for (const m of text.matchAll(bCallRe)) {
       const b = beatsById.get(m[2]);
       if (!b) continue;
-      const t = Number(resolveWordTimeGlobal(b, m[3], fps).toFixed(3));
+      const t = Number(resolveWordTimeGlobal(b, m[3], fps, m[4] == null ? 1 : Number(m[4])).toFixed(3));
       allTimes.push(t);
       wordEvents.push({ file, beatId: m[2], phrase: m[3], timeSec: t });
     }
@@ -276,7 +276,10 @@ function collectHoldWindows(beatsDoc, cues) {
       holdWindows.push([Number(c.speechEnd), Number(c.end)]);
     }
   }
-  if (totalDur > 2.2) holdWindows.push([totalDur - 2.3, totalDur]);
+  const last = cues.beats?.at(-1);
+  if (last && last.speechEnd < totalDur && !holdWindows.some(([t]) => t === last.speechEnd)) {
+    holdWindows.push([Number(last.speechEnd), totalDur]);
+  }
   return holdWindows;
 }
 
@@ -342,21 +345,22 @@ function checkEventDensity(projectDir, keyframesJson) {
     const t1 = sorted[i + 1];
     const gap = effectiveGap(t0, t1);
     if (gap > maxGap) maxGap = gap;
-    if (gap > 3.05) {
+    if (gap > 3.0) {
       violations.push({
         fromSec: t0,
         toSec: t1,
         gapSec: gap,
-        message: `No authored timeline event for ${gap}s (${t0}s -> ${t1}s > 3.0s). Add a staged reveal, callout, or state change.`,
+        message: `No detected boundary for ${gap}s (${t0}s -> ${t1}s). Inspect the move or reading hold before changing it.`,
       });
     }
   }
   return { ok: violations.length === 0, maxGapSec: maxGap, eventCount: sorted.length, violations, wordEvents, holdWindows };
 }
 
-function runPixelMadAndWordSync(mp4Path, wordEvents, holdWindows) {
+function runPixelMadAndWordSync(mp4Path, wordEvents, holdWindows, portrait = false) {
   const py = existsSync(VENV_PY) ? VENV_PY : "python3";
   const payload = JSON.stringify({
+    portrait,
     wordEvents: wordEvents || [],
     holdWindows: holdWindows || [],
   });
@@ -369,29 +373,30 @@ meta = json.loads(sys.argv[2])
 word_events = meta.get("wordEvents", [])
 hold_windows = meta.get("holdWindows", [])
 
-w, h, sample_fps = 640, 360, 4
+w, h = (360, 640) if meta["portrait"] else (640, 360)
+sample_fps = 4
 cmd = [
     "ffmpeg", "-v", "error", "-i", mp4_path,
     "-vf", f"fps={sample_fps},scale={w}:{h}",
     "-f", "rawvideo", "-pix_fmt", "rgb24", "-"
 ]
-raw = subprocess.check_output(cmd)
+# Stream pairs, excluding the scaffold caption rail. A subtitle changing
+# during a frozen explanation must not count as motion of the mechanism.
 frame_bytes = w * h * 3
-n_frames = len(raw) // frame_bytes
-if n_frames < 2:
-    print(json.dumps({
-        "ok": True, "framesSampled": n_frames, "sampleFps": sample_fps,
-        "maxStillSec": 0.0, "stillRuns": [],
-        "wordsync": {"ok": True, "checkedCount": 0, "missed": []}
-    }))
-    sys.exit(0)
-
-frames = np.frombuffer(raw[: n_frames * frame_bytes], dtype=np.uint8).reshape((n_frames, h, w, 3))
-diffs = np.abs(frames[1:].astype(np.int16) - frames[:-1].astype(np.int16))
-# Dual-metric sweep at 640x360: still only when mean abs diff < 0.25 AND changed pixels (>12 levels) < 150px
-mean_diff = diffs.mean(axis=(1, 2, 3))
-changed_px = (diffs.max(axis=3) > 12).sum(axis=(1, 2))
-is_still = (mean_diff < 0.25) & (changed_px < 150)
+n_frames = 0
+is_still = []
+prev = None
+with subprocess.Popen(cmd, stdout=subprocess.PIPE) as proc:
+    while raw := proc.stdout.read(frame_bytes):
+        frame = np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))
+        frame = frame[:int(h * (0.78 if meta["portrait"] else 0.86))].astype(np.int16)
+        if prev is not None:
+            diff = np.abs(frame - prev)
+            is_still.append(bool(diff.mean() < 0.25 and (diff.max(axis=2) > 12).sum() < 150))
+        prev = frame
+        n_frames += 1
+    if proc.wait() or n_frames < 2:
+        sys.exit("Could not decode two video frames for motion audit")
 
 def effective_still_dur(t0, t1):
     hold_ov = 0.0
@@ -403,24 +408,19 @@ def effective_still_dur(t0, t1):
 
 runs = []
 run_start = None
-for i, st in enumerate(is_still):
+max_still = 0.0
+for i, st in enumerate(is_still + [False]):
     if st and run_start is None:
         run_start = i
     elif not st and run_start is not None:
         t0, t1 = run_start / sample_fps, i / sample_fps
-        eff = effective_still_dur(t0, t1)
-        if eff >= 3.1:
-            runs.append({"fromSec": round(t0, 2), "toSec": round(t1, 2), "durationSec": round(eff, 2)})
+        eff = round(effective_still_dur(t0, t1), 3)
+        max_still = max(max_still, eff)
+        if eff > 3:
+            runs.append({"fromSec": t0, "toSec": t1, "durationSec": eff})
         run_start = None
-if run_start is not None:
-    t0, t1 = run_start / sample_fps, len(is_still) / sample_fps
-    eff = effective_still_dur(t0, t1)
-    if eff >= 3.1:
-        runs.append({"fromSec": round(t0, 2), "toSec": round(t1, 2), "durationSec": round(eff, 2)})
 
 total_sec = n_frames / sample_fps
-flagged = [r for r in runs if r["toSec"] < total_sec - 2.3]
-max_still = max([r["durationSec"] for r in flagged], default=0.0)
 
 # Real wordsync audit: confirm measurable pixel response within [-0.15s, +0.65s] of every clock.B/Wd anchor
 missed = []
@@ -434,7 +434,7 @@ for ev in word_events:
     i1 = min(len(is_still), int(np.ceil((t + 0.65) * sample_fps)))
     if i1 <= i0:
         continue
-    win_active = bool(np.any(~is_still[i0:i1]))
+    win_active = not all(is_still[i0:i1])
     if not win_active:
         missed.append({
             "beatId": ev.get("beatId"),
@@ -445,13 +445,13 @@ for ev in word_events:
         })
 
 ws_ok = len(missed) == 0
-mad_ok = len(flagged) == 0
+mad_ok = len(runs) == 0
 print(json.dumps({
-    "ok": mad_ok and ws_ok,
+    "ok": mad_ok,
     "framesSampled": n_frames,
     "sampleFps": sample_fps,
     "maxStillSec": max_still,
-    "stillRuns": flagged,
+    "stillRuns": runs,
     "wordsync": {
         "ok": ws_ok,
         "checkedCount": checked_words,
@@ -482,9 +482,20 @@ function main() {
     process.exit(1);
   }
 
+  for (const required of ["beats.json", "cues.json", "index.html", "main.motion.json"]) {
+    if (!existsSync(join(projectDir, required))) {
+      console.error(`Missing ${required} in ${projectDir}`);
+      process.exit(1);
+    }
+  }
+  if (argv.includes("--mp4") && (!mp4Path || !existsSync(mp4Path))) {
+    console.error("Missing --mp4 file; refusing to skip the delivery audit.");
+    process.exit(1);
+  }
+
   // 1. hyperframes check --json
   const checkRes = runCmd("hyperframes", ["check", projectDir, "--json"]);
-  const checkData = parseJsonLoose(checkRes.stdout) || { ok: checkRes.status === 0, raw: checkRes.stdout || checkRes.stderr };
+  const checkData = parseJsonLoose(checkRes.stdout);
 
   const issues = [];
   const collectIssues = (obj) => {
@@ -508,31 +519,37 @@ function main() {
 
   const checkErrors = issues.filter((i) => i.severity === "error");
   const craftWarnings = issues.filter((i) => i.severity !== "error" && CRAFT_WARNINGS.has(i.rule));
-  const checkOk = checkRes.status === 0 && checkErrors.length === 0;
+  const checkOk = checkRes.status === 0 && checkData?.ok === true && !checkData.browserSkipped && checkErrors.length === 0;
+  if (!checkOk && !checkErrors.length) console.error(checkRes.error?.message || checkRes.stderr || "No complete HyperFrames check report");
 
   // 2. hyperframes keyframes --json -> event density + word anchors
   const kfRes = runCmd("hyperframes", ["keyframes", projectDir, "--json"]);
   const kfData = parseJsonLoose(kfRes.stdout);
   const density = checkEventDensity(projectDir, kfData);
+  if (!kfData) console.warn("REVIEW: hyperframes keyframes unavailable; using static anchors only.");
 
   // 3. Shiftcheck static scan (catches hardcoded raw seconds >= 1.5s)
   const shift = checkHardcodedTimes(projectDir);
 
   // 4. Optional dual-metric MAD pixel sweep + real wordsync audit on rendered MP4
-  const pixelAudit =
-    mp4Path && existsSync(mp4Path)
-      ? runPixelMadAndWordSync(mp4Path, density.wordEvents, density.holdWindows)
-      : null;
+  const portrait = /data-width="1080"/.test(readFileSync(join(projectDir, "index.html"), "utf8"));
+  const pixelAudit = mp4Path ? runPixelMadAndWordSync(mp4Path, density.wordEvents, density.holdWindows, portrait) : null;
 
-  const ok = checkOk && density.ok && shift.ok && (!pixelAudit || pixelAudit.ok);
+  // A proxy tween may run through a long span with no statically visible boundary.
+  // A missing word response merits inspection, not a compulsory decorative pulse.
+  const ok = checkOk && shift.ok && (!pixelAudit || pixelAudit.ok);
+  const warnings = issues.filter((i) => i.severity === "warning");
+  const needsReview = !kfData || !density.ok || warnings.length > 0 || pixelAudit?.wordsync?.ok === false;
   const report = {
     ok,
+    needsReview,
     gate3_check: {
       ok: checkOk,
       exitCode: checkRes.status,
       errorCount: checkErrors.length,
       errors: checkErrors,
       craftWarnings,
+      warnings,
     },
     gate4_density: {
       ok: density.ok,
@@ -547,20 +564,21 @@ function main() {
   if (asJson) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log(`[Gate 3+4 motion_gate] ${ok ? "PASS" : "FAIL"}`);
+    console.log(`[Gate 3+4 motion_gate] ${!ok ? "FAIL" : needsReview ? "REVIEW" : "PASS"}`);
     console.log(`  hyperframes check: ${checkOk ? "PASS" : "FAIL"} (${checkErrors.length} errors, ${craftWarnings.length} craft warnings)`);
     for (const e of checkErrors) console.error(`    ERROR [${e.rule}]: ${e.message}`);
-    for (const w of craftWarnings) console.warn(`    CRAFT WARN [${w.rule}]: ${w.message}`);
-    console.log(`  event-density (<=3.0s): ${density.ok ? "PASS" : "FAIL"} (max gap ${density.maxGapSec}s)`);
+    for (const w of warnings) console.warn(`    WARN [${w.rule}]: ${w.message}`);
+    console.log(`  event-density (<=3.0s): ${density.ok ? "PASS" : "REVIEW"} (max gap ${density.maxGapSec}s)`);
     for (const v of density.violations) console.error(`    DENSITY: ${v.message}`);
     console.log(`  shiftcheck (voice-locked tweens): ${shift.ok ? "PASS" : "FAIL"} (${shift.suspects.length} hardcoded suspect(s))`);
     for (const s of shift.suspects) console.error(`    SHIFT [${s.file}]: ${s.message}`);
     if (pixelAudit) {
-      console.log(`  dual-metric MAD sweep: ${(pixelAudit.stillRuns || []).length === 0 ? "PASS" : "FAIL"} (max still ${pixelAudit.maxStillSec ?? "?"}s)`);
+      if (pixelAudit.error) console.error(pixelAudit.error);
+      console.log(`  dual-metric MAD sweep: ${pixelAudit.stillRuns?.length === 0 ? "PASS" : "FAIL"} (max still ${pixelAudit.maxStillSec ?? "?"}s)`);
       for (const r of pixelAudit.stillRuns || []) console.error(`    MAD STILL: ${r.fromSec}s -> ${r.toSec}s (${r.durationSec}s)`);
       const ws = pixelAudit.wordsync;
       if (ws) {
-        console.log(`  wordsync pixel response: ${ws.ok ? "PASS" : "FAIL"} (${ws.checkedCount} anchor(s), ${ws.missed.length} silent)`);
+        console.log(`  wordsync pixel response: ${ws.ok ? "PASS" : "REVIEW"} (${ws.checkedCount} anchor(s), ${ws.missed.length} silent)`);
         for (const m of ws.missed) console.error(`    WORDSYNC [${m.file}]: ${m.message}`);
       }
     }

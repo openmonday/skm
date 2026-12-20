@@ -1,4 +1,4 @@
-<!-- Golden Pattern 3: Kinetic Statement + Razor Misconception Strike + Dark<->Light Polarity Flip
+<!-- Technique only: Kinetic Statement + Razor Misconception Strike + Dark<->Light Polarity Flip
      - Words ARE the visual: giant typography fills 65-80% width, zero rounded card borders.
      - On the conceptual twist, ground and ink invert cleanly while the focal rule stays pinned at exact coordinates. -->
 <template>
@@ -25,7 +25,7 @@
       display: inline-block;
     }
     .mega-line {
-      font-size: 132px;
+      font-size: 126px;
       font-weight: 900;
       line-height: 1.02;
       letter-spacing: -0.04em;
@@ -58,24 +58,23 @@
     <div id="kp-mark-b02" class="clip" data-beat="b02" data-start="3" data-duration="3" data-layout-ignore="true"></div>
     <div class="center-stage">
       <div id="kp-myth" class="myth-wrap scene-hero">
-        <div class="mega-line">Locks make it safe.</div>
+        <div class="mega-line">One byte. One letter.</div>
         <div id="kp-strike" class="strike-bar"></div>
       </div>
       <div id="kp-truth" class="truth-line">
-        One <span class="accent">atomic swap</span> does.
+        UTF-8: <span class="accent">1 to 4 bytes</span><br>per scalar.
       </div>
     </div>
   </div>
 
   <script>
     (function () {
-      const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-twist") : null;
+      const clock = window.__CLOCK__.forScene("s01-twist");
       const tl = gsap.timeline({ paused: true });
-      const T = (id, d) => (clock ? clock.T(id, d) : (d || 0));
 
       // Frame 0 lands with the intuitive misconception bold and dead still.
       // At the twist beat: strike the myth, invert canvas polarity dark -> light, and reveal the truth.
-      const twistAt = T("b02", 0);
+      const twistAt = clock.T("b02");
       window.HFMotion.strikeThrough(tl, "#kp-myth", "#kp-strike", null, twistAt, { dimTo: 0.28 });
       window.HFMotion.polarityFlip(
         tl,

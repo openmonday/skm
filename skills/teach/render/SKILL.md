@@ -1,133 +1,86 @@
 ---
 name: render
-description: Produce a viral-grade, minimalist, voice-synced teaching video bundle (MP4, SRT captions, standalone poster cover PNG, and editable HyperFrames project) under courses/<topic>/<slug>/assets/ in one pass.
+description: Make a minimalist computer-science teaching video from a concrete question or misconception. Deliver a narrated or silent MP4, timed SRT, standalone poster PNG and editable HyperFrames project.
 disable-model-invocation: true
 argument-hint: "Optional: mechanism or <topic>/<slug>, plus --aspect 9:16 or --silent"
 ---
 
 # Render
 
-Turn the specific causal mechanism, state transition, or misconception from the current conversation into a broadcast-grade, minimalist, high-visual-impact teaching video bundle under `courses/<topic>/<slug>/assets/`:
+**Teach one thing the viewer can predict on a new input.** Design the demonstration before the narration. Aim for a moment worth replaying because the viewer sees *why* their prediction fails. Animation, captions and sound serve that moment. A finished render, passing tests and a tasteful palette do not establish that the lesson works.
 
-- `courses/<topic>/<slug>/assets/<slug>.mp4` — deterministic 30fps H.264 video (`1920x1080` default; `1080x1920` with `--aspect 9:16`), mastered to `-14 LUFS / -1.5 dBTP` (or silent with `--silent`)
-- `courses/<topic>/<slug>/assets/<slug>.srt` — word-aligned subtitle track
-- `courses/<topic>/<slug>/assets/<slug>-cover.png` — independently composed minimalist poster cover
-- `courses/<topic>/<slug>/assets/<slug>-project/` — persistent, editable HyperFrames project (`index.html`, `compositions/`, `assets/`, `facts.md`, `SPEC.md`, `beats.json`, `REVIEW.md`)
+Work through all steps in one invocation, including internal previews and repairs. No intermediate approvals. Match the learner's language. Do not promise audience metrics.
 
-Match narration and on-screen language automatically to the learner's conversation (English, Chinese, or bilingual) using the zero-cost local stack. Run autonomously end-to-end without stopping for intermediate approvals unless the topic itself is missing or ambiguous.
+## 1. Pick a question and a visible experiment
 
-## 1. Resolve sticking point, destination, and local studio stack
+- Use the argument or the sticking point in the conversation. Prefer an explicit `<topic>/<slug>`, then the relevant active node in `courses/*/plan.json`, then infer kebab-case names, reusing an existing topic. Read `courses/<topic>/profile.md` and relevant lesson sources if present. Ask once only when the subject or destination cannot be determined.
+- Read [story and pedagogy](references/story-and-pedagogy.md). Choose two **different demonstrations**, not two themes. For each: what does the viewer predict, what one operation changes the outcome, and what will we see? Choose the one a muted viewer can verify with less setup. If both are labels and arrows, change the example. If the result is surprising but the reason is invisible, [isolate the missing step](references/story-and-pedagogy.md#when-a-surprising-result-is-not-yet-an-explanation).
+- **Open [these rendered frames](assets/examples/proofs.jpg) as an image** before designing. Read [visual direction](references/visual-and-motion.md). Borrow how each sequence isolates a change, not its particular layout, subject or colors. Choose a shot that would stop working if the nouns were replaced with another topic. Draw it large enough to read without zooming.
+- Resolve the actual skill directory as `R`, `A=courses/<topic>/<slug>/assets`, `P=$A/<slug>-project`, `PY=${TEACH_RENDER_CACHE:-$HOME/.cache/teach-render}/venv/bin/python`. Default `16:9` (1920x1080); `--aspect 9:16` means recompose for 1080x1920. Both are 30 fps. Run `hyperframes doctor --json`; if needed provision the local cache with `bash "$R/scripts/setup_env.sh"`. Do not reinstall working tools.
 
-1. Identify from the conversation (and any argument) **the single causal mechanism or misconception** to explain, plus optional `--aspect 9:16` or `--silent`. If nothing has been discussed and no topic was given, ask what mechanism to animate and stop.
-2. Resolve `<topic>` and `<slug>`:
-   - Use any explicit `<topic>/<slug>` argument first.
-   - Otherwise inspect `courses/*/plan.json` for `"status": "active"` and pick its `"status": "active"` node (or the node matching the discussed objective).
-   - Otherwise infer kebab-case `<topic>` and `<slug>` from the conversation (reusing an existing `courses/<topic>/` folder when it fits). Ask once only if ambiguous.
-3. Read `courses/<topic>/profile.md` when present so the film directly dismantles any recorded wrong mental model.
-4. Verify local tooling (`hyperframes doctor --json`). If `~/.cache/teach-render/venv/bin/python` or cached offline fonts/models are not provisioned yet, run the one-time setup:
+## 2. Prove the shot on paper, then lock the voice
+
+Scaffold a **new** project once, choosing `obsidian-line`, `swiss-paper` or `luminous-math` as a starting palette. Request `--libs katex,rough,d3,three` selectively, only for a concrete visual need. On revisions preserve existing work, and inspect the current project instead of scaffolding over it.
+
+```bash
+node "$R/scripts/scaffold_project.mjs" "$P" --aspect 16:9 --archetype obsidian-line --title "<question>"
+```
+
+Create the three short files in `$P` per the [worked example](references/story-and-pedagogy.md#worked-example):
+
+1. `facts.md`: reproduce the example. Record sources, assumptions, actual inputs, intermediate states, surprising result and a second test. Run the code or compute the values independently. A plausible illustration is not a result.
+2. `SPEC.md`: sketch the opening, decisive change and landing. For each: actor, framing, action, invariant and what the viewer should now infer. Include the discarded alternative in one line, concrete type/scale/color choices, and the most tempting wrong diagram to avoid.
+3. `beats.json`: write what will change on screen **before** writing the corresponding `spoken` line. For important numeric or code readouts, set `expectText` from `facts.md` *before* implementing. Do not invent text just to assert it. Keep the first spoken question short enough that the experiment has started by 3s.
+
+Read [voice and sound](references/sound-and-clock.md). Run from the workspace root; substitute the actual slug. For `--silent`, set `silent: true` in `beats.json`, use `display` for reading time and skip mastering. Edge-TTS sends text to a network service; use `--offline` for private material.
+
+```bash
+"$PY" "$R/scripts/script_check.py" "$P"
+"$PY" "$R/scripts/tts_and_align.py" "$P" --srt-out "$A/<slug>.srt"
+"$PY" "$R/scripts/heard_check.py" "$P" --json
+node "$R/scripts/beat_compiler.mjs" "$P" --sync-html
+```
+
+Gate 1 checks structure; verify truth yourself. Gate 2 checks independent speech recognition, not listening quality. Fix blockers, inspect `REVIEW` items, and read `cues.json` for actual pauses, pronunciation, clause lengths and anchors. Split long setup, not just subtitles. Regenerate downstream files after copy or timing changes.
+
+## 3. Build the hard part first
+
+Read [HyperFrames and QA](references/hyperframes-and-qa.md). Author the actual mechanism in `compositions/`, not a mockup. Use one state model to drive geometry, labels, code and comparison. A new shot is welcome when the viewer needs another scale or viewpoint. Keep a recognizable point of reference. No permanent title/formula/status rails.
+
+1. Lay out the **opening, hardest transition and payoff** on the voice clock first. Wire host(s) in `index.html`. Use direct `clock.T/E/S/P/B/Wd` calls with literal IDs, not wrappers. Frame 0 must be a composed image. Include captions in the proof.
+2. Run this cheap proof with the relevant beat IDs **before** filling in the rest:
    ```bash
-   bash <skill-dir>/scripts/setup_env.sh
+   node "$R/scripts/beat_compiler.mjs" "$P" --sync-html --check
+   "$PY" "$R/scripts/review_frames.py" "$P" --beats b01,b03,b05
    ```
-   Use `$HOME/.cache/teach-render/venv/bin/python` (`PY`) for all Python scripts below.
+3. Open the printed `phone-*.jpg` sheets. Cover the captions. Point to the evidence that separates the before and after. Can you see it at 360px? Does the claimed result follow from the drawn operation? If not, **change the framing, model or shot**, not the effects. Check the underlying full-size PNGs for fine alignment. Do not continue with a weak hero.
+4. Finish the rest. Use `main.motion.json` to test real actors. Place any Foley on **contact or commit**, not automatically at the start of the spoken verb. Keep quiet by default. Mix narrated audio: `"$PY" "$R/scripts/audio_master.py" "$P" --wire-html`. Author `cover.html` as a standalone poster of the experiment, not a still with a generic slogan.
 
-**Done:** `<topic>`, `<slug>`, concrete sticking point, output format (`16:9` or `9:16`), and local studio cache are ready.
+## 4. Separate technical checks from editorial review
 
-## 2. Truth ledger, Reality Map, and numeric SPEC (Gate 1)
+```bash
+node "$R/scripts/beat_compiler.mjs" "$P" --sync-html --check
+node "$R/scripts/motion_gate.mjs" "$P" --json
+hyperframes snapshot "$P" --review --json
+"$PY" "$R/scripts/review_frames.py" "$P"
+node "$R/scripts/cover_render.mjs" "$P" -o "$A/<slug>-cover.png" --aspect 16:9
+```
 
-Read [references/story-and-pedagogy.md](references/story-and-pedagogy.md) and [references/visual-and-motion.md](references/visual-and-motion.md).
+Use the chosen aspect for the cover too. Gates 3-4 check render integrity and motion signals. Diagnose every warning; a long meaningful move or reading pause is not a reason to add a pulse. **Gate 5 is your visual and teaching decision**, not a script exit code:
 
-1. Choose **one** minimalist high-impact archetype (`obsidian-line`, `swiss-paper`, or `luminous-math`) matching the subject, and scaffold the persistent project with on-demand fonts and libraries (`--libs katex,rough,d3,three` only when genuinely needed):
-   ```bash
-   node <skill-dir>/scripts/scaffold_project.mjs courses/<topic>/<slug>/assets/<slug>-project \
-     --aspect <16:9|9:16> --archetype <obsidian-line|swiss-paper|luminous-math> --title "<short title>"
-   ```
-2. Inside `<project>/`, author three lean planning files before writing any scene HTML:
-   - `facts.md`: every claim, number, worked example value, and recorded misconception verified from the source.
-   - `SPEC.md`: every visual, typographic, camera, and motion choice as concrete numbers (`GOAL`, `OUTPUT`, `ARCHETYPE`, `MOTIF`, `LOOK`, `MOTION`, `SOUND`, `BANNED`, `SHOTS`)—explicitly excluding SaaS card walls and decorative clutter.
-   - `beats.json`: the beat script (prefer **one continuous growing stage** over choppy scene cuts), `termMap` (`term`, `worldObject`, `worldVerb`), `realityMap` (`realThing`, `visualForm`, `invariant`), `layout`, `treatment`, `camera` (`hold`/`push`/`pull`/`glide`/`punch`/`slam`/`whip`/`cut`), `onScreenTerms`, causal `sfx`, and optional `tts_text` pronunciation overrides.
-3. **Run Gate 1 (Truth, Cognitive Load, Expressiveness & Camera Grammar):**
-   ```bash
-   "$PY" <skill-dir>/scripts/script_check.py <project>
-   ```
-   Fix every `BLOCK` (jargon in line 1, unmapped/unspoken screen terms, static-card ratio > 1/3, missing continuous spatial transformation, 3 consecutive inward camera pushes) and weigh every `REVIEW` item until Gate 1 exits `0`.
+- Open all `phone-*.jpg`, the default review sheets, any seam strips and the cover. Sample the decisive move with `hyperframes snapshot "$P" --range START,END --frames 8`. Verify the action itself, not just the endpoints.
+- Test the [three reads](references/hyperframes-and-qa.md#three-reads). Fix wrong or unearned claims, illegible evidence, weak composition and broken seams before polish. Recheck changed moments. After two unsuccessful repair passes simplify the experiment; if a blocker remains, report it and keep the editable draft rather than claim success.
 
-**Done:** `facts.md`, `SPEC.md`, and `beats.json` pass Gate 1 with 0 BLOCKs.
+## 5. Deliver and inspect the actual file
 
-## 3. Voice-as-clock synthesis, alignment, and real CC0 Foley mastering (Gate 2)
+```bash
+hyperframes render "$P" --quality delivery --fps 30 -o "$A/<slug>.mp4"
+ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate:format=duration,size -of json "$A/<slug>.mp4"
+node "$R/scripts/motion_gate.mjs" "$P" --mp4 "$A/<slug>.mp4" --json
+"$PY" "$R/scripts/review_frames.py" "$P" --mp4 "$A/<slug>.mp4"
+hyperframes audio "$A/<slug>.mp4" --json  # skip for silent
+```
 
-Read [references/sound-and-clock.md](references/sound-and-clock.md).
+Check nonempty H.264, dimensions, frame rate, duration against `cues.json` (within a frame), expected audio or silence and measured loudness. Open the decoded sheets; check captions, font fallback, geometry and final hold against the proof. Record [review evidence](references/hyperframes-and-qa.md#review-evidence) in `$P/REVIEW.md`. If you cannot inspect images or audio, distinguish unverified work from measurements.
 
-1. Synthesize narration (local offline Kokoro-82M / bilingual Edge-TTS, or reading-pace clock with `--silent`), align word timestamps via local Faster-Whisper, and export `<slug>.srt`:
-   ```bash
-   "$PY" <skill-dir>/scripts/tts_and_align.py <project> \
-     --srt-out courses/<topic>/<slug>/assets/<slug>.srt [--silent]
-   ```
-2. **Run Gate 2 (Whisper round-trip intelligibility):**
-   ```bash
-   "$PY" <skill-dir>/scripts/heard_check.py <project>
-   ```
-   If any technical term or acronym drops below recall threshold, test phonetic respellings with:
-   ```bash
-   "$PY" <skill-dir>/scripts/heard_check.py --saytest "<term>" --candidates "<opt1>,<opt2>" --lang <en|zh>
-   ```
-   Update `tts_text` in `beats.json` and re-run `tts_and_align.py` until Gate 2 passes.
-3. Compile the voice clock into `assets/beats.js`:
-   ```bash
-   node <skill-dir>/scripts/beat_compiler.mjs <project>
-   ```
-4. Mix real recorded CC0 Foley SFX (auto-rotated from `<skill-dir>/assets/audio/sfx/`, aligned `+1 frame` after visual impact; never synthesized oscillator beeps) + optional minimalist BGM (`--bgm none` for pure Voice+Foley clarity, or `--bgm <cached-id|path>` with 15 dB vocal ducking) to `-14 LUFS / -1.5 dBTP` (skip in `--silent` mode):
-   ```bash
-   "$PY" <skill-dir>/scripts/audio_master.py <project> --wire-html
-   ```
-
-**Done:** exact voice-clock `assets/beats.js`, `<slug>.srt`, and `-14 LUFS` `assets/audio/master.wav` are locked before animating.
-
-## 4. Author minimalist deterministic scenes and poster cover
-
-Read [references/hyperframes-and-qa.md](references/hyperframes-and-qa.md). Inspect the golden minimalist patterns in `<skill-dir>/assets/examples/` (`one-stage-mechanism.html`, `rescale-curve.html`, `kinetic-polarity-twist.html`, `math-morph-stage.html`) as your visual quality floor—never fall back to rounded card boxes.
-
-1. Author `<project>/compositions/*.html` (prefer one continuous `<template>` stage reframed with `HFMotion.cameraReframe`, adding separate scene files only on true world changes) and wire scene host(s) on track 1 in `<project>/index.html`:
-   - Key **every** tween to `clock.T(beatId)`, `clock.E(beatId)`, `clock.S(beatId)`, `clock.P(beatId, frac)`, or `clock.B(beatId, "keyword")`—never hardcode raw timeline seconds `>= 1.5s`.
-   - Use helpers from `assets/rig/beat-runtime.js` (`HFBeat.overlapStages`, `mulberry32`) and `assets/rig/motion-primitives.js` (`maskReveal`, `slamWord`, `blurReveal`, `drawPath`, `travelAlongPath`, `strikeThrough`, `polarityFlip`, `morphTransform`, `cameraReframe`, `countUp`, `exitClean`). Animate GPU properties only—never `width`/`height`/`left`/`top`.
-   - Ensure Frame 0 (`t = 0`) is already visually grounded and legible as a thumbnail—never blank.
-2. Sync exact scene windows and root `data-duration` into `index.html`, and verify 100% of beat and word anchor references resolve:
-   ```bash
-   node <skill-dir>/scripts/beat_compiler.mjs <project> --sync-html --check
-   ```
-3. Update `<project>/main.motion.json` with concrete `appearsBy`, `before`, `staysInFrame`, and `keepsMoving` assertions for key heroes.
-4. Author `<project>/cover.html` as a stark minimalist poster directly on the film's ground (bold tension hook `>= 104px` in 16:9 / `>= 124px` in 9:16 + one sculptural hero diagram, zero card wrappers).
-
-**Done:** all scenes, `index.html`, `main.motion.json`, and `cover.html` are authored with 0 unresolved anchors.
-
-## 5. Five-gate verification and bounded visual self-repair (Gates 3, 4, 5)
-
-1. **Run Gates 3 + 4 (Contract, Craft, Event Density <=3.0s, Voice-Locked Shiftcheck):**
-   ```bash
-   node <skill-dir>/scripts/motion_gate.mjs <project>
-   ```
-   Fix every `hyperframes check` error, craft warning (`line_unread`, `dead_stretch`, `text_below_floor`, `first_frame_empty`, `film_silent`, `blank_span`), density gap >3.0s, and hardcoded-second suspect until Gate 3+4 exits `0`.
-2. **Run Gate 5 (Visual Director Review + Cover Geometry):**
-   ```bash
-   hyperframes snapshot <project> --review --json
-   node <skill-dir>/scripts/cover_render.mjs <project> \
-     -o courses/<topic>/<slug>/assets/<slug>-cover.png --aspect <16:9|9:16>
-   ```
-   Open and inspect all three generated review sheets (`review-beats.jpg`, `review-seam-NN.jpg`, `review-phone.jpg` at 360px phone width) plus `<slug>-cover.png`. For complex hero arcs/morphs, also inspect `hyperframes keyframes <project> --shot <project>/.hyperframes/motion-hero.png --selector '#hero'`.
-   - Perform the **Stranger Blind Test** on `review-beats.jpg`, check cut/morph continuity on `review-seam-NN.jpg`, verify mobile legibility on `review-phone.jpg`, and eliminate any `SPEC.md` `BANNED` AI clichés.
-   - Log findings in `P0 / P1 / P2` single-line format (never score out of 10). Fix all P0s and high-impact P1s, re-run `motion_gate.mjs`, and re-snapshot only modified scenes. Cap repair loops at **2 passes**.
-
-**Done:** Gates 1–5 pass with 0 open P0 defects and verified `<slug>-cover.png`.
-
-## 6. Final delivery render, post-render audit, and report
-
-1. Render the final delivery MP4 directly to the course assets path:
-   ```bash
-   hyperframes render <project> --quality delivery \
-     -o courses/<topic>/<slug>/assets/<slug>.mp4
-   ```
-2. Run final post-render audits on the delivered MP4:
-   - `ffprobe`: confirm non-empty file, exact dimensions (`1920x1080` or `1080x1920`), `30fps`, and duration matching `cues.json`.
-   - `node <skill-dir>/scripts/motion_gate.mjs <project> --mp4 courses/<topic>/<slug>/assets/<slug>.mp4` (dual-metric MAD dead-time sweep + `wordsync` pixel-response audit on decoded frames).
-   - `hyperframes audio courses/<topic>/<slug>/assets/<slug>.mp4 --json` (unless `--silent`): confirm integrated loudness in `-16` to `-13 LUFS` and true peak `<= -1.0 dBTP`.
-3. Write `<project>/REVIEW.md` summarizing the chosen archetype, core visual motif, Gate 1–5 metrics, what was measured vs visually checked (explicitly noting audio was measured, not auditioned by ear), and any intentional warnings kept. Keep `<project>/` intact for future editing (`hyperframes preview <project>`).
-4. Report the four output paths (`<slug>.mp4`, `<slug>.srt`, `<slug>-cover.png`, `<slug>-project/`), duration, archetype, measured loudness, and a one-line summary of the causal transition explained.
+Return the MP4, SRT, cover PNG and editable project paths, duration, the question the viewer can now answer and any limitation. Do not call a mixed-language script a translated subtitle track. Keep technical logs in the project, not in place of the lesson.

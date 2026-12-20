@@ -1,81 +1,103 @@
-# Story, Pedagogy, Reality Map, and Numeric SPEC
+# Design a demonstration, not a list of terms
 
-A viral teaching video succeeds when a stranger can explain the core causal mechanism back in two plain sentences after one watch. It is a guided visual discovery on one continuous mental model—never a narrated slide deck.
+A useful test: if the last frame vanished, could the viewer predict it? If the voice vanished, could they point to what caused it? A diagram that can illustrate any topic after changing its labels fails both tests.
 
-## 1. Viewer mental model and five cognitive laws
+## Choose a small, surprising case
 
-At every timestamp, track what the viewer **knows** (everyday intuition + what this video has shown), **asks** (the edge case your last claim invited), and **believes** (the working model built strictly from your visuals and words).
+Ask what someone with the wrong mental model would actually do. Find the smallest input where that model and the real system give **different observable answers**. Keep enough structure to see why. A single mistaken prediction makes a better opening than a tour of a whole chapter.
 
-Apply five laws across voice and picture together:
+| Topic | Weak default | Better experiment | What the image must preserve |
+| --- | --- | --- | --- |
+| State and identity | Boxes marked stack and heap | Start with `a = [0]; b = a`. Compare `b[0] = 1` with `b = [1]` on fresh runs. Ask for `a[0]`. | Same list until rebinding. Mutating changes the slot; rebinding moves *one reference*, not the other. |
+| Systems and time | A request flies through three servers | Two workers both read 7 before either writes. Freeze on the second write: why is the value 8, not 9? | One shared counter, two actual local snapshots, one time direction. State the non-atomic read/add/write assumption. |
+| Data layout | Cache hierarchy pyramid | Mark a 64-byte line over aligned 4-byte elements. Compare reading indices 0, 15 and 16 on a cold cache. | Same physical scale. Under the simplified no-prefetch, no-eviction model, 15 is in the first line; 16 is not. |
+| Geometry | A triangle and a list of coordinate spaces | Mark one corner. Rotate 90 degrees about the origin and translate, then exchange just those operations. Where does the corner land? | One axis convention, pivot and unit scale. Compute both endpoint positions; show the first divergence. |
+| Signals | Timelines decorated with waves | Sample two unit sine waves at the same instants. Reveal their disagreement **between** readings. | One shared timebase. Every sample must actually lie on both curves. |
 
-1. **Show first, name second (0–3 frames lead):** Let the visual state change happen 0–3 frames before the narration announces the conclusion. Never spoil the answer with an early header banner.
-2. **One Thing per Term:** Zero technical jargon in sentence 1. Ground the concrete object performing its job first, then attach the real term aloud and on screen. Every `onScreenTerm` must map in `termMap` to one `worldObject` and one `worldVerb`.
-3. **Coherence and Signaling:** Cut off-topic decoration (floating icons, ambient particles, borders, watermarks). Put motion, scale, and the single accent color strictly on the one element currently acting; keep inactive context quiet and still.
-4. **Modality and conversational voice:** Put complete sentences in narration and `.srt` captions; keep on-screen words to crisp labels, numbers, live state values, or punchy 1–4 word kinetic turns. Speak directly to one learner ("watch what hits the queue first").
-5. **Show real mechanisms, not boilerplate:** Use real identifiers (`ACK`, `O(log n)`, `0x1A`) only when a learner would look them up; keep concrete worked values traceable to `facts.md`.
+For a broad request, choose the narrowest experiment that still answers it. Do not switch subjects just because an example here is easier. When an everyday analogy is useful, keep its promises: show the actual object and match the mapping, then explicitly hand off to the real machine. Prefer the real object directly when simpler.
 
-## 2. Reality Map (isomorphic visual truth) and Mechanism as Contact
+## Build a reason to keep watching
 
-Most weak AI explainers decorate narration with generic boxes. Before authoring scenes, map every core concept into an **isomorphic visual** in `beats.json` (`realityMap`) where geometry obeys the same rules as reality:
+1. **Open on evidence (0-3s).** A result that looks impossible, two apparently identical states, or an input inviting a bet. Say what to watch. Not a greeting, course title, generic threat or preview montage. Example: "Both workers added one. Where did the other one go?"
+2. **Let the viewer commit.** Give the input and the plausible wrong answer a short beat. For a longer pause, use `pause-guess` with `pauseAfterSec: 3`. No mandatory countdown.
+3. **Reveal the exact divergence.** Slow the one irreversible action. Change one variable; hold all other relevant conditions fixed. The camera should not compete with a changing reference frame. Narrate the invisible cause, not the animation: "They both saved seven" rather than "the two arrows turn orange."
+4. **Name it when earned.** Attach one real term to the action already seen. Use the language a learner would type into a debugger or look up. For a formula, grow it from the observed values; don't leave a second copy in a HUD. Distinguish conceptual application order from code evaluation order and from storage layout.
+5. **Pay off the opening.** Return to the same framing with the one decisive difference. Test a nearby input or ask a question and show the answer. State the bound on the rule. End on the evidence, not a new summary chart or a generic CTA. Leave the last inference visible for about 2s.
 
-| Real Concept | Minimalist Visual Form | Invariant That Stays True |
+These are jobs, not a quota of shots. Combine them when one shot does several jobs. A 20s proof beats a padded 60s lesson. Budget roughly one clause per visible operation, about 2-6s by the measured voice clock. Use a short sentence at the turn. Cut any line that neither changes the viewer's prediction nor explains an observed change. Avoid literal translations and formal transitions; read the whole script continuously in the learner's language.
+
+## When a surprising result is not yet an explanation
+
+Try removing the middle of the film. If the viewer would know just as much from a before/after cut, the mechanism is missing. Find the time interval, hidden state or change of viewpoint where the two explanations diverge. **Spend frames there.** A dramatic pause or the name of the phenomenon cannot do this job.
+
+The [sampling scene](../assets/examples/math-morph-stage.html) demonstrates this edit. Stopping after the third beat would give a curiosity, not a reason. Here is its seven-beat direction; use local-language speech, not a translation of the stage directions.
+
+| Beat | What the viewer sees | Possible line |
 | --- | --- | --- |
-| Quantity / magnitude | Line length, bar height, or discrete dot count | Bigger value = proportionally bigger mark |
-| Process / order | Travel along one drawn hairline path | Direction and sequence never invert |
-| Cause -> effect | **Physical contact** (collision, lock-on, push, split, morph) | Actor A touches Actor B and visibly transforms B |
-| Growth / complexity | Curve drawn live with dynamic axis rescaling | Linear stays straight; exponential bends upward |
-| Category / variable | One fixed semantic color across film | Same color = same variable in geometry & formula |
-| Misconception vs truth | Intuitive prediction struck cleanly beside true state | Failure plays out visibly before the true rule lands |
+| b01 | Seven dots, no fitted curve | "Can you tell the frequency from these dots?" |
+| b02 | Equal time intervals appear. One cycle passes through the dots. | "We measured every sixth of a second. One cycle per second fits." |
+| b03 | A second trace passes through the same dots | "So do seven. How?" |
+| b04 | Isolate the first interval. A rotating arm draws the first trace with its height. | "Between readings, the blue arm turns a sixth of a circle." |
+| b05 | Same interval, same starting angle. The other arm lands at the same angle. | "The red one sneaks in a whole extra turn. We never see it at the dots." |
+| b06 | Return to the graph. Mark a new instant; delay showing the values. | "What if we also measured at a quarter second?" |
+| b07 | Reveal the peak and trough, then restore the original readings | "One is at the top, one at the bottom. Our original samples missed that difference." |
 
-**Cut any picture that has no invariant.** Show mechanisms as **contact** (a packet locking onto a slot, a bar splitting into thinner slices, a pointer colliding with a stale head)—never two floating rectangles with a vague arrow between them.
+Check independently: for `sin(2*pi*f*t)` with the same starting phase, the difference in cycles at `t=k/6` is `(7-1)*k/6 = k`. At `t=1/4` with zero starting phase the values are `+1` and `-1`. Transfer: 13 Hz would match the original samples too. One extra reading distinguishes **this pair**, not every possible signal. Keep that limit in the final wording.
 
-## 3. Flexible viral teaching arc (35–85s, voice-clock driven)
+## Worked example
 
-Scale naturally from the measured voiceover clock. Prefer **one continuous visual motif** (a dot, line, axis, or vessel) evolving across the whole film rather than disjoint scenes:
+A ring with eight usable slots. Write index means **next** write. No reads, no overwrite. Compare the start with the first full state. This is not the implementation that permanently reserves a slot. Below is a complete short planning example for [the ring scene](../assets/examples/one-stage-mechanism.html), not text to reuse on other topics.
 
-| Beat Role | Share | Job |
-| --- | --- | --- |
-| **1. Cold-Open Paradox (`hook`)** | ~10% (0–3s) | Frame 0 is already visually grounded and legible as a thumbnail—never blank or bare title card. Open on a broken prediction, stark contrast, or surprising live behavior. Zero jargon in line 1. |
-| **2. Grounded Anchor (`world`)** | ~12% | Lock one concrete worked example (exact input, payload, or scenario) and the learner's misconception if `courses/<topic>/profile.md` records one. |
-| **3. Causal Mechanism (`mechanism`)** | ~48% | Build and transform **one growing visual model** step by step on a continuous stage (morph, contact, or axis rescale) as each spoken word reaches it. |
-| **4. Edge Case / Twist (`twist` or `pause-guess`)** | ~15% | Stress-test the rule on the counterintuitive case. Optionally hold **3.0s** for `pause-guess` with a minimal ticking ring (or trigger a single canvas polarity flip on the twist) before revealing why the rule holds or breaks. |
-| **5. Visual Callback & Resolution (`recap` / `outro`)** | ~15% | Pull camera back to the whole settled model (or flash compact visual callbacks of earlier states—never invent brand-new graphics), land the 1-sentence takeaway dead still, and resolve over a 1.5–2.0s hold/fade. |
+**`facts.md`**: cite the lesson, spec or implementation and use an independently reproducible trace. For this constructed case the source of the trace is the following definition:
 
-When `courses/<topic>/profile.md` records a wrong mental model: render the learner's predicted state on the concrete input, animate the exact failure (collision, stale read, overflow), strike it cleanly, and transform directly into the true output.
+```python
+slots = [None] * 8
+read = write = count = 0
+for n in range(9):
+    assert count == sum(x is not None for x in slots)
+    if n in (0, 7, 8): print(read, write, count)
+    if count < len(slots):
+        slots[write] = n
+        write = (write + 1) % len(slots)
+        count += 1
+```
 
-**Silent mode (`--silent`):** Replace narration with bold 2–6 word editorial lines (max 8–10 EN words / 14–18 CJK chars), holding each readable line at least `0.5s + 0.3s * words` (or `0.5s + 0.14s * CJK chars`) and the final line `>= 2.5s`.
+Observed triples: `(0,0,0)`, `(0,7,7)`, `(0,0,8)`. Only the count distinguishes the two equal-index states here. Transfer: with four usable slots, the fourth write returns the index to zero too. The counter is *one* solution, not the only one.
 
-## 4. Three lean planning artifacts (Gate 1)
+**`SPEC.md`**: use a compact director's note, not a list of adjectives.
 
-Author three concise files inside `<project>/` before writing any scene HTML:
+```text
+Question: Does read == write prove empty? Rejected: a straight queue hides wrapping.
+Frame: 1920x1080, fixed 8-sector ring centered at (1190,470), 1018px wide.
+Look: charcoal #111214, neutral empty slots, warm #ff6842 for writes.
+Type: 156px status, 68px tabular indices, 56px slot IDs. No second legend.
+Open: both needles at slot 0; count 0. Ask for the state.
+Change: lift and fill sectors clockwise. Read stays at 0. Stop at slot 7.
+Payoff: fill last slot; orange needle meets white at 0. Hold 8/8. One click.
+Reject: rotating the ring instead of the writer; showing one slot empty at full.
+```
 
-1. **`facts.md` (Truth ledger):** Core 1-sentence mechanism, recorded misconception from `profile.md`, worked example input, and a verified table of every claim/number/transition (mark simplified values `illustrative`; unverified numbers stay out).
-2. **`SPEC.md` (Numeric director brief):** Express every choice as numbers—never vague adjectives ("clean, modern, cinematic"):
-   ```markdown
-   # SPEC: <slug>
-   - **GOAL:** <1 sentence: the exact causal insight a stranger can explain back>
-   - **OUTPUT:** 1920x1080 (or 1080x1920), 30fps, voice-clock driven, language=<en|zh|bilingual>
-   - **ARCHETYPE:** <obsidian-line | swiss-paper | luminous-math>
-   - **MOTIF:** <the single recurring visual object/stage carried from Frame 0 to the final hold>
-   - **LOOK:** ground=#..., ink=#..., muted=#..., hairline=#..., accent=#..., flipGround=#..., display="<font> 800 96px", label="<font> 600 32px", mono="<font> 500 28px"
-   - **MOTION:** arrival=expo.out 0.42s, exit=power3.in 0.22s, overlap=39%, cameraMode=<one-stage-reframe | multi-scene>, motionBlur=<scenes or none>
-   - **SOUND:** voice=<engine/voice>, sfx=<real CC0 Foley cues>, bgm=<none | cached-track (-15dB ducked)>, master=-14 LUFS / -1.5 dBTP
-   - **BANNED:** <baseline banned list below + topic-specific cliches>
-   - **SHOTS:**
-     - `b01` [act=hook, layout=one-stage, treatment=misconception-strike, camera=hold]: ...
-   ```
-3. **`beats.json`:** Contains `archetype`, `termMap` (`term`, `worldObject`, `worldVerb`), `realityMap` (`realThing`, `visualForm`, `invariant`), and `beats[]` (`id`, `scene`, `act`, `layout`, `treatment`, `camera`, `spoken`, `tts_text?`, `onScreenTerms`, `sfx`, `pauseAfterSec?`).
+**`beats.json`**: every beat needs a unique ID, scene, act, layout, treatment, camera and spoken or display text. Add real `termMap` entries for new teaching terms; symbols/values already explained by the experiment need no extra glossary. `realityMap` records the constraint that must survive every reframe. `expectText` is an exact visible text assertion per standalone `#id`, not a CSS expression. It runs at the landing frame, normally `speechEnd - 0.30s`. Leave enough time for it to land.
 
-## 5. `BANNED` by default (reject on sight)
+```json
+{
+  "title": "Does zero mean empty?",
+  "archetype": "obsidian-line", "language": "en", "fps": 30, "bgm": "none",
+  "termMap": [{"term":"write", "worldObject":"orange index", "worldVerb":"points at the next slot"}],
+  "realityMap": [{"realThing":"eight usable slots", "visualForm":"eight raised or recessed sectors", "invariant":"filled sectors equal count; the next write index is count modulo eight while no reads occur"}],
+  "beats": [
+    {"id":"b01", "scene":"s01-main", "act":"hook", "layout":"one-stage", "camera":"hold", "treatment":"controlled-comparison", "spoken":"Do two zeros mean empty?", "pauseAfterSec":0.3, "expectText":{"#count":"0", "#write":"0"}},
+    {"id":"b02", "scene":"s01-main", "act":"mechanism", "layout":"one-stage", "camera":"hold", "treatment":"state-trace", "spoken":"Write seven items without reading. One slot left.", "onScreenTerms":["write"], "pauseAfterSec":0.4, "expectText":{"#count":"7", "#write":"7"}},
+    {"id":"b03", "scene":"s01-main", "act":"recap", "layout":"one-stage", "camera":"hold", "treatment":"visual-callback", "spoken":"Write the last item. Both zero, but full. Check the count.", "pauseAfterSec":2, "expectText":{"#count":"8", "#write":"0"}, "sfx":[{"type":"click", "at":"start", "offsetSec":0.78}]}
+  ]
+}
+```
 
-Every film inherits this ban list—never let generated defaults sneak back in:
+For `--silent`, set `silent: true`, make each `display` a short editorial line, not the full narration. Aim for at most 8 English words or 14 CJK characters; verify actual reading time. Use `suppressCaption: true` only if the scene already carries the equivalent message. It suppresses the burned-in text, not the exported SRT.
 
-1. **SaaS card walls:** Rounded dark-navy cards (`#0B1020` / `#131B33`), three feature cards in a row, KPI grids, or split-box wrappers around diagrams.
-2. **AI-slop editorial defaults:** Cream paper with serif display + italic accents + numbered `"01 / 02 / 03"` labels + small uppercase monospace kicker tags + pill badges.
-3. **Decorative clutter:** Ambient particle clouds, neon blooms, fake lens flares, HUD corner brackets, floating icons in circles, or docked corner logos.
-4. **Uniform `opacity: 0, y: 24 -> opacity: 1, y: 0` fade-and-slide-up** repeated across scenes.
-5. **Idle filler motion:** Breathing, floating, or wobbling sine loops on diagrams, charts, or titles while waiting.
-6. **Whole finished diagram dumped on Frame 1** with a pointer merely highlighting pieces.
-7. **Visible `0` / `0%` counters** sitting idle before counting begins.
-8. **Verbatim prose paragraphs on screen** repeating spoken narration word for word.
-9. **Marketing hype words:** `unlock`, `seamless`, `supercharge`, `game-changer`, `revolutionize`, `effortless`.
+## Check before committing to a script
+
+- Trace **both** the expected and mistaken paths from the same starting state. If they coincide, choose a discriminating input. Never exaggerate a failure with arbitrary skew, a red X or an invented output.
+- Check the convention, units, rounding, sign and direction. For example, a projection output in homogeneous clip coordinates is not yet NDC: divide by `w` after clipping, and state the API convention if discussing ranges. Do not label a schematic as measured data.
+- For nonnumeric ideas, name an observable relation (which object is shared, which work can overlap). A meaningful `expectText` can check a computed value but not whether a line actually ends on the right object. Verify that in the images.
+- Keep the promises aligned: cover question, opening bet, experiment and final answer must be about the same thing. Do not introduce a second mechanism for the sake of variety.

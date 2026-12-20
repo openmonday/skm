@@ -30,7 +30,7 @@ for bin in hyperframes ffmpeg ffprobe node python3; do
 done
 
 echo "[2/6] Verifying HyperFrames headless Chrome..."
-hyperframes browser ensure >/dev/null 2>&1 || true
+hyperframes browser ensure
 
 # Detect HuggingFace reachability and auto-select mirror if direct access fails
 if [ -z "${HF_ENDPOINT:-}" ]; then
@@ -51,20 +51,11 @@ if [ ! -x "$VENV_DIR/bin/python" ]; then
   fi
 fi
 
-PKGS=(numpy scipy pillow soundfile edge-tts faster-whisper kokoro-onnx huggingface-hub)
+PKGS=(numpy pillow soundfile edge-tts faster-whisper kokoro-onnx "misaki[zh]==0.9.4" opencc-python-reimplemented==0.1.7 huggingface-hub)
 if command -v uv >/dev/null 2>&1; then
   uv pip install --python "$VENV_DIR/bin/python" --upgrade "${PKGS[@]}"
 else
   "$VENV_DIR/bin/pip" install --upgrade "${PKGS[@]}"
-fi
-
-if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
-  if ! "$VENV_DIR/bin/python" -c "import mlx_audio" >/dev/null 2>&1; then
-    echo "Attempting optional Apple Silicon mlx-audio install..."
-    if command -v uv >/dev/null 2>&1; then
-      uv pip install --python "$VENV_DIR/bin/python" mlx-audio >/dev/null 2>&1 || echo "Note: mlx-audio skipped (kokoro-onnx + edge-tts active)."
-    fi
-  fi
 fi
 
 echo "[4/6] Downloading local Kokoro-82M TTS + Faster-Whisper small models..."
@@ -123,7 +114,7 @@ for fname, urls in kokoro_files.items():
 
 from huggingface_hub import snapshot_download
 whisper_target = models_dir / "whisper" / "small"
-if not (whisper_target / "model.bin").exists():
+if not all((whisper_target / f).is_file() for f in ("model.bin", "tokenizer.json")):
     print("  fetching Systran/faster-whisper-small ...")
     snapshot_download(
         repo_id="Systran/faster-whisper-small",
@@ -135,7 +126,7 @@ PY
 
 echo "[5/6] Caching offline JS libraries & minimalist CJK+Latin fonts..."
 "$VENV_DIR/bin/python" - "$VENDOR_DIR" "$FONTS_DIR" <<'PY'
-import sys, urllib.request
+import re, sys, urllib.request
 from pathlib import Path
 
 vendor_dir = Path(sys.argv[1])
@@ -170,6 +161,13 @@ def fetch(url: str, dest: Path, ua: str = "teach-render-setup/2.0") -> bool:
 for name, url in vendors.items():
     ok = fetch(url, vendor_dir / name)
     print(f"  vendor {name}: {'ok' if ok else 'failed'}")
+
+# Chromium uses WOFF2. Preserve the sibling fonts/ URLs in the pinned KaTeX CSS.
+katex_css = vendor_dir / "katex.min.css"
+if katex_css.is_file():
+    (vendor_dir / "fonts").mkdir(exist_ok=True)
+    for font in sorted(set(re.findall(r"fonts/KaTeX_[\w-]+\.woff2", katex_css.read_text()))):
+        fetch(vendors["katex.min.css"].rsplit("/", 1)[0] + "/" + font, vendor_dir / font)
 
 # Curated minimalist Latin + CJK fonts (copied per archetype by scaffold_project.mjs)
 font_specs = [

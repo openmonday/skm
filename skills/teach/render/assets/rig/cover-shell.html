@@ -34,8 +34,7 @@
         align-items: center;
         background: var(--color-ground);
       }
-      body.portrait,
-      body.portrait html {
+      body.portrait {
         width: 1080px;
         height: 1920px;
       }
@@ -52,11 +51,6 @@
         display: flex;
         flex-direction: column;
         gap: 28px;
-      }
-      .cover-rule {
-        width: 96px;
-        height: 6px;
-        background: var(--color-accent);
       }
       .cover-hook {
         font-family: var(--font-display);
@@ -91,18 +85,12 @@
   <body>
     <div id="cover-root" data-no-timeline="true">
       <div class="cover-copy">
-        <div class="cover-rule" aria-hidden="true"></div>
         <h1 class="cover-hook" data-cover-role="hook">
-          Why It <span class="accent">Actually</span> Works
+          <!-- Set a short question about this experiment; accent one key word. -->
         </h1>
       </div>
       <div class="cover-visual" data-cover-role="visual">
-        <!-- Place one stark, sculptural minimalist SVG diagram directly on the ground (zero card border) -->
-        <svg viewBox="0 0 720 620" width="720" height="620" aria-hidden="true">
-          <line x1="60" y1="540" x2="660" y2="540" stroke="var(--color-hairline)" stroke-width="3" />
-          <path d="M 80 510 C 260 505, 420 460, 620 90" fill="none" stroke="var(--color-accent)" stroke-width="10" stroke-linecap="round" />
-          <circle cx="620" cy="90" r="18" fill="var(--color-ink)" />
-        </svg>
+        <!-- Compose the recognizable hero here; do not paste a screenshot of the film. -->
       </div>
     </div>
   </body>

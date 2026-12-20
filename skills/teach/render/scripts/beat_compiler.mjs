@@ -146,7 +146,7 @@ function syncIndexHtml(projectDir, compiled) {
   writeFileSync(indexPath, html, "utf8");
 
   // Also sync local data-start onto any data-beat="<id>" markers inside compositions/*.html
-  // so `hyperframes snapshot --review` automatically captures every beat frame.
+  // for the early --review frames. Review actual landings separately with review_frames.py.
   const compDir = join(projectDir, "compositions");
   if (existsSync(compDir)) {
     for (const file of readdirSync(compDir).filter((f) => f.endsWith(".html"))) {
@@ -184,9 +184,8 @@ function checkReferences(projectDir, compiled) {
   const errors = [];
   let checkedCalls = 0;
 
-  if (!existsSync(compDir)) return { ok: true, checkedCalls: 0, errors: [] };
-
-  const files = readdirSync(compDir).filter((f) => f.endsWith(".html"));
+  const files = existsSync(compDir) ? readdirSync(compDir).filter((f) => f.endsWith(".html")) : [];
+  if (!files.length) errors.push({ file: "compositions/", ref: "--check", kind: "empty", message: "No scenes to check" });
   const sceneCallRe = /forScene\(\s*["']([^"']+)["']\s*\)/g;
 
   for (const file of files) {
@@ -198,6 +197,16 @@ function checkReferences(projectDir, compiled) {
     const aliasPat = [...aliases].map((a) => a.replace(/\$/g, "\\$")).join("|");
     const beatCallRe = new RegExp(`\\b(?:${aliasPat})\\.(T|E|S|D|P|beat)\\(\\s*["']([^"']+)["']`, "g");
     const wordCallRe = new RegExp(`\\b(?:${aliasPat})\\.(B|Wd)\\(\\s*["']([^"']+)["']\\s*,\\s*["']([^"']+)["']`, "g");
+
+    // The density scanner also needs literal arguments. Do not silently certify
+    // T(id) wrappers, dynamic IDs or a scene with no inspectable anchors.
+    const headRe = new RegExp(`\\b(?:${aliasPat})\\.(?:T|E|S|D|P|beat|B|Wd)\\s*\\(`, "g");
+    const heads = [...text.matchAll(headRe)].length;
+    const literalCount = [...text.matchAll(beatCallRe), ...text.matchAll(wordCallRe)].length;
+    if (!literalCount || heads !== literalCount) {
+      errors.push({ file, kind: "opaque_clock", ref: "clock", message:
+        'Use direct literal anchors such as clock.T("b01") or clock.B("b02", "key"); wrappers and computed IDs cannot be audited.' });
+    }
 
     for (const m of text.matchAll(sceneCallRe)) {
       checkedCalls++;

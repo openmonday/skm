@@ -1,0 +1,67 @@
+<!-- 9:16 / luminous-math. Python: start both experiments from a=[0]; b=a.
+     b01 two names; b02 mutate a slot; b03 restore the input, then rebind b. -->
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#12101d;
+      color:#f8f7ff; font:600 94px var(--font-mono); }
+    #source { position:absolute; left:118px; top:208px; line-height:1.36; }
+    #op { color:#72edda; min-height:1.36em; }
+    #objects { position:absolute; inset:0; width:100%; height:100%; }
+    #objects text { text-anchor:middle; font:700 126px var(--font-mono); }
+    #objects path { stroke-linecap:round; stroke-linejoin:round; stroke-width:11; fill:none; }
+    #result { position:absolute; top:1250px; left:118px; color:#c2bbdb; font-size:108px; }
+    #value { color:#fff; font-weight:700; }
+  </style>
+  <div id="root" data-composition-id="s01-main" data-width="1080" data-height="1920">
+    <div id="source">a = [0]<br>b = a<div id="op"></div></div>
+    <svg id="objects" viewBox="0 0 1080 1920">
+      <g class="scene-hero" fill="#f8f7ff">
+        <text x="164" y="806">a</text>
+        <text x="164" y="1116" fill="#72edda">b</text>
+        <path id="a-ref" stroke="#f8f7ff"/>
+        <path id="b-ref" stroke="#72edda"/>
+        <g id="original"><path stroke="#c2bbdb" d="M-98 -98H-135V98H-98 M98 -98H135V98H98"/>
+          <text id="item" y="45">0</text></g>
+        <g id="fresh" transform="translate(791 1070)" fill="#72edda" opacity="0">
+          <path stroke="#72edda" d="M-98 -98H-135V98H-98 M98 -98H135V98H98"/>
+          <text y="45">1</text></g>
+      </g>
+    </svg>
+    <div id="result">a[0] = <span id="value">0</span></div>
+  </div>
+  <script>
+    (function () {
+      const clock = window.__CLOCK__.forScene("s01-main");
+      const tl = gsap.timeline({paused:true});
+      const byId = id => document.getElementById(id);
+      const state = {mutate:0, split:0};
+      function arrow(from,to) {
+        return `M256 ${from} C430 ${from}, 420 ${to}, 585 ${to} l-32 -26 M585 ${to} l-32 26`;
+      }
+      function draw() {
+        const {mutate,split} = state;
+        const a = [0];
+        let b = a;
+        if (mutate >= .5) b[0] = 1;
+        if (split >= .5) b = [1];
+        const shared = a === b;
+        byId('op').textContent = mutate > .01 ? 'b[0] = 1' : split > .01 ? 'b = [1]' : '';
+        byId('item').textContent = a[0];
+        byId('value').textContent = a[0];
+        byId('item').setAttribute('fill', a[0] ? '#72edda' : '#f8f7ff');
+        byId('original').setAttribute('transform', `translate(791 ${915-155*split})`);
+        byId('fresh').setAttribute('opacity', shared ? 0 : Math.min(1,2*split-1));
+        byId('a-ref').setAttribute('d', arrow(760, 868-108*split));
+        // Lift the old lead before the new one lands: never imply a third list.
+        byId('b-ref').setAttribute('opacity', Math.abs(2*split-1));
+        byId('b-ref').setAttribute('d', arrow(1070, shared ? 962-155*split : 1070));
+      }
+      draw();
+      tl.to(state, {mutate:1, duration:.85, ease:'none', onUpdate:draw}, clock.T("b02"));
+      tl.set(state, {mutate:0, onUpdate:draw}, clock.T("b03"));
+      tl.to(state, {split:1, duration:.75, ease:'power2.inOut', onUpdate:draw}, clock.T("b03", 0.65));
+      window.__timelines = window.__timelines || {};
+      window.__timelines['s01-main'] = tl;
+    })();
+  </script>
+</template>

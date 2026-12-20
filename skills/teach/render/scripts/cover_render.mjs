@@ -9,7 +9,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -26,10 +26,27 @@ function parseArgs(argv) {
     console.error("Usage: node cover_render.mjs <project-dir> [-o <cover.png>] [--aspect 16:9|9:16] [--json]");
     process.exit(1);
   }
+  if (!["16:9", "9:16"].includes(opts.aspect)) throw new Error(`Unknown aspect: ${opts.aspect}`);
   if (!opts.outPath) {
     opts.outPath = join(opts.projectDir, "cover.png");
   }
   return opts;
+}
+
+// HyperFrames 0.10.52 gives standalone HTML a landscape viewport even when
+// CSS declares portrait dimensions. Supply a sized root only in an isolated
+// throwaway project; never register a second composition in the real project.
+function stagePortrait(html, projectDir, tmpDir) {
+  const stage = join(tmpDir, "poster");
+  mkdirSync(stage);
+  const assets = join(projectDir, "assets");
+  if (existsSync(assets)) symlinkSync(assets, join(stage, "assets"), "junction");
+  const sized = html.replace(/<[^>]*\bdata-no-timeline\s*=\s*["']true["'][^>]*>/, tag => {
+    const attrs = tag.slice(0, -1).replace(/\sdata-(?:width|height|duration)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g, "");
+    return `${attrs} data-composition-id="poster" data-width="1080" data-height="1920" data-duration="1">`;
+  });
+  writeFileSync(join(stage, "index.html"), sized);
+  return stage;
 }
 
 function boxOverlapRatio(a, b) {
@@ -49,11 +66,14 @@ function auditElements(elementsDoc, aspect) {
   const warnings = [];
   const frame = (elementsDoc && elementsDoc.frames && elementsDoc.frames[0]) || null;
   if (!frame) {
-    return { ok: true, failures, warnings: ["No element geometry reported; inspect PNG visually."] };
+    return { ok: false, failures: [{ code: "missing_geometry", message: "Snapshot did not report cover geometry." }], warnings };
   }
 
   const w = Number(frame.width || (aspect === "9:16" ? 1080 : 1920));
   const h = Number(frame.height || (aspect === "9:16" ? 1920 : 1080));
+  if (w !== (aspect === "9:16" ? 1080 : 1920) || h !== (aspect === "9:16" ? 1920 : 1080)) {
+    failures.push({code: "wrong_dimensions", message: `Cover is ${w}x${h}; expected a full-size ${aspect} poster.`});
+  }
   const minMarginX = (aspect === "9:16" ? 80 : 88) / w;
   const minMarginTop = (aspect === "9:16" ? 160 : 84) / h;
   const minMarginBottom = (aspect === "9:16" ? 150 : 84) / h;
@@ -108,30 +128,40 @@ function main() {
     process.exit(1);
   }
 
+  const html = readFileSync(coverHtml, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  if (/\bdata-composition-id\s*=/.test(html) || !/\bdata-no-timeline\s*=\s*["']true["']/.test(html)) {
+    console.error('FAIL: set data-no-timeline="true" on the cover root and remove data-composition-id.');
+    process.exit(1);
+  }
+
   const tmpDir = mkdtempSync(join(tmpdir(), "teach-cover-"));
   const elemFile = join(tmpDir, "elements.json");
   try {
+    const source = opts.aspect === "9:16" ? stagePortrait(html, opts.projectDir, tmpDir) : coverHtml;
+    const framesDir = join(tmpDir, "frames");
     const res = spawnSync(
       "hyperframes",
-      ["snapshot", coverHtml, "--at", "0", "--no-end", "--elements", elemFile, "-o", tmpDir, "--json"],
+      ["snapshot", source, "--at", "0", "--no-end", "--elements", elemFile, "-o", framesDir, "--json"],
       { encoding: "utf8", maxBuffer: 15 * 1024 * 1024 }
     );
     if (res.status !== 0) {
       console.error(`FAIL: hyperframes snapshot failed for cover.html:\n${res.stderr || res.stdout}`);
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
-    const pngs = readdirSync(tmpDir).filter((f) => f.endsWith(".png"));
+    const pngs = readdirSync(framesDir).filter((f) => f.endsWith(".png"));
     if (pngs.length === 0) {
       console.error("FAIL: snapshot produced no cover PNG.");
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     const elemDoc = existsSync(elemFile) ? JSON.parse(readFileSync(elemFile, "utf8")) : null;
     const audit = auditElements(elemDoc, opts.aspect);
 
     mkdirSync(dirname(opts.outPath), { recursive: true });
-    copyFileSync(join(tmpDir, pngs[0]), opts.outPath);
+    copyFileSync(join(framesDir, pngs[0]), opts.outPath);
 
     const out = { ok: audit.ok, coverPath: opts.outPath, audit };
     if (opts.asJson) {
@@ -141,7 +171,7 @@ function main() {
       for (const f of audit.failures) console.error(`  FAIL (${f.code}): ${f.message}`);
       for (const w of audit.warnings) console.warn(`  WARN (${w.code || "info"}): ${w.message || w}`);
     }
-    process.exit(audit.ok ? 0 : 1);
+    process.exitCode = audit.ok ? 0 : 1;
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }

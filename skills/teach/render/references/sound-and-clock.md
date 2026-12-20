@@ -1,57 +1,31 @@
-# Sound Craft, Voice-as-Clock, and Real CC0 Foley
+# Voice, captions and contact
 
-In a minimalist film, negative space puts audio under a microscope. Clean, well-paced voiceover paired with crisp, real-recorded physical Foley feels studio-grade; synthesized oscillator beeps or mistimed hits break authority immediately.
+## Voice
 
-## 1. Voice is the master clock (default narrated mode)
+Write for one listener. Use short clauses with a concrete subject, a verb and a consequence. Place the stressed word near the visible action; pause before revealing the answer. The voice should explain what cannot be seen, not describe colors, recite all on-screen text or narrate every cursor move. Keep one speaker. Prefer rewriting a crowded sentence to speeding it up.
 
-1. **Synthesize and align speech before animating.** Never author animation timestamps ahead of `scripts/tts_and_align.py`.
-2. **Display vs pronunciation (`tts_text`):** Keep clean caption text in `spoken` (`"O(log n)"`, `"HTTP 404"`, `"validDocIds"`) and add `tts_text` only when the voice needs phonetic guidance (`"O of log n"`, `"H T T P four oh four"`, `"valid doc I Ds"`).
-3. **Zero-cost bilingual TTS ladder (`scripts/tts_and_align.py`):**
-   - **English:** Local offline **Kokoro-82M** (`af_heart` warm clarity; `am_michael` / `bm_george` crisp STEM explainer; fallback `edge-tts`).
-   - **Chinese / Bilingual (ZH-EN):** Local offline **Kokoro ZH** (`zf_xiaoxiao` / `zm_yunxi`) for pure Chinese, with automatic **Edge-TTS** (`zh-CN-YunxiNeural` / `zh-CN-XiaoxiaoNeural`) for clean mixed ZH+EN code-switching and native `WordBoundary` timing.
-   - **Alignment & Gate 2 (`scripts/heard_check.py`):** Faster-Whisper aligns word timestamps (with 200ms padding for opening CJK tokens) and runs round-trip intelligibility verification. Fix mispronounced acronyms via `--saytest` -> `tts_text` before writing scenes.
-4. **Natural pacing & breath pauses:** Keep speech speed in `0.98–1.08x` (never stretch outside `0.85–1.15x`). Insert `0.25–0.45s` breath pauses between beats, `0.55s` at major conceptual turns, `3.0s` when using `pause-guess`, and `1.8–2.0s` resolving tail at the end.
+- `tts_and_align.py` reads `spoken` for captions and optional `tts_text` for pronunciation. Keep identifiers legible in `spoken` and write what the speaker should say in `tts_text` (e.g. `HTTP 404` vs `H T T P four oh four`). Preserve the meaning, including signs and units. For technical Chinese, group terms naturally, avoid filler lead-ins and speak letters or symbols as a teacher would. Do not split code identifiers visually to fix audio.
+- Pin `language` to `en`, `zh` or `bilingual` when automatic detection is ambiguous. `bilingual` is mixed Chinese and English speech, **not translation**. The SRT contains the supplied display language only. Supply genuine translated text and check it separately if two subtitle tracks are requested.
+- Auto mode uses local Kokoro when available for English (`af_heart`) and Chinese (`zf_xiaoxiao`); mixed language or missing local TTS uses online Edge-TTS (`zh-CN-YunxiNeural` for Chinese/mixed). To choose a particular voice, specify the matching `--provider kokoro|edge --voice NAME`. Use `--offline` to prohibit network speech; missing local models are then an error. Setup downloads dependencies and models separately. If Edge fails, retry or regenerate the entire voice with a single local speaker, never splice unlike voices.
+- Local Mandarin uses Misaki's tone-aware phonemes for Kokoro v1.0, with embedded English words phonemized separately. For an existing cache missing the frontend, install it in the studio venv (`uv pip install --python "$PY" 'misaki[zh]==0.9.4' opencc-python-reimplemented==0.1.7`) before going offline. Check a difficult sentence early. For identifiers, numbers with units and mixed speech, supply `tts_text` as you want it pronounced. Audit homophones and numbers: matching sounds can produce different spellings in Chinese ASR.
+- Default rate is 1.02. Try 0.98-1.08, 0.25-0.45s between actions, longer at the change of idea. Use `pauseAfterSec` for the real reading pause and final hold. Inspect the measured `speechEnd`, not just the word count. If the question takes too long, rewrite it. `--silent` uses estimated reading time, no synthesis or ASR.
 
-## 2. Real Recorded CC0 Foley SFX (never synthesize beeps)
+## Evidence and synchronization
 
-Every bundled clip in `<skill-dir>/assets/audio/sfx/` is a **real recorded CC0 1.0 (Public Domain)** sound effect (Freesound / Kenney; full attribution in `assets/audio/sfx/LICENSES.md`) with pre-measured `onsetSec` / `peakSec` in `manifest.json`. Never generate oscillator/sine beeps in code.
+`cues.json` uses global seconds. Native Edge `WordBoundary` timings are preferred when available; otherwise local Faster-Whisper supplies word estimates. The recognition pass decodes each padded beat **without the script as a prompt**. A missing model or empty recognition is not evidence of success. Refresh old cues with `tts_and_align.py` before checking. `--no-cache` forces a rebuild; otherwise cached audio and transcripts are keyed by text, settings, schema and WAV contents.
 
-`scripts/audio_master.py` reads directly from `<skill-dir>/assets/audio/sfx/` (no need to duplicate SFX files into each project), automatically rotates takes so no identical clip repeats back-to-back, and places transients **`+1 frame` (`+0.033s`) after visual impact** (light arrives before sound; `riser` aligns its **peak** directly onto the reveal frame):
+`heard_check.py --json` compares `ttsText` to the independent transcript with token sequence similarity (default threshold 0.78, CLI option `--min-recall`). OpenCC normalizes Traditional and Simplified Chinese for comparison only; raw ASR remains in the report. Inspect critical numbers, negations, operators, similar-sounding terms and onset lag even when the overall ratio passes. A failure may be recognition rather than pronunciation. Check actual audio if possible; do not paste expected words into the transcript or lower the threshold. For local Kokoro try `heard_check.py --saytest "<term>" --candidates "<one>,<two>" --lang en` with the same voice. Verify Edge changes by synthesizing the actual beat. Rerun the clock, scene timing, audio and relevant reviews whenever speech changes.
 
-| Category (`sfx[].type`) | Use Strictly On (Causal Hits Only) | Alignment |
-| --- | --- | --- |
-| `whoosh` *(alias `transition`)* | Camera push/pull/whip, full-canvas polarity flip, morph sweep | `+1 frame` after peak move |
-| `pop` | Clean geometric node, dot, or data point landing | `+1 frame` after landing |
-| `click` | Physical contact, lock-on, pointer snap, switch state change | `+1 frame` after contact |
-| `keytick` | Rapid stepping, code/register updates, dot-grid stagger start | On step frame |
-| `marker` *(aliases `swipe`, `paper`)* | Razor strike-through, hairline wipe, highlight sweep | Start of stroke |
-| `tick` | Optional 3-second `pause-guess` countdown ticks (auto-added at 1Hz) | Exact countdown beat |
-| `impact` *(alias `sub_drop`)* | Cold-open paradox hit, paradigm twist, axis-rescale climax (max 1–2/film) | `+1 frame` after impact |
-| `riser` | Tension build into the central reveal (max 1/film) | **Peak** on reveal frame |
-| `chime_resolve` *(aliases `ding`, `resolve`)* | Verified invariant click, final resolution insight | `+1 frame` after payoff |
-| `error_buzz` *(aliases `error`, `glitch`)* | Misconception collision, failed assertion, rejected state | `+1 frame` after failure |
+Caption lines favor complete clauses and real word ends. Keep a prediction and its answer in separate beats. Avoid revealing the answer in subtitles while the viewer is still deciding. Missing or respelled tokens can require interpolation. Width is an estimate, not a guarantee: check rendered lines at 360px. If a label, formula or caption wraps or flashes too fast, shorten or repartition the clause. Use `--aspect 9:16` or a matching scaffold for portrait widths. `suppressCaption` hides burned-in text only. Do not claim a perfect word-for-word or translated track from ASR similarity.
 
-Restraint is minimalist craft: use **1 crisp sound per meaningful physical event**, never stack multiple SFX on one beat.
+## Foley and mastering
 
-## 3. Music Policy & Dynamic Mastering (`scripts/audio_master.py`)
+Start with speech and silence. If sound helps distinguish an irreversible change, place a restrained cue after confirming the visual timing. Do not assign sound by beat count. The [bundled CC0 clips](../assets/audio/sfx/LICENSES.md) rotate through takes. Example for a contact landing 0.45s after the spoken word:
 
-For minimalist teaching videos, **Voice + Real CC0 Foley** works cleanly on its own (`--bgm none`) or paired with an understated ambient/minimalist music bed:
+```json
+{"sfx":[{"type":"click", "at":"word:commit", "offsetSec":0.45, "gainDb":-6}]}
+```
 
-- **Music sources (never commit non-CC0 tracks to the skill repo):**
-  - User-supplied local track: `--bgm /path/to/track.mp3`
-  - Optional local cache (`~/.cache/teach-render/bgm/`): `setup_env.sh` caches curated minimalist tracks (Mixkit Stock Music Free License—allowed for YouTube, social, education; never redistributed in skill bundles):
-    - `calm_ambient` (Mixkit #419 — quiet ambient bed for `obsidian-line` / `luminous-math`)
-    - `clean_minimal` (Mixkit #634 — crisp understated bed for `swiss-paper`)
-    - `tension_pulse` (Mixkit #723 — subtle focused pulse for high-tension paradox explainers)
-  - If no track is cached or `--bgm none` is set, `audio_master.py` mixes crisp Voice + Real CC0 Foley cleanly without error.
-- **Automated mastering rules:**
-  1. **Sidechain vocal ducking:** BGM ducks ~15 dB under narration (`60ms` attack, `320ms` release) so music breathes gently in pauses.
-  2. **Pause-to-Guess silence pocket:** Extra `-6 dB` drop during any 3s prediction countdown.
-  3. **Resolving fade:** Smooth `2.0s` outro fade aligned with visual hold.
-  4. **Broadcast loudness:** FFmpeg two-pass `loudnorm` to **`-14.0 LUFS` integrated**, **`-1.5 dBTP` max true peak**, `LRA <= 8 LU` -> `<project>/assets/audio/master.wav`.
+`at` may be `start`, `speechEnd`, `end`, a numeric offset from beat start, or a unique `word:phrase`. Anchor to **contact**, not departure. The audio anchor uses word time, not the visual clock's default one-frame lead. Use `clock.B("b02", "commit", 0)` for equal base times. The mixer places the transient one frame later, or aligns the marked peak of a `riser` to the reveal. Use `click` or `keytick` for commits; `pop` or `marker` for a meaningful appearance; `whoosh`, `impact`, `riser`, `error_buzz` or `chime_resolve` only if the action actually warrants it. `pause-guess` adds three ticks unless a tick is already specified. Check `sfxPlaced` against the intended count.
 
-## 4. Post-render audio measurement
-
-Always measure the **exported MP4** (never only intermediate WAV) with `hyperframes audio <final.mp4> --json` (unless `--silent`):
-- Integrated loudness in `-16.0` to `-13.0 LUFS`, true peak `<= -1.0 dBTP`.
-- Record explicitly in `REVIEW.md` that audio levels and timings were measured programmatically rather than auditioned by ear.
+Music defaults to none. If it adds something, use a licensed local file or a cached track (`--bgm calm_ambient`, `clean_minimal` or `tension_pulse`; optional Mixkit downloads, not distributed with this skill). Check `bgm` in the result. Sidechain compression varies with speech level; do not report an assumed fixed attenuation. `audio_master.py --wire-html` writes `assets/audio/master.wav` with a target of -14 LUFS integrated and -1.5 dBTP. For delivery measure **the MP4**, not just the WAV: `hyperframes audio <file.mp4> --json`. Check -16 to -13 LUFS, true peak <= -1.0 dBTP, no clipping. Record measurements separately from any actual listening.

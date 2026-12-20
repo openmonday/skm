@@ -1,6 +1,10 @@
-/* Minimalist deterministic GSAP motion primitives obeying HyperFrames GPU-only contract. */
+/* Seekable GSAP motion primitives. CSS blur is opt-in: it can disable fast capture. */
 (function (global) {
   "use strict";
+
+  function blurVars(opts, amount) {
+    return opts.blur > 0 ? { filter: `blur(${amount}px)` } : {};
+  }
 
   function maskReveal(tl, target, at, opts) {
     const o = opts || {};
@@ -32,11 +36,11 @@
     const o = opts || {};
     return tl.fromTo(
       target,
-      { autoAlpha: 0, scale: o.fromScale == null ? 1.16 : o.fromScale, filter: "blur(6px)" },
+      { autoAlpha: 0, scale: o.fromScale == null ? 1.16 : o.fromScale, ...blurVars(o, o.blur) },
       {
         autoAlpha: 1,
         scale: 1,
-        filter: "blur(0px)",
+        ...blurVars(o, 0),
         duration: o.duration || 0.24,
         ease: o.ease || "power4.out",
         stagger: o.stagger || 0,
@@ -48,13 +52,12 @@
 
   function blurReveal(tl, target, at, opts) {
     const o = opts || {};
-    const blurPx = o.blur == null ? 8 : o.blur;
     return tl.fromTo(
       target,
-      { autoAlpha: 0, filter: "blur(" + blurPx + "px)" },
+      { autoAlpha: 0, ...blurVars(o, o.blur) },
       {
         autoAlpha: 1,
-        filter: "blur(0px)",
+        ...blurVars(o, 0),
         duration: o.duration || 0.24,
         ease: o.ease || "power4.out",
         stagger: o.stagger || 0,
@@ -90,12 +93,12 @@
     const o = opts || {};
     return tl.fromTo(
       target,
-      { autoAlpha: 1, x: 0, y: 0, filter: "blur(0px)" },
+      { autoAlpha: 1, x: 0, y: 0, ...blurVars(o, 0) },
       {
         autoAlpha: 0,
         x: o.x || 0,
         y: o.y == null ? 0 : o.y,
-        filter: o.blur == null ? "blur(6px)" : "blur(" + o.blur + "px)",
+        ...blurVars(o, o.blur),
         duration: o.duration || 0.2,
         ease: o.ease || "power3.in",
         stagger: o.stagger || 0,
@@ -141,21 +144,27 @@
     const proxy = { k: 0 };
     const isCircle = carrier.tagName && carrier.tagName.toLowerCase() === "circle";
 
+    // Path and carrier share SVG user space. Override the local point for a tip or pivot.
+    const bounds = !isCircle && !o.anchor && carrier.getBBox ? carrier.getBBox() : null;
+    const anchor = o.anchor || (bounds
+      ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+      : { x: 0, y: 0 });
+
     function place(k) {
       const pt = pathEl.getPointAtLength(Math.max(0, Math.min(1, k)) * totalLen);
       if (isCircle) {
         carrier.setAttribute("cx", pt.x.toFixed(2));
         carrier.setAttribute("cy", pt.y.toFixed(2));
       } else {
-        gsap.set(carrier, { x: pt.x, y: pt.y });
+        gsap.set(carrier, { x: pt.x - anchor.x, y: pt.y - anchor.y });
       }
     }
 
     place(0);
     tl.fromTo(
       carrier,
-      { autoAlpha: 0, scale: 0.6 },
-      { autoAlpha: 1, scale: 1, duration: 0.1, ease: "power2.out", immediateRender: false },
+      { autoAlpha: 0 },
+      { autoAlpha: 1, duration: 0.1, ease: "power2.out", immediateRender: false },
       at
     );
     tl.to(
@@ -229,8 +238,8 @@
     if (oldChild) {
       tl.fromTo(
         oldChild,
-        { autoAlpha: 1, filter: "blur(0px)" },
-        { autoAlpha: 0, filter: "blur(8px)", duration: dur * 0.34, ease: "power2.in", immediateRender: false },
+        { autoAlpha: 1, ...blurVars(o, 0) },
+        { autoAlpha: 0, ...blurVars(o, o.blur), duration: dur * 0.34, ease: "power2.in", immediateRender: false },
         at
       );
     }
@@ -242,8 +251,8 @@
     if (newChild) {
       tl.fromTo(
         newChild,
-        { autoAlpha: 0, filter: "blur(8px)", scale: 0.96 },
-        { autoAlpha: 1, filter: "blur(0px)", scale: 1, duration: dur * 0.4, ease: "power3.out", immediateRender: false },
+        { autoAlpha: 0, ...blurVars(o, o.blur), scale: 0.96 },
+        { autoAlpha: 1, ...blurVars(o, 0), scale: 1, duration: dur * 0.4, ease: "power3.out", immediateRender: false },
         at + dur * 0.54
       );
     }
