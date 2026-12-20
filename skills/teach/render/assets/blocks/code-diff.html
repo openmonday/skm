@@ -1,0 +1,6 @@
+<!-- Block: Focused Code Diff with Line-Level Spotlight (show only the causal lines) -->
+<div class="hf-code-diff" style="width:1380px;padding:38px 44px;border-radius:24px;background:#161B22;border:2px solid rgba(255,255,255,0.14);font-family:var(--font-mono);font-size:32px;line-height:1.65;color:#E6EDF3;">
+  <div id="cd-line-1" style="padding:4px 16px;border-radius:8px;opacity:0.45;">const next = head.next;</div>
+  <div id="cd-line-old" style="padding:4px 16px;border-radius:8px;background:rgba(255,107,107,0.18);color:#FF8B8B;">- head = next; // race under concurrent writers</div>
+  <div id="cd-line-new" style="padding:4px 16px;border-radius:8px;background:rgba(82,229,160,0.18);color:#6DF2B4;opacity:0;">+ compareAndSwap(&amp;head, oldHead, next);</div>
+</div>

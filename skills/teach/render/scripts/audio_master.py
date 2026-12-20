@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Causal SFX placement + vocal-ducked BGM + two-pass -14 LUFS / -1.5 dBTP mastering.
+
+Reads <project>/beats.json and <project>/cues.json:
+1. Places every beat's declared SFX events on assets/audio/sfx_bus.wav, rotating
+   variants automatically and aligning transient onsets +1 frame (+0.0333s) after
+   visual impact (except 'riser', whose peak aligns directly on the reveal frame).
+2. Loops the selected mood BGM stem to exact totalDuration, dips an extra -6 dB
+   during Pause-to-Guess countdown windows, applies a 2.0s resolving outro fade,
+   and ducks ~15 dB under speech via FFmpeg sidechaincompress.
+3. Masters the full mix with FFmpeg two-pass loudnorm to I=-14.0 LUFS, TP=-1.5 dBTP,
+   writing <project>/assets/audio/master.wav and enabling <audio id="audio-master">
+   in <project>/index.html when --wire-html is passed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+SR = 44100
+
+
+def norm_tok(s: str) -> str:
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", s.lower())
+
+
+def resolve_sfx_time(cue: dict, spec: dict, fps: int) -> float:
+    at = spec.get("at", "start")
+    offset = float(spec.get("offsetSec", 0.0))
+    if isinstance(at, (int, float)):
+        return max(0.0, float(cue["start"]) + float(at) + offset)
+    s = str(at).strip()
+    if s == "start":
+        return max(0.0, float(cue["start"]) + offset)
+    if s == "end":
+        return max(0.0, float(cue["end"]) + offset)
+    if s == "speechEnd":
+        return max(0.0, float(cue["speechEnd"]) + offset)
+    if s.startswith("word:"):
+        phrase = norm_tok(s[5:])
+        for w in cue.get("words") or []:
+            wn = norm_tok(w.get("word", ""))
+            if wn and (wn == phrase or phrase in wn or wn in phrase):
+                return max(0.0, float(w["start"]) + offset)
+        return max(0.0, float(cue["start"]) + offset)
+    return max(0.0, float(cue["start"]) + offset)
+
+
+def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float) -> tuple[Path, int]:
+    sfx_dir = proj / "assets" / "audio" / "sfx"
+    manifest_path = sfx_dir / "manifest.json"
+    bus = np.zeros(int(round(total_dur * SR)) + SR, dtype=np.float32)
+    if not manifest_path.exists():
+        out = proj / "assets" / "audio" / "sfx_bus.wav"
+        sf.write(str(out), bus[: int(round(total_dur * SR))], SR, subtype="PCM_16")
+        return out, 0
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    fps = int(cues_doc.get("fps", 30))
+    frame_sec = 1.0 / fps
+    cues_by_id = {b["id"]: b for b in cues_doc.get("beats", [])}
+    rot_idx: dict[str, int] = {}
+    placed = 0
+
+    for beat in beats_doc.get("beats", []):
+        bid = beat["id"]
+        cue = cues_by_id.get(bid)
+        if not cue:
+            continue
+        sfx_list = list(beat.get("sfx", []))
+        # Automatically add 3 gentle clock ticks for pause-guess beats if not explicitly specified
+        if (str(beat.get("treatment", "")).lower() == "pause-guess" or str(beat.get("act", "")).lower() == "pause-guess") and not any(
+            x.get("type") == "tick" for x in sfx_list
+        ):
+            for k in range(3):
+                sfx_list.append({"type": "tick", "at": "speechEnd", "offsetSec": 0.35 + k * 0.92, "gainDb": -5.0})
+
+        for ev in sfx_list:
+            cat = str(ev.get("type", "")).strip()
+            variants = manifest.get(cat)
+            if not variants:
+                continue
+            vi = rot_idx.get(cat, 0) % len(variants)
+            rot_idx[cat] = vi + 1
+            meta = variants[vi]
+            wav_path = sfx_dir / meta["file"]
+            if not wav_path.exists():
+                continue
+            samples, sr = sf.read(str(wav_path), dtype="float32")
+            if samples.ndim > 1:
+                samples = np.mean(samples, axis=1)
+            if sr != SR:
+                raw = subprocess.check_output(
+                    ["ffmpeg", "-v", "error", "-i", str(wav_path), "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", str(SR), "-"]
+                )
+                samples = np.frombuffer(raw, dtype=np.float32)
+
+            target_t = resolve_sfx_time(cue, ev, fps)
+            onset_sec = float(meta.get("onsetSec", 0.0))
+            if meta.get("alignMode") == "peak":
+                # Riser peak lands right on the visual reveal
+                start_t = max(0.0, target_t - onset_sec)
+            else:
+                # Light arrives before sound: transient lands +1 frame after visual hit
+                start_t = max(0.0, target_t + frame_sec - onset_sec)
+
+            gain_db = float(ev.get("gainDb", -4.0))
+            gain = 10.0 ** (gain_db / 20.0)
+            i0 = int(round(start_t * SR))
+            i1 = min(len(bus), i0 + len(samples))
+            if i1 > i0:
+                bus[i0:i1] += samples[: i1 - i0] * gain
+                placed += 1
+
+    n_total = int(round(total_dur * SR))
+    bus = np.clip(bus[:n_total], -0.98, 0.98)
+    out = proj / "assets" / "audio" / "sfx_bus.wav"
+    sf.write(str(out), bus, SR, subtype="PCM_16")
+    return out, placed
+
+
+def choose_bgm(proj: Path, beats_doc: dict, explicit: str) -> Path | None:
+    bgm_dir = proj / "assets" / "audio" / "bgm"
+    manifest_path = bgm_dir / "manifest.json"
+    if not manifest_path.exists():
+        return None
+    stems = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not stems:
+        return None
+    req = explicit or str(beats_doc.get("bgm", "")).strip()
+    if req.lower() == "none":
+        return None
+    if req:
+        for st in stems:
+            if st["id"] == req or st["file"] == req:
+                p = bgm_dir / st["file"]
+                if p.exists():
+                    return p
+    arch = str(beats_doc.get("archetype", "")).strip()
+    for st in stems:
+        if arch and arch in st.get("archetypes", []):
+            p = bgm_dir / st["file"]
+            if p.exists():
+                return p
+    p = bgm_dir / stems[0]["file"]
+    return p if p.exists() else None
+
+
+def run_loudnorm_two_pass(src: Path, dst: Path, target_i: float = -14.0, target_tp: float = -1.5, target_lra: float = 8.0) -> dict:
+    # Pass 1: measure
+    cmd1 = [
+        "ffmpeg", "-y", "-i", str(src),
+        "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:print_format=json",
+        "-f", "null", "-",
+    ]
+    res1 = subprocess.run(cmd1, capture_output=True, text=True, check=True)
+    m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res1.stderr)
+    if not m:
+        # Fallback single-pass
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}", "-ar", str(SR), str(dst)],
+            check=True,
+        )
+        return {"mode": "single-pass"}
+    stats = json.loads(m.group(0))
+    af2 = (
+        f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:linear=true:"
+        f"measured_I={stats['input_i']}:measured_TP={stats['input_tp']}:"
+        f"measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}:"
+        f"offset={stats['target_offset']}:print_format=json"
+    )
+    res2 = subprocess.run(
+        ["ffmpeg", "-y", "-i", str(src), "-af", af2, "-ar", str(SR), "-c:a", "pcm_s16le", str(dst)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    m2 = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res2.stderr)
+    out_stats = json.loads(m2.group(0)) if m2 else stats
+    return {
+        "mode": "two-pass",
+        "output_i": out_stats.get("output_i"),
+        "output_tp": out_stats.get("output_tp"),
+        "output_lra": out_stats.get("output_lra"),
+    }
+
+
+def wire_index_html(proj: Path, total_dur: float) -> bool:
+    idx = proj / "index.html"
+    if not idx.exists():
+        return False
+    html = idx.read_text(encoding="utf-8")
+    audio_tag = (
+        f'      <audio\n'
+        f'        id="audio-master"\n'
+        f'        class="clip"\n'
+        f'        src="assets/audio/master.wav"\n'
+        f'        data-start="0"\n'
+        f'        data-duration="{total_dur}"\n'
+        f'        data-volume="1"\n'
+        f'        data-track-index="3"\n'
+        f'      ></audio>'
+    )
+    if 'id="audio-master"' in html:
+        # Uncomment if wrapped in comment block, or update existing tag
+        html = re.sub(
+            r"<!--\s*Uncomment once[\s\S]*?-->",
+            audio_tag,
+            html,
+            count=1,
+        )
+        html = re.sub(
+            r'(<audio[^>]*\bid="audio-master"[^>]*\bdata-duration=")[^"]*(")',
+            rf"\g<1>{total_dur}\g<2>",
+            html,
+        )
+    else:
+        html = html.replace("    </div>\n\n    <script>", f"\n{audio_tag}\n    </div>\n\n    <script>", 1)
+    idx.write_text(html, encoding="utf-8")
+    return True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Mix voice, causal SFX, and ducked BGM into a -14 LUFS master.")
+    parser.add_argument("project", help="HyperFrames project directory")
+    parser.add_argument("--bgm", default="", help="BGM stem id (or 'none' to disable music)")
+    parser.add_argument("--bgm-vol", type=float, default=0.28, help="Base BGM volume before vocal ducking")
+    parser.add_argument("--wire-html", action="store_true", help="Wire <audio id='audio-master'> into index.html")
+    args = parser.parse_args()
+
+    proj = Path(args.project).resolve()
+    beats_doc = json.loads((proj / "beats.json").read_text(encoding="utf-8"))
+    cues_doc = json.loads((proj / "cues.json").read_text(encoding="utf-8"))
+    total_dur = float(cues_doc["totalDuration"])
+    silent = bool(cues_doc.get("silent", False))
+
+    if silent:
+        print(json.dumps({"ok": True, "silent": True, "note": "Silent mode: no audio master created."}, indent=2))
+        return 0
+
+    voice_path = proj / "assets" / "audio" / "voice_full.wav"
+    if not voice_path.exists():
+        print(f"FAIL: missing {voice_path}. Run scripts/tts_and_align.py first.", file=sys.stderr)
+        return 1
+
+    sfx_bus, sfx_count = build_sfx_bus(proj, beats_doc, cues_doc, total_dur)
+    bgm_path = choose_bgm(proj, beats_doc, args.bgm)
+    master_path = proj / "assets" / "audio" / "master.wav"
+
+    # Build pause-guess attenuation expression for BGM
+    cues_by_id = {b["id"]: b for b in cues_doc.get("beats", [])}
+    pg_windows = []
+    for beat in beats_doc.get("beats", []):
+        if str(beat.get("treatment", "")).lower() == "pause-guess" or str(beat.get("act", "")).lower() == "pause-guess":
+            c = cues_by_id.get(beat["id"])
+            if c:
+                pg_windows.append((float(c["speechEnd"]), float(c["end"])))
+
+    with tempfile.TemporaryDirectory() as td:
+        premix = Path(td) / "premix.wav"
+        fade_out_start = max(0.0, total_dur - 2.0)
+
+        if bgm_path and bgm_path.exists():
+            vol_expr = f"{args.bgm_vol:.3f}"
+            for w0, w1 in pg_windows:
+                vol_expr = f"if(between(t,{w0:.2f},{w1:.2f}),{args.bgm_vol * 0.5:.3f},{vol_expr})"
+            # Filter graph:
+            # 0: voice_full.wav (mono)
+            # 1: sfx_bus.wav (mono)
+            # 2: bgm looped (stereo)
+            # Split voice into [v_mix] and [v_sc], duck stereo BGM via sidechaincompress (~15dB), combine all 3 cleanly
+            fc = (
+                f"[0:a]aformat=sample_rates={SR}:channel_layouts=stereo,asplit=2[v_mix][v_sc];"
+                f"[1:a]aformat=sample_rates={SR}:channel_layouts=stereo,volume=0.85[sfx];"
+                f"[2:a]atrim=0:{total_dur:.3f},asetpts=PTS-STARTPTS,"
+                f"aformat=sample_rates={SR}:channel_layouts=stereo,"
+                f"volume='{vol_expr}':eval=frame,"
+                f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_start:.3f}:d=2.0[bgm_pre];"
+                f"[bgm_pre][v_sc]sidechaincompress=threshold=0.02:ratio=9:attack=60:release=320:makeup=1[bgm_ducked];"
+                f"[v_mix][bgm_ducked][sfx]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[out]"
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-loglevel", "error",
+                    "-i", str(voice_path),
+                    "-i", str(sfx_bus),
+                    "-stream_loop", "-1", "-i", str(bgm_path),
+                    "-filter_complex", fc,
+                    "-map", "[out]",
+                    "-t", f"{total_dur:.3f}",
+                    "-ar", str(SR), "-c:a", "pcm_s16le",
+                    str(premix),
+                ],
+                check=True,
+            )
+        else:
+            fc = (
+                f"[0:a]aformat=sample_rates={SR}:channel_layouts=stereo[v_mix];"
+                f"[1:a]aformat=sample_rates={SR}:channel_layouts=stereo,volume=0.85[sfx];"
+                f"[v_mix][sfx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[out]"
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-loglevel", "error",
+                    "-i", str(voice_path),
+                    "-i", str(sfx_bus),
+                    "-filter_complex", fc,
+                    "-map", "[out]",
+                    "-t", f"{total_dur:.3f}",
+                    "-ar", str(SR), "-c:a", "pcm_s16le",
+                    str(premix),
+                ],
+                check=True,
+            )
+
+        loudness = run_loudnorm_two_pass(premix, master_path)
+
+    wired = wire_index_html(proj, total_dur) if args.wire_html else False
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "master": str(master_path),
+                "totalDuration": total_dur,
+                "sfxPlaced": sfx_count,
+                "bgm": bgm_path.name if bgm_path else None,
+                "loudness": loudness,
+                "wiredHtml": wired,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

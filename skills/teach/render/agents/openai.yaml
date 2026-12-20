@@ -1,5 +1,5 @@
 interface:
   display_name: "Render"
-  short_description: "Render a focused MP4 teaching animation to courses/<topic>/<slug>/assets/<slug>.mp4"
+  short_description: "Produce a voice-synced teaching MP4, SRT captions, cover PNG, and editable HyperFrames project under courses/<topic>/<slug>/assets/"
 policy:
   allow_implicit_invocation: false

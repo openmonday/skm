@@ -1,0 +1,14 @@
+<!-- Block: Single-Shape Continuous Morph Container (no hard cut between Concept A and Concept B) -->
+<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+  <div id="morph-box" style="position:relative;width:540px;height:360px;border-radius:36px;background:var(--color-surface,#131B33);border:3px solid var(--color-accent,#58C4DD);overflow:hidden;display:flex;align-items:center;justify-content:center;">
+    <div id="morph-state-a" style="position:absolute;inset:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <!-- Initial compact mechanism view -->
+    </div>
+    <div id="morph-state-b" style="position:absolute;inset:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;">
+      <!-- Expanded transformed mechanism view -->
+    </div>
+  </div>
+</div>
+<!-- Usage:
+  window.HFMotion.morphContainer(tl, "#morph-box", "#morph-state-a", "#morph-state-b", { width: 1280, height: 560, borderRadius: 20 }, clock.B("b03", "expands"));
+-->

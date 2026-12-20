@@ -1,0 +1,192 @@
+{
+  "whoosh": [
+    {
+      "file": "whoosh_1.wav",
+      "durationSec": 0.34,
+      "onsetSec": 0.0678,
+      "alignMode": "transient"
+    },
+    {
+      "file": "whoosh_2.wav",
+      "durationSec": 0.42,
+      "onsetSec": 0.0738,
+      "alignMode": "transient"
+    },
+    {
+      "file": "whoosh_3.wav",
+      "durationSec": 0.28,
+      "onsetSec": 0.0619,
+      "alignMode": "transient"
+    },
+    {
+      "file": "whoosh_4.wav",
+      "durationSec": 0.48,
+      "onsetSec": 0.0898,
+      "alignMode": "transient"
+    }
+  ],
+  "pop": [
+    {
+      "file": "pop_1.wav",
+      "durationSec": 0.16,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "pop_2.wav",
+      "durationSec": 0.16,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "pop_3.wav",
+      "durationSec": 0.16,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "pop_4.wav",
+      "durationSec": 0.16,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    }
+  ],
+  "click": [
+    {
+      "file": "click_1.wav",
+      "durationSec": 0.08,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "click_2.wav",
+      "durationSec": 0.08,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "click_3.wav",
+      "durationSec": 0.08,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    }
+  ],
+  "keytick": [
+    {
+      "file": "keytick_1.wav",
+      "durationSec": 0.055,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "keytick_2.wav",
+      "durationSec": 0.055,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "keytick_3.wav",
+      "durationSec": 0.055,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    }
+  ],
+  "marker": [
+    {
+      "file": "marker_1.wav",
+      "durationSec": 0.34,
+      "onsetSec": 0.01,
+      "alignMode": "transient"
+    },
+    {
+      "file": "marker_2.wav",
+      "durationSec": 0.42,
+      "onsetSec": 0.01,
+      "alignMode": "transient"
+    }
+  ],
+  "paper": [
+    {
+      "file": "paper_1.wav",
+      "durationSec": 0.28,
+      "onsetSec": 0.02,
+      "alignMode": "transient"
+    },
+    {
+      "file": "paper_2.wav",
+      "durationSec": 0.32,
+      "onsetSec": 0.012,
+      "alignMode": "transient"
+    }
+  ],
+  "tick": [
+    {
+      "file": "tick_1.wav",
+      "durationSec": 0.09,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "tick_2.wav",
+      "durationSec": 0.09,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    }
+  ],
+  "sub_drop": [
+    {
+      "file": "sub_drop_1.wav",
+      "durationSec": 0.95,
+      "onsetSec": 0.002,
+      "alignMode": "transient"
+    },
+    {
+      "file": "sub_drop_2.wav",
+      "durationSec": 0.95,
+      "onsetSec": 0.002,
+      "alignMode": "transient"
+    }
+  ],
+  "riser": [
+    {
+      "file": "riser_1.wav",
+      "durationSec": 1.1,
+      "onsetSec": 1.06,
+      "alignMode": "peak"
+    },
+    {
+      "file": "riser_2.wav",
+      "durationSec": 1.4,
+      "onsetSec": 1.36,
+      "alignMode": "peak"
+    }
+  ],
+  "chime_resolve": [
+    {
+      "file": "chime_resolve_1.wav",
+      "durationSec": 1.15,
+      "onsetSec": 0.004,
+      "alignMode": "transient"
+    },
+    {
+      "file": "chime_resolve_2.wav",
+      "durationSec": 1.15,
+      "onsetSec": 0.004,
+      "alignMode": "transient"
+    }
+  ],
+  "error_buzz": [
+    {
+      "file": "error_buzz_1.wav",
+      "durationSec": 0.32,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    },
+    {
+      "file": "error_buzz_2.wav",
+      "durationSec": 0.32,
+      "onsetSec": 0.0,
+      "alignMode": "transient"
+    }
+  ]
+}

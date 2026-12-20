@@ -348,3 +348,76 @@ test('teach skill CLI scripts execute when invoked through project-local symlink
   assert.equal(tr.status, 0);
   assert.match(tr.stdout, /No study messages/);
 });
+
+test('render skill scripts validate beats, compile voice clock, and search viral recipes', t => {
+  const dir = temp(t, 'render-scripts-');
+  const proj = join(dir, 'demo-project');
+  mkdirSync(join(proj, 'assets'), { recursive: true });
+  mkdirSync(join(proj, 'compositions'), { recursive: true });
+
+  writeFileSync(join(proj, 'facts.md'), '# Facts\n- Key maps to slot 3 directly.\n');
+  writeFileSync(join(proj, 'SPEC.md'), '# SPEC\n- GOAL: Explain direct hash indexing.\n');
+  writeFileSync(join(proj, 'index.html'), '<div id="root" data-duration="10"><div id="s01" data-composition-id="s01" data-start="0" data-duration="10"></div></div>');
+  writeFileSync(join(proj, 'compositions', 's01.html'), '<template><div id="root" data-composition-id="s01"><div data-beat="b01">Hi</div></div><script>const c = window.__CLOCK__.forScene("s01"); c.T("b01"); c.B("b01", "slot");</script></template>');
+
+  const validBeats = {
+    fps: 30,
+    language: 'en',
+    termMap: [
+      { term: 'hash', worldObject: 'slot dial', worldVerb: 'maps label to slot' },
+    ],
+    beats: [
+      { id: 'b01', scene: 's01', act: 'hook', layout: 'paradox', treatment: 'misconception-strike', spoken: 'Checking lockers one by one takes forever for slot three.', onScreenTerms: [] },
+      { id: 'b02', scene: 's01', act: 'mechanism', layout: 'morph-stage', treatment: 'morph', spoken: 'A hash jumps straight to the target slot.', onScreenTerms: ['hash'] },
+      { id: 'b03', scene: 's01', act: 'mechanism', layout: 'zoom-stage', treatment: 'zoom-through', spoken: 'Zoom inside slot three to inspect the stored item.', onScreenTerms: [] },
+      { id: 'b04', scene: 's01', act: 'pause-guess', layout: 'guess-stage', treatment: 'pause-guess', pauseAfterSec: 3.0, spoken: 'What happens if two labels hit slot three?', onScreenTerms: [] },
+      { id: 'b05', scene: 's01', act: 'recap', layout: 'recap-stage', treatment: 'postcard-recap', spoken: 'Compute the slot, jump once, and resolve ties.', onScreenTerms: ['hash'] },
+    ],
+  };
+  writeFileSync(join(proj, 'beats.json'), JSON.stringify(validBeats));
+
+  const cues = {
+    fps: 30,
+    language: 'en',
+    silent: true,
+    totalDuration: 18.0,
+    beats: validBeats.beats.map((b, idx) => ({
+      id: b.id,
+      scene: b.scene,
+      act: b.act,
+      start: idx * 3.5,
+      speechEnd: idx * 3.5 + 2.8,
+      end: (idx + 1) * 3.5,
+      duration: 3.5,
+      pauseAfter: 0.7,
+      spoken: b.spoken,
+      words: [{ word: 'slot', start: idx * 3.5 + 1.2, end: idx * 3.5 + 1.5 }],
+    })),
+    captions: [],
+  };
+  writeFileSync(join(proj, 'cues.json'), JSON.stringify(cues));
+
+  const pyCheck = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
+  assert.equal(pyCheck.status, 0, pyCheck.stderr || pyCheck.stdout);
+  assert.equal(JSON.parse(pyCheck.stdout).ok, true);
+
+  const compiled = node(script('render', 'beat_compiler.mjs'), proj, '--sync-html', '--check', '--json');
+  assert.equal(compiled.status, 0, compiled.stderr || compiled.stdout);
+  const cJson = JSON.parse(compiled.stdout);
+  assert.equal(cJson.ok, true);
+  assert.equal(cJson.anchorCheck.checkedCalls, 3);
+  assert.match(readFileSync(join(proj, 'compositions', 's01.html'), 'utf8'), /data-beat="b01" data-start="0"/);
+
+  const recipe = spawnSync('python3', [script('render', 'recipe_search.py'), 'morph', '--json'], { encoding: 'utf8' });
+  assert.equal(recipe.status, 0, recipe.stderr);
+  assert.ok(JSON.parse(recipe.stdout).length >= 1);
+
+  // Verify script_check rejects jargon in line 1 and missing technique floor
+  const badBeats = { ...validBeats, beats: [{ id: 'b01', scene: 's01', act: 'hook', layout: 'card', treatment: 'fade', spoken: 'A hash is great and seamless.', onScreenTerms: ['hash'] }] };
+  writeFileSync(join(proj, 'beats.json'), JSON.stringify(badBeats));
+  const badRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
+  assert.equal(badRes.status, 1);
+  const badCodes = JSON.parse(badRes.stdout).blocks.map(b => b.code);
+  assert.ok(badCodes.includes('jargon_in_line_1'));
+  assert.ok(badCodes.includes('banned_hype_word'));
+});
