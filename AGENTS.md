@@ -14,6 +14,7 @@ SKM manages reusable agent skills and installs them into projects as symlinks or
 
 - Give each skill one responsibility and one job. When a task needs a second job, create a second skill instead of broadening the first.
 - Keep every skill self-contained. Never name or depend on another skill in any skill file; state the required setup, inputs, or outcome in the skill's own terms.
+- State design constraints as intent and functional criteria rather than arbitrary numeric quotas (such as fixed item, line, chapter, or duration counts). Use concrete numbers only for real technical or domain parameters.
 - Follow the standard skill layout, with `SKILL.md` as the execution guide:
 
   ```text
