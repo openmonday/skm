@@ -23,14 +23,68 @@ import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
-
 SR = 44100
 
 
 def norm_tok(s: str) -> str:
     return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", s.lower())
+
+
+def resolve_word_phrase_time(cue: dict, raw_phrase: str) -> float | None:
+    target = norm_tok(raw_phrase)
+    if not target:
+        return None
+    words = cue.get("words") or []
+    if words:
+        norm_words = [norm_tok(str(w.get("word") or w.get("text") or "")) for w in words]
+        # 1. Exact single-token match
+        for i, wn in enumerate(norm_words):
+            if wn and wn == target:
+                return float(words[i]["start"])
+        # 2a. Exact contiguous multi-token boundary match
+        max_span = min(len(words), max(12, len(target) + 4))
+        for i in range(len(words)):
+            if not norm_words[i]:
+                continue
+            acc = ""
+            for j in range(i, min(len(words), i + max_span)):
+                acc += norm_words[j]
+                if acc == target:
+                    return float(words[i]["start"])
+                if len(acc) >= len(target):
+                    break
+        # 2b. Contiguous multi-token substring match mapped to exact starting token
+        for i in range(len(words)):
+            if not norm_words[i]:
+                continue
+            acc = ""
+            for j in range(i, min(len(words), i + max_span)):
+                acc += norm_words[j]
+                if target in acc:
+                    start_idx = acc.index(target)
+                    pos = 0
+                    for k in range(i, j + 1):
+                        ln = len(norm_words[k])
+                        if pos + ln > start_idx:
+                            return float(words[k]["start"])
+                        pos += ln
+                    return float(words[i]["start"])
+                if len(acc) > len(target) + 8:
+                    break
+        # 3. Safe substring fallback (never match a 1-char token inside a multi-char target)
+        for i, wn in enumerate(norm_words):
+            if not wn:
+                continue
+            if target in wn:
+                return float(words[i]["start"])
+            if len(wn) >= 2 and len(target) >= 2 and wn in target and len(wn) >= (len(target) * 3 + 4) // 5:
+                return float(words[i]["start"])
+    full = norm_tok(str(cue.get("spoken") or ""))
+    if target in full and full:
+        frac = full.index(target) / len(full)
+        speech_dur = max(0.1, float(cue.get("speechEnd", cue["end"])) - float(cue["start"]))
+        return float(cue["start"]) + speech_dur * frac
+    return None
 
 
 def resolve_sfx_time(cue: dict, spec: dict, fps: int) -> float:
@@ -46,16 +100,17 @@ def resolve_sfx_time(cue: dict, spec: dict, fps: int) -> float:
     if s == "speechEnd":
         return max(0.0, float(cue["speechEnd"]) + offset)
     if s.startswith("word:"):
-        phrase = norm_tok(s[5:])
-        for w in cue.get("words") or []:
-            wn = norm_tok(w.get("word", ""))
-            if wn and (wn == phrase or phrase in wn or wn in phrase):
-                return max(0.0, float(w["start"]) + offset)
+        matched = resolve_word_phrase_time(cue, s[5:])
+        if matched is not None:
+            return max(0.0, matched + offset)
         return max(0.0, float(cue["start"]) + offset)
     return max(0.0, float(cue["start"]) + offset)
 
 
 def build_sfx_bus(proj: Path, beats_doc: dict, cues_doc: dict, total_dur: float) -> tuple[Path, int]:
+    import numpy as np
+    import soundfile as sf
+
     sfx_dir = proj / "assets" / "audio" / "sfx"
     manifest_path = sfx_dir / "manifest.json"
     bus = np.zeros(int(round(total_dur * SR)) + SR, dtype=np.float32)

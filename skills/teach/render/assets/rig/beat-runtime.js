@@ -85,20 +85,63 @@
 
       const words = Array.isArray(b.words) ? b.words : [];
       if (words.length > 0) {
+        const normWords = words.map(function (w) {
+          return normalizeToken(w.word || w.text);
+        });
+
+        // 1. Exact single-token match
         for (let i = 0; i < words.length; i++) {
-          const wNorm = normalizeToken(words[i].word || words[i].text);
-          if (wNorm && (wNorm === target || wNorm.includes(target) || target.includes(wNorm))) {
+          if (normWords[i] && normWords[i] === target) {
             return Math.max(0, words[i].start - offset);
           }
         }
-        // Multi-word sliding match
+
+        // 2a. Exact contiguous multi-token boundary match (critical for single-char CJK tokens)
+        const maxSpan = Math.min(words.length, Math.max(12, target.length + 4));
         for (let i = 0; i < words.length; i++) {
+          if (!normWords[i]) continue;
           let acc = "";
-          for (let j = i; j < Math.min(words.length, i + 8); j++) {
-            acc += normalizeToken(words[j].word || words[j].text);
-            if (acc.includes(target)) {
+          for (let j = i; j < Math.min(words.length, i + maxSpan); j++) {
+            acc += normWords[j];
+            if (acc === target) {
               return Math.max(0, words[i].start - offset);
             }
+            if (acc.length >= target.length) break;
+          }
+        }
+
+        // 2b. Contiguous multi-token substring match mapped to exact starting token
+        for (let i = 0; i < words.length; i++) {
+          if (!normWords[i]) continue;
+          let acc = "";
+          for (let j = i; j < Math.min(words.length, i + maxSpan); j++) {
+            acc += normWords[j];
+            if (acc.includes(target)) {
+              const startIdx = acc.indexOf(target);
+              let pos = 0;
+              for (let k = i; k <= j; k++) {
+                const len = normWords[k].length;
+                if (pos + len > startIdx) {
+                  return Math.max(0, words[k].start - offset);
+                }
+                pos += len;
+              }
+              return Math.max(0, words[i].start - offset);
+            }
+            if (acc.length > target.length + 8) break;
+          }
+        }
+
+        // 3. Safe single-token substring fallback (only when token is longer than target,
+        //    or both are multi-char; never match a 1-char token inside a multi-char target)
+        for (let i = 0; i < words.length; i++) {
+          const wNorm = normWords[i];
+          if (!wNorm) continue;
+          if (wNorm.includes(target)) {
+            return Math.max(0, words[i].start - offset);
+          }
+          if (wNorm.length >= 2 && target.length >= 2 && target.includes(wNorm) && wNorm.length >= Math.ceil(target.length * 0.6)) {
+            return Math.max(0, words[i].start - offset);
           }
         }
       }

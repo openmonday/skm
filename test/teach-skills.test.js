@@ -98,7 +98,9 @@ test('copies shared by several teach skills stay identical', () => {
     for (const folder of ['scripts', 'references']) {
       const directory = join(teach, skill, folder);
       if (!existsSync(directory)) continue;
-      for (const name of readdirSync(directory)) {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const name = entry.name;
         const key = `${folder}/${name}`;
         const text = readFileSync(join(directory, name), 'utf8');
         if (copies.has(key)) assert.equal(text, copies.get(key).text, `${skill}/${key} differs from ${copies.get(key).skill}`);
@@ -420,4 +422,131 @@ test('render skill scripts validate beats, compile voice clock, and search viral
   const badCodes = JSON.parse(badRes.stdout).blocks.map(b => b.code);
   assert.ok(badCodes.includes('jargon_in_line_1'));
   assert.ok(badCodes.includes('banned_hype_word'));
+});
+
+test('render phrase matching avoids CJK single-char & short-word collisions and shiftcheck ignores nested args', async t => {
+  // 1. Test beat-runtime.js phrase anchor resolution directly
+  const runtimeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'beat-runtime.js'), 'utf8');
+  const sandbox = {};
+  new Function('window', runtimeSrc)(sandbox);
+
+  const zhBeat = {
+    id: 'b01',
+    scene: 's01',
+    start: 0,
+    speechEnd: 6.0,
+    end: 6.4,
+    duration: 6.4,
+    spoken: '\u89e3\u6790\u5668\u548c\u4f18\u5316\u5668\u4e09\u5c42\u53ea\u8981\u4e09\u8df3',
+    words: [
+      { word: '\u89e3', start: 0.1, end: 0.2 },
+      { word: '\u6790', start: 0.2, end: 0.3 },
+      { word: '\u5668', start: 0.3, end: 0.4 },
+      { word: '\u548c', start: 0.6, end: 0.7 },
+      { word: '\u4f18', start: 2.0, end: 2.1 },
+      { word: '\u5316', start: 2.1, end: 2.2 },
+      { word: '\u5668', start: 2.2, end: 2.3 },
+      { word: '\u4e09', start: 3.0, end: 3.1 },
+      { word: '\u5c42', start: 3.1, end: 3.2 },
+      { word: '\u53ea', start: 3.8, end: 3.9 },
+      { word: '\u8981', start: 4.0, end: 4.1 },
+      { word: '\u4e09', start: 4.5, end: 4.6 },
+      { word: '\u8df3', start: 4.6, end: 4.7 },
+    ],
+  };
+  const enBeat = {
+    id: 'b02',
+    scene: 's01',
+    start: 6.4,
+    speechEnd: 9.0,
+    end: 9.5,
+    duration: 3.1,
+    spoken: 'A hash table jumps cleanly',
+    words: [
+      { word: 'A', start: 6.4, end: 6.5 },
+      { word: 'hash', start: 6.6, end: 6.9 },
+      { word: 'table', start: 7.2, end: 7.6 },
+      { word: 'jumps', start: 7.8, end: 8.1 },
+    ],
+  };
+
+  const clock = sandbox.HFBeat.createClock({
+    fps: 30,
+    totalDuration: 9.5,
+    scenes: { s01: { start: 0, duration: 9.5 } },
+    beats: { b01: zhBeat, b02: enBeat },
+  });
+  // Must resolve to "you-hua-qi" at 2.0s (not earlier single char "qi" at 0.3s)
+  assert.ok(Math.abs(clock.B('b01', '\u4f18\u5316\u5668', 0) - 2.0) < 0.001);
+  // Must resolve to "san-tiao" at 4.5s (not earlier "san" in "san-ceng" at 3.0s)
+  assert.ok(Math.abs(clock.B('b01', '\u4e09\u8df3', 0) - 4.5) < 0.001);
+  // Must resolve to "table" at 7.2s (not earlier "A" at 6.4s)
+  assert.ok(Math.abs(clock.B('b02', 'table', 0) - 7.2) < 0.001);
+
+  // 2. Test audio_master.py resolve_word_phrase_time on the same CJK + EN cases
+  const pyRes = spawnSync('python3', [
+    '-B',
+    '-c',
+    `import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location('am', sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+zh = json.loads(sys.argv[2])
+en = json.loads(sys.argv[3])
+print(json.dumps({
+  "opt": mod.resolve_word_phrase_time(zh, "\\u4f18\\u5316\\u5668"),
+  "hops": mod.resolve_word_phrase_time(zh, "\\u4e09\\u8df3"),
+  "table": mod.resolve_word_phrase_time(en, "table"),
+}))`,
+    script('render', 'audio_master.py'),
+    JSON.stringify(zhBeat),
+    JSON.stringify(enBeat),
+  ], { encoding: 'utf8' });
+  assert.equal(pyRes.status, 0, pyRes.stderr);
+  const pyMatched = JSON.parse(pyRes.stdout);
+  assert.equal(pyMatched.opt, 2.0);
+  assert.equal(pyMatched.hops, 4.5);
+  assert.equal(pyMatched.table, 7.2);
+
+  // 3. Test motion_gate.mjs shiftcheck parser ignores nested stepEase(..., 12) & clock.T(..., 2.5)
+  //    while still flagging raw numeric tween position >= 1.5s
+  const dir = temp(t, 'motion-shiftcheck-');
+  mkdirSync(join(dir, 'compositions'), { recursive: true });
+  writeFileSync(join(dir, 'compositions', 's01.html'), `<template><script>
+    const clock = window.__CLOCK__.forScene("s01");
+    tl.fromTo("#card", { scale: 0.9 }, { scale: 1, ease: HFBeat.stepEase("back.out(1.4)", 0.3, 12) }, clock.B("b01", "hash"));
+    tl.to("#node", { x: 100, duration: 0.4 }, clock.T("b01", 2.5));
+  </script></template>`);
+  const mgSrc = readFileSync(script('render', 'motion_gate.mjs'), 'utf8');
+  const helperTest = spawnSync(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import { existsSync, readdirSync, readFileSync } from 'node:fs';
+     import { join } from 'node:path';
+     const src = ${JSON.stringify(mgSrc)};
+     const fnBlock = src.slice(src.indexOf('function splitTopLevelArgs'), src.indexOf('function normalizeToken'));
+     const run = new Function('existsSync', 'readdirSync', 'readFileSync', 'join', fnBlock + '; return checkHardcodedTimes;')(existsSync, readdirSync, readFileSync, join);
+     console.log(JSON.stringify(run(${JSON.stringify(dir)})));`,
+  ], { encoding: 'utf8' });
+  assert.equal(helperTest.status, 0, helperTest.stderr);
+  assert.equal(JSON.parse(helperTest.stdout).ok, true);
+
+  writeFileSync(join(dir, 'compositions', 's02.html'), `<template><script>
+    tl.fromTo("#bad", { x: 0 }, { x: 100, duration: 0.4 }, 4.5);
+  </script></template>`);
+  const helperBad = spawnSync(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import { existsSync, readdirSync, readFileSync } from 'node:fs';
+     import { join } from 'node:path';
+     const src = ${JSON.stringify(mgSrc)};
+     const fnBlock = src.slice(src.indexOf('function splitTopLevelArgs'), src.indexOf('function normalizeToken'));
+     const run = new Function('existsSync', 'readdirSync', 'readFileSync', 'join', fnBlock + '; return checkHardcodedTimes;')(existsSync, readdirSync, readFileSync, join);
+     console.log(JSON.stringify(run(${JSON.stringify(dir)})));`,
+  ], { encoding: 'utf8' });
+  assert.equal(helperBad.status, 0, helperBad.stderr);
+  const badParsed = JSON.parse(helperBad.stdout);
+  assert.equal(badParsed.ok, false);
+  assert.equal(badParsed.suspects.length, 1);
+  assert.equal(badParsed.suspects[0].timeSec, 4.5);
 });

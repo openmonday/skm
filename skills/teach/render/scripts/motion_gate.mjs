@@ -47,23 +47,106 @@ function parseJsonLoose(text) {
   }
 }
 
+function splitTopLevelArgs(argSource) {
+  const args = [];
+  let depthParen = 0;
+  let depthBrace = 0;
+  let depthBracket = 0;
+  let quote = null;
+  let start = 0;
+
+  for (let i = 0; i < argSource.length; i++) {
+    const ch = argSource[i];
+    if (quote) {
+      if (ch === "\\") {
+        i++;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "(") {
+      depthParen++;
+    } else if (ch === ")") {
+      depthParen--;
+    } else if (ch === "{") {
+      depthBrace++;
+    } else if (ch === "}") {
+      depthBrace--;
+    } else if (ch === "[") {
+      depthBracket++;
+    } else if (ch === "]") {
+      depthBracket--;
+    } else if (ch === "," && depthParen === 0 && depthBrace === 0 && depthBracket === 0) {
+      args.push(argSource.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const tail = argSource.slice(start).trim();
+  if (tail) args.push(tail);
+  return args;
+}
+
+function findMatchingParen(src, openIdx) {
+  let depth = 0;
+  let quote = null;
+  for (let i = openIdx; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "/" && src[i + 1] === "/") {
+      const nl = src.indexOf("\n", i + 2);
+      if (nl < 0) return -1;
+      i = nl;
+    } else if (ch === "/" && src[i + 1] === "*") {
+      const end = src.indexOf("*/", i + 2);
+      if (end < 0) return -1;
+      i = end + 1;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
 function checkHardcodedTimes(projectDir) {
   const compDir = join(projectDir, "compositions");
   if (!existsSync(compDir)) return { ok: true, suspects: [] };
   const suspects = [];
-  // Flag GSAP tween calls positioned at raw numbers >= 1.5s instead of clock.T/E/B/P/S
-  const rawPosRe = /\btl\.(?:to|fromTo|from|set)\([^;]+?,\s*(\d+(?:\.\d+)?)\s*\)/g;
+  // Parse GSAP tween argument lists properly so nested calls like stepEase("back.out(1.4)", 0.3, 12)
+  // never trigger false positives on their inner numeric arguments.
+  const callHeadRe = /\btl\.(to|fromTo|from|set)\s*\(/g;
+  const posArgIndex = { to: 2, from: 2, set: 2, fromTo: 3 };
+
   for (const file of readdirSync(compDir).filter((f) => f.endsWith(".html"))) {
     const text = readFileSync(join(compDir, file), "utf8");
-    for (const m of text.matchAll(rawPosRe)) {
-      const val = parseFloat(m[1]);
-      if (val >= 1.5) {
-        suspects.push({
-          file,
-          timeSec: val,
-          snippet: m[0].slice(0, 96).replace(/\s+/g, " "),
-          message: `Raw position ${val}s detected; key tweens to clock.T/E/B/P so voice retiming stays locked (shiftcheck).`,
-        });
+    for (const m of text.matchAll(callHeadRe)) {
+      const method = m[1];
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = findMatchingParen(text, openIdx);
+      if (closeIdx < 0) continue;
+      const args = splitTopLevelArgs(text.slice(openIdx + 1, closeIdx));
+      const posArg = args[posArgIndex[method]];
+      if (!posArg) continue;
+      if (/^\d+(?:\.\d+)?$/.test(posArg)) {
+        const val = parseFloat(posArg);
+        if (val >= 1.5) {
+          suspects.push({
+            file,
+            timeSec: val,
+            snippet: text.slice(m.index, closeIdx + 1).slice(0, 96).replace(/\s+/g, " "),
+            message: `Raw position ${val}s detected in tl.${method}(); key tweens to clock.T/E/B/P so voice retiming stays locked (shiftcheck).`,
+          });
+        }
       }
     }
   }
@@ -81,17 +164,58 @@ function resolveWordTimeGlobal(beat, phrase, fps = 30) {
   const target = normalizeToken(phrase);
   if (!target) return Number(beat.start);
   const words = Array.isArray(beat.words) ? beat.words : [];
-  for (let i = 0; i < words.length; i++) {
-    const wn = normalizeToken(words[i].word || words[i].text);
-    if (wn && (wn === target || wn.includes(target) || target.includes(wn))) {
-      return Math.max(0, Number(words[i].start) - 1 / fps);
+  if (words.length > 0) {
+    const normWords = words.map((w) => normalizeToken(w.word || w.text));
+    // 1. Exact single-token match
+    for (let i = 0; i < words.length; i++) {
+      if (normWords[i] && normWords[i] === target) {
+        return Math.max(0, Number(words[i].start) - 1 / fps);
+      }
     }
-  }
-  for (let i = 0; i < words.length; i++) {
-    let acc = "";
-    for (let j = i; j < Math.min(words.length, i + 8); j++) {
-      acc += normalizeToken(words[j].word || words[j].text);
-      if (acc.includes(target)) return Math.max(0, Number(words[i].start) - 1 / fps);
+    // 2a. Exact contiguous multi-token boundary match
+    const maxSpan = Math.min(words.length, Math.max(12, target.length + 4));
+    for (let i = 0; i < words.length; i++) {
+      if (!normWords[i]) continue;
+      let acc = "";
+      for (let j = i; j < Math.min(words.length, i + maxSpan); j++) {
+        acc += normWords[j];
+        if (acc === target) {
+          return Math.max(0, Number(words[i].start) - 1 / fps);
+        }
+        if (acc.length >= target.length) break;
+      }
+    }
+    // 2b. Contiguous multi-token substring match mapped to exact starting token
+    for (let i = 0; i < words.length; i++) {
+      if (!normWords[i]) continue;
+      let acc = "";
+      for (let j = i; j < Math.min(words.length, i + maxSpan); j++) {
+        acc += normWords[j];
+        if (acc.includes(target)) {
+          const startIdx = acc.indexOf(target);
+          let pos = 0;
+          for (let k = i; k <= j; k++) {
+            const len = normWords[k].length;
+            if (pos + len > startIdx) {
+              return Math.max(0, Number(words[k].start) - 1 / fps);
+            }
+            pos += len;
+          }
+          return Math.max(0, Number(words[i].start) - 1 / fps);
+        }
+        if (acc.length > target.length + 8) break;
+      }
+    }
+    // 3. Safe substring fallback (never match a 1-char token inside a multi-char target)
+    for (let i = 0; i < words.length; i++) {
+      const wn = normWords[i];
+      if (!wn) continue;
+      if (wn.includes(target)) {
+        return Math.max(0, Number(words[i].start) - 1 / fps);
+      }
+      if (wn.length >= 2 && target.length >= 2 && target.includes(wn) && wn.length >= Math.ceil(target.length * 0.6)) {
+        return Math.max(0, Number(words[i].start) - 1 / fps);
+      }
     }
   }
   const full = normalizeToken(beat.spoken || "");

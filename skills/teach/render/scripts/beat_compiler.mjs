@@ -25,15 +25,29 @@ function canResolvePhrase(beat, phrase) {
   const target = normalizeToken(phrase);
   if (!target) return true;
   const words = Array.isArray(beat.words) ? beat.words : [];
-  for (let i = 0; i < words.length; i++) {
-    const wn = normalizeToken(words[i].word || words[i].text);
-    if (wn && (wn === target || wn.includes(target) || target.includes(wn))) return true;
-  }
-  for (let i = 0; i < words.length; i++) {
-    let acc = "";
-    for (let j = i; j < Math.min(words.length, i + 8); j++) {
-      acc += normalizeToken(words[j].word || words[j].text);
-      if (acc.includes(target)) return true;
+  if (words.length > 0) {
+    const normWords = words.map((w) => normalizeToken(w.word || w.text));
+    // 1. Exact single-token match
+    for (let i = 0; i < normWords.length; i++) {
+      if (normWords[i] && normWords[i] === target) return true;
+    }
+    // 2. Contiguous multi-token sliding match (handles CJK single-char tokenization)
+    const maxSpan = Math.min(normWords.length, Math.max(12, target.length + 4));
+    for (let i = 0; i < normWords.length; i++) {
+      if (!normWords[i]) continue;
+      let acc = "";
+      for (let j = i; j < Math.min(normWords.length, i + maxSpan); j++) {
+        acc += normWords[j];
+        if (acc === target || acc.includes(target)) return true;
+        if (acc.length > target.length + 8) break;
+      }
+    }
+    // 3. Safe substring fallback (never match a 1-char token inside a multi-char target)
+    for (let i = 0; i < normWords.length; i++) {
+      const wn = normWords[i];
+      if (!wn) continue;
+      if (wn.includes(target)) return true;
+      if (wn.length >= 2 && target.length >= 2 && target.includes(wn) && wn.length >= Math.ceil(target.length * 0.6)) return true;
     }
   }
   const full = normalizeToken(beat.spoken || "");
