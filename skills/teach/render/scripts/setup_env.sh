@@ -5,7 +5,7 @@ set -euo pipefail
 # Provisions an isolated Python venv, offline TTS + ASR models, minimalist CJK+Latin fonts,
 # offline JS libraries, optional cached minimalist BGM tracks, and verifies bundled CC0 SFX.
 
-CACHE_DIR="${TEACH_RENDER_CACHE:-$HOME/.cache/teach-render}"
+CACHE_DIR="${RENDER_CACHE:-${TEACH_RENDER_CACHE:-$HOME/.cache/render}}"
 VENV_DIR="$CACHE_DIR/venv"
 MODELS_DIR="$CACHE_DIR/models"
 FONTS_DIR="$CACHE_DIR/fonts"

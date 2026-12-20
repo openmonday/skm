@@ -6,6 +6,88 @@
     return opts.blur > 0 ? { filter: `blur(${amount}px)` } : {};
   }
 
+  function springEaseOf(opts) {
+    var o = opts || {};
+    if (global.HFBeat && typeof global.HFBeat.springEase === "function") {
+      return global.HFBeat.springEase({ damping: o.damping == null ? 0.72 : o.damping, cycles: o.cycles == null ? 1.15 : o.cycles });
+    }
+    return o.ease || "back.out(1.7)";
+  }
+
+  // Tween from whatever the element shows now: the visual state carries over instead of
+  // resetting. Preferred over fromTo for any change after the element is already visible.
+  function springTo(tl, target, vars, at, opts) {
+    var o = opts || {};
+    return tl.to(
+      target,
+      Object.assign({ duration: o.duration == null ? 0.5 : o.duration, ease: o.ease || springEaseOf(o) }, vars),
+      at
+    );
+  }
+
+  // Tween one plain state object and redraw the whole picture from it, so before, during
+  // and after are the same drawing code. Call draw() once at t=0 as well.
+  function drive(tl, state, toVars, at, opts) {
+    var o = opts || {};
+    var vars = Object.assign({ duration: o.duration == null ? 0.6 : o.duration, ease: o.ease || "none" }, toVars);
+    if (o.draw) vars.onUpdate = o.draw;
+    return tl.to(state, vars, at);
+  }
+
+  function resolveNodes(target) {
+    if (!target) return null;
+    if (global.gsap && global.gsap.utils && typeof global.gsap.utils.toArray === "function") {
+      try {
+        const list = global.gsap.utils.toArray(target);
+        if (list.length) return list;
+      } catch (_) {}
+    }
+    if (typeof target === "string" && typeof document !== "undefined" && document.querySelectorAll) {
+      return Array.from(document.querySelectorAll(target));
+    }
+    return null;
+  }
+
+  // Pull attention: dim the surrounding context, hold the active element at full strength.
+  // Excludes active nodes from context when both resolve in the DOM so overlapping selectors
+  // like focusOn(tl, "#line2", "#code .line", at) never overwrite active back to dimmed.
+  function focusOn(tl, active, context, at, opts) {
+    var o = opts || {};
+    var dur = o.duration == null ? 0.32 : o.duration;
+    var dimTarget = context;
+    if (active && context) {
+      var activeNodes = resolveNodes(active);
+      var contextNodes = resolveNodes(context);
+      if (activeNodes && contextNodes) {
+        var activeSet = new Set(activeNodes);
+        dimTarget = contextNodes.filter(function (node) { return !activeSet.has(node); });
+      }
+    }
+    if (dimTarget && (!Array.isArray(dimTarget) || dimTarget.length > 0)) {
+      tl.to(dimTarget, { opacity: o.dim == null ? 0.34 : o.dim, duration: dur, ease: "power2.out" }, at);
+    }
+    if (active) tl.to(active, { opacity: 1, duration: dur * 0.6, ease: "power2.out" }, at);
+    return tl;
+  }
+
+  function releaseFocus(tl, context, at, opts) {
+    var o = opts || {};
+    if (context) tl.to(context, { opacity: 1, duration: o.duration == null ? 0.3 : o.duration, ease: "power2.out" }, at);
+    return tl;
+  }
+
+  // Landing feedback: a brief compression and spring settle once a move makes contact.
+  function impact(tl, target, at, opts) {
+    var o = opts || {};
+    var squash = o.squash == null ? 0.94 : o.squash;
+    return tl.fromTo(
+      target,
+      { scaleY: squash, scaleX: o.stretch == null ? 1.03 : o.stretch },
+      { scaleY: 1, scaleX: 1, duration: o.duration == null ? 0.34 : o.duration, ease: springEaseOf(o), immediateRender: false },
+      at
+    );
+  }
+
   function maskReveal(tl, target, at, opts) {
     const o = opts || {};
     const dir = o.dir || "right";
@@ -182,6 +264,14 @@
     if (o.hideOnArrive) {
       tl.to(carrier, { autoAlpha: 0, duration: 0.12, ease: "power2.in" }, at + dur);
     }
+    if (o.arrive) {
+      tl.fromTo(
+        carrier,
+        { scale: o.arriveScale == null ? 1.14 : o.arriveScale },
+        { scale: 1, duration: 0.26, ease: "back.out(2)", immediateRender: false },
+        at + dur
+      );
+    }
     return at + dur;
   }
 
@@ -268,11 +358,9 @@
       glide: { duration: 0.75, ease: "sine.inOut" },
       punch: { duration: 0.28, ease: "power4.out" },
     }[role] || { duration: 0.8, ease: "sine.inOut" };
-    return tl.to(
-      stageEl,
-      Object.assign({ duration: o.duration || defaults.duration, ease: o.ease || defaults.ease }, toState),
-      at
-    );
+    const vars = Object.assign({ duration: o.duration || defaults.duration, ease: o.ease || defaults.ease }, toState);
+    if (o.origin) vars.transformOrigin = o.origin;
+    return tl.to(stageEl, vars, at);
   }
 
   function countUp(tl, el, fromVal, toVal, at, opts) {
@@ -315,5 +403,10 @@
     morphTransform: morphTransform,
     cameraReframe: cameraReframe,
     countUp: countUp,
+    springTo: springTo,
+    drive: drive,
+    focusOn: focusOn,
+    releaseFocus: releaseFocus,
+    impact: impact,
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -35,7 +35,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-CACHE_DIR = Path(os.environ.get("TEACH_RENDER_CACHE", str(Path.home() / ".cache" / "teach-render")))
+CACHE_DIR = Path(os.environ.get("RENDER_CACHE") or os.environ.get("TEACH_RENDER_CACHE") or str(Path.home() / ".cache" / "render"))
 KOKORO_MODEL = CACHE_DIR / "models" / "kokoro" / "kokoro-v1.0.onnx"
 KOKORO_VOICES = CACHE_DIR / "models" / "kokoro" / "voices-v1.0.bin"
 WHISPER_DIR = CACHE_DIR / "models" / "whisper" / "small"

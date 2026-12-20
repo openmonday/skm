@@ -461,6 +461,26 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   assert.ok(!existsSync(join(scafDir, 'assets', 'audio', 'sfx')));
   assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F6F3EC/);
 
+  // The claude-linen material scaffold ships ivory paper, terracotta and its serif display face only
+  const linenDir = join(temp(t, 'render-linen-'), 'linen-proj');
+  mkdirSync(linenDir, { recursive: true });
+  const linenRes = spawnSync(
+    process.execPath,
+    [script('render', 'scaffold_project.mjs'), linenDir, '--archetype', 'claude-linen', '--title', 'Test Linen'],
+    { encoding: 'utf8', env: { ...process.env, TEACH_RENDER_CACHE: fakeCache } }
+  );
+  assert.equal(linenRes.status, 0, linenRes.stderr || linenRes.stdout);
+  const linenJson = JSON.parse(linenRes.stdout);
+  assert.equal(linenJson.archetype, 'claude-linen');
+  assert.deepEqual(linenJson.vendorsCopied, ['gsap.min.js']);
+  const linenIndex = readFileSync(join(linenDir, 'index.html'), 'utf8');
+  assert.match(linenIndex, /#FAF9F5/);
+  assert.match(linenIndex, /#C96442/);
+  assert.match(linenIndex, /'Instrument Serif'/);
+  assert.ok(existsSync(join(linenDir, 'assets', 'fonts', 'InstrumentSerif-Regular.woff2')));
+  assert.ok(!existsSync(join(linenDir, 'assets', 'fonts', 'SpaceGrotesk-Bold.woff2')));
+  assert.equal(spawnSync(process.execPath, [script('render', 'scaffold_project.mjs'), join(linenDir, 'x'), '--archetype', 'no-such-theme'], { encoding: 'utf8' }).status, 1);
+
   // Direct code/CLI opener without realityMap and with technical term in line 1 should pass Gate 1 (with advisory review only)
   const directCodeBeats = {
     fps: 60,
@@ -504,6 +524,28 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   assert.ok(reviewCodes.includes('jargon_in_line_1'));
   assert.ok(reviewCodes.includes('consecutive_inward_camera'));
   assert.ok(reviewCodes.includes('missing_spatial_transform'));
+
+  // Taste rules stay advisory: a 50% static-card ratio, a short pause-guess, and absolute wording no longer block;
+  // an on-screen term with no termMap entry is a review, not a failure.
+  const relaxedBeats = {
+    fps: 30,
+    language: 'en',
+    archetype: 'claude-linen',
+    beats: [
+      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'card', treatment: 'pause-guess', camera: 'hold', spoken: 'The slot always holds the value.', onScreenTerms: ['slot'], pauseAfterSec: 1.5 },
+      { id: 'b02', scene: 's01-main', act: 'world', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'One more write fills the ring.' },
+      { id: 'b03', scene: 's01-main', act: 'mechanism', layout: 'card', treatment: 'state-trace', camera: 'hold', spoken: 'Now the count matters.' },
+      { id: 'b04', scene: 's01-main', act: 'outro', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Read the count, not the index.' },
+    ],
+  };
+  writeFileSync(join(proj, 'beats.json'), JSON.stringify(relaxedBeats));
+  const relaxedRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
+  assert.equal(relaxedRes.status, 0, relaxedRes.stdout || relaxedRes.stderr);
+  const relaxedJson = JSON.parse(relaxedRes.stdout);
+  assert.equal(relaxedJson.ok, true);
+  assert.ok(relaxedJson.blocks.length === 0);
+  assert.ok(relaxedJson.reviews.some(r => r.code === 'unanchored_term'));
+  assert.ok(!relaxedJson.reviews.some(r => r.code === 'absolute_claim'));
 });
 
 test('render phrase matching avoids CJK single-char & short-word collisions and shiftcheck ignores nested args', async t => {
@@ -714,10 +756,10 @@ test('render worked example and each visual reference have auditable literal clo
   for (const file of readdirSync(examples).filter(f => f.endsWith('.html'))) {
     const html = readFileSync(join(examples, file), 'utf8');
     const id = html.match(/data-composition-id="([^"]+)"/)[1];
-    const n = file === 'math-morph-stage.html' ? 7 : 3;
+    const n = file === 'signal-aliasing-sampling.html' ? 7 : 3;
     const beats = Array.from({ length: n }, (_, i) => ({
       id: `b0${i + 1}`, scene: id, start: i * 3, end: i * 3 + 3, duration: 3,
-      spoken: file === 'one-stage-mechanism.html' ? doc.beats[i].spoken : '',
+      spoken: file === 'ring-buffer-wrap.html' ? doc.beats[i].spoken : '',
     }));
     writeFileSync(join(project, 'cues.json'), JSON.stringify({ beats, totalDuration: n * 3 }));
     writeFileSync(scene, html);
@@ -791,6 +833,66 @@ test('render carriers compensate SVG coordinates and avoid blur unless explicitl
   assert.ok(tweens.every(v => !('filter' in v)));
   motion.blurReveal(tl, '#target', 0, { blur: 4 });
   assert.equal(tweens.at(-2).filter, 'blur(4px)');
+});
+
+test('render spring, focus and state-drive helpers add weighted continuous motion', () => {
+  const runtimeSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'beat-runtime.js'), 'utf8');
+  const sandbox = {};
+  new Function('window', runtimeSrc)(sandbox);
+  const spring = sandbox.HFBeat.springEase({ damping: 0.62, cycles: 1.1 });
+  assert.equal(spring(0), 0);
+  assert.equal(spring(1), 1);
+  let peak = 0;
+  for (let i = 0; i <= 200; i++) peak = Math.max(peak, spring(i / 200));
+  assert.ok(peak > 1.03, `expected visible overshoot, got ${peak}`);
+  assert.ok(spring(0.2) > 0.5, 'spring should arrive decisively');
+  assert.ok(Math.abs(spring(0.999) - 1) < 0.005, `expected smooth tail settle, got ${spring(0.999)}`);
+
+  const motionSrc = readFileSync(join(teach, 'render', 'assets', 'rig', 'motion-primitives.js'), 'utf8');
+  const win = { HFBeat: sandbox.HFBeat };
+  const calls = [];
+  const tl = {
+    to: (target, vars, at) => { calls.push({ target, vars, at }); return tl; },
+    fromTo: (target, from, to, at) => { calls.push({ target, from, to, at }); return tl; },
+  };
+  new Function('window', 'gsap', motionSrc)(win, { set() {} });
+  const state = { step: 0 };
+  win.HFMotion.springTo(tl, '#node', { x: 40 }, 1.0, { duration: 0.5 });
+  win.HFMotion.drive(tl, state, { step: 1 }, 1.2, { duration: 2, draw: () => {} });
+  win.HFMotion.focusOn(tl, '#active', '#context', 1.5, { dim: 0.3 });
+  win.HFMotion.releaseFocus(tl, '#context', 2.0);
+  assert.equal(calls[0].vars.duration, 0.5);
+  assert.equal(typeof calls[0].vars.ease, 'function');
+  assert.equal(calls[0].at, 1.0);
+  assert.equal(calls[1].target, state);
+  assert.equal(calls[1].vars.duration, 2);
+  assert.equal(typeof calls[1].vars.onUpdate, 'function');
+  assert.equal(calls[2].vars.opacity, 0.3);
+  assert.equal(calls[3].vars.opacity, 1);
+  assert.equal(calls[4].vars.opacity, 1);
+  assert.equal(calls[4].at, 2.0);
+
+  // Overlapping active/context selectors must exclude active nodes from the dim tween
+  const line1 = { id: 'line1' };
+  const line2 = { id: 'line2' };
+  const line3 = { id: 'line3' };
+  const domCalls = [];
+  const domTl = { to: (target, vars, at) => { domCalls.push({ target, vars, at }); return domTl; } };
+  const domWin = {
+    HFBeat: sandbox.HFBeat,
+    gsap: {
+      set() {},
+      utils: {
+        toArray: sel => (sel === '#line2' ? [line2] : sel === '#code .line' ? [line1, line2, line3] : []),
+      },
+    },
+  };
+  new Function('window', 'gsap', motionSrc)(domWin, domWin.gsap);
+  domWin.HFMotion.focusOn(domTl, '#line2', '#code .line', 2.5, { dim: 0.34 });
+  assert.deepEqual(domCalls[0].target, [line1, line3]);
+  assert.equal(domCalls[0].vars.opacity, 0.34);
+  assert.equal(domCalls[1].target, '#line2');
+  assert.equal(domCalls[1].vars.opacity, 1);
 });
 
 test('render keeps ASR independent, preserves timed caption sentences, and never sends offline speech to Edge', () => {

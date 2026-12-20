@@ -1,6 +1,6 @@
-<!-- Technique only: Kinetic Statement + Razor Misconception Strike + Dark<->Light Polarity Flip
+<!-- Technique only: Kinetic Statement + Razor Misconception Strike + Tonal Surface Shift
      - Words ARE the visual: giant typography fills 65-80% width, zero rounded card borders.
-     - On the conceptual twist, ground and ink invert cleanly while the focal rule stays pinned at exact coordinates. -->
+     - On the conceptual twist, ground shifts to the warmer/cooler flip paper tone while the focal rule stays pinned at exact coordinates. -->
 <template>
   <style>
     #root {
@@ -45,11 +45,11 @@
       font-weight: 900;
       line-height: 1.04;
       letter-spacing: -0.035em;
-      color: var(--color-ink, #fafafa);
+      color: var(--color-ink, #111114);
       opacity: 0;
     }
     .accent {
-      color: var(--color-accent, #ff4d2e);
+      color: var(--color-accent, #df3b1a);
     }
   </style>
 
@@ -73,14 +73,14 @@
       const tl = gsap.timeline({ paused: true });
 
       // Frame 0 lands with the intuitive misconception bold and dead still.
-      // At the twist beat: strike the myth, invert canvas polarity dark -> light, and reveal the truth.
+      // At the twist beat: strike the myth, shift to the tonal flip paper, and reveal the truth.
       const twistAt = clock.T("b02");
       window.HFMotion.strikeThrough(tl, "#kp-myth", "#kp-strike", null, twistAt, { dimTo: 0.28 });
       window.HFMotion.polarityFlip(
         tl,
         "#root",
         {
-          ground: "var(--color-flip-ground, #f7f5f0)",
+          ground: "var(--color-flip-ground, #e7e1d5)",
           ink: "var(--color-flip-ink, #111114)",
         },
         twistAt + 0.14,

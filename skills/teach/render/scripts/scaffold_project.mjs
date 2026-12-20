@@ -5,8 +5,8 @@
  *
  * Usage:
  *   node scripts/scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60]
- *     [--archetype swiss-paper|drafting-vellum|mineral-slate] [--libs katex,rough,d3,three]
- *     [--motion-blur] [--title "..."]
+ *     [--archetype swiss-paper|drafting-vellum|mineral-slate|claude-linen]
+ *     [--libs katex,rough,d3,three] [--motion-blur] [--title "..."]
  */
 
 import { execFileSync } from "node:child_process";
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(SCRIPT_DIR, "..");
-const CACHE_DIR = process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "teach-render");
+const CACHE_DIR = process.env.RENDER_CACHE || process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "render");
 
 const ARCHETYPES = {
   "swiss-paper": {
@@ -98,6 +98,32 @@ const ARCHETYPES = {
     serif: "'Instrument Serif', 'Noto Serif SC', serif",
     fonts: ["InterTight-", "Inter-", "SpaceGrotesk-", "JetBrainsMono-", "NotoSansSC-"],
   },
+  "claude-linen": {
+    ground: "#FAF9F5",
+    surface: "#FFFFFF",
+    surface2: "#F1EDE3",
+    ink: "#26221D",
+    muted: "#6B655B",
+    hairline: "#DED8CC",
+    rim: "#26221D",
+    stageGlow: "rgba(255, 253, 248, 0.86)",
+    shadowPlate: "none",
+    accent: "#C96442",
+    accent2: "#3F5B4F",
+    success: "#4F7A5C",
+    error: "#B0452B",
+    codeDim: "#8C8579",
+    codeKey: "#A4522F",
+    codeStr: "#4A6B58",
+    flipGround: "#EFEBE0",
+    flipInk: "#26221D",
+    captionBg: "rgba(38, 34, 29, 0.90)",
+    captionInk: "#FAF9F5",
+    display: "'Instrument Serif', 'Noto Serif SC', serif",
+    body: "'Inter', 'Noto Sans SC', sans-serif",
+    serif: "'Instrument Serif', 'Noto Serif SC', serif",
+    fonts: ["InstrumentSerif-", "Inter-", "JetBrainsMono-", "NotoSansSC-", "NotoSerifSC-"],
+  },
 };
 
 const OPTIONAL_LIBS = {
@@ -135,7 +161,7 @@ function parseArgs(argv) {
   }
   if (!opts.projectDir) {
     console.error(
-      "Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60] [--archetype swiss-paper|drafting-vellum|mineral-slate] [--libs katex,rough,d3,three] [--motion-blur] [--title <text>]"
+      "Usage: node scaffold_project.mjs <project-dir> [--aspect 16:9|9:16] [--fps 30|60] [--archetype swiss-paper|drafting-vellum|mineral-slate|claude-linen] [--libs katex,rough,d3,three] [--motion-blur] [--title <text>]"
     );
     process.exit(1);
   }

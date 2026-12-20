@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const CACHE_DIR = process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "teach-render");
+const CACHE_DIR = process.env.RENDER_CACHE || process.env.TEACH_RENDER_CACHE || join(homedir(), ".cache", "render");
 const VENV_PY = join(CACHE_DIR, "venv", "bin", "python");
 
 const CRAFT_WARNINGS = new Set([

@@ -60,6 +60,25 @@
     return 1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + (zeta * omega / wd) * Math.sin(wd * t));
   }
 
+  // GSAP-ready spring ease over a whole tween [0,1]: a damped settle whose overshoot
+  // stays visible for the tween's duration. Lower damping bounces harder; cycles
+  // sets how many oscillations fit. An object {damping, cycles} is also accepted.
+  function springEase(damping, cycles) {
+    const o = damping && typeof damping === "object" ? damping : { damping: damping, cycles: cycles };
+    const zeta = o.damping == null ? 0.72 : o.damping;
+    const w = 2 * Math.PI * Math.max(0.05, o.cycles == null ? 1.15 : o.cycles);
+    const decayRate = 6.5 * Math.max(0.05, zeta);
+    function raw(p) {
+      return 1 - Math.exp(-decayRate * p) * (Math.cos(w * p) + (decayRate / w) * Math.sin(w * p));
+    }
+    const tailGap = 1 - raw(1);
+    return function (p) {
+      if (p <= 0) return 0;
+      if (p >= 1) return 1;
+      return raw(p) + tailGap * p * p;
+    };
+  }
+
   function createClock(data) {
     const beats = (data && data.beats) || {};
     const scenes = (data && data.scenes) || {};
@@ -213,6 +232,7 @@
         return at + dur1 * (1 - overlap) + dur2;
       },
       stepEase: stepEase,
+      springEase: springEase,
       cubicBezierEase: cubicBezierEase,
       springValue: springValue,
       mulberry32: mulberry32,
@@ -223,6 +243,7 @@
   global.HFBeat = {
     createClock: createClock,
     stepEase: stepEase,
+    springEase: springEase,
     cubicBezierEase: cubicBezierEase,
     springValue: springValue,
     mulberry32: mulberry32,

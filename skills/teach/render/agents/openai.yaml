@@ -1,5 +1,5 @@
 interface:
   display_name: "Render"
-  short_description: "Produce a minimalist, voice-synced teaching MP4, SRT captions, poster cover PNG, and editable HyperFrames project under courses/<topic>/<slug>/assets/"
+  short_description: "Turn any stuck question or mechanism into a crafted minimalist teaching MP4 with SRT captions, poster PNG and an editable HyperFrames project"
 policy:
   allow_implicit_invocation: false

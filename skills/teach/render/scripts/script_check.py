@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
 """Gate 1: check a teaching plan, not the truth of its claims or its visual quality.
 
-Checks:
-- facts.md, SPEC.md, and beats.json exist and are non-empty.
-- Every beat has required structural fields (id, scene, act, layout, treatment, spoken/display).
-- Optional termMap: when entries are provided, each defines worldObject + worldVerb; every declared
-  onScreenTerm is mapped and spoken aloud by the time it appears. Technical terms in sentence 1
-  are flagged as REVIEW (not BLOCK) so concrete code/CLI/systems openers are allowed.
-- Optional realityMap: validated for completeness when present, not mandatory for direct code/CLI demos.
-- Anti-slideshow floor:
-  * Static-card layouts <= 1/3 and never repeated adjacently.
-  * Continuous stages and calm editorial layouts are allowed freely; taxonomy hints like
-    consecutive inward zooms or missing named transforms report as REVIEW rather than BLOCK.
-  * Optional pause-guess beats must still provide pauseAfterSec >= 2.8.
-- Copy discipline: flags over-dense beats, banned hype words, and unverified absolute claims.
+Blocks only what makes the plan unbuildable or dishonest:
+- facts.md, SPEC.md and beats.json exist and parse.
+- Every beat carries id, scene, act, layout, treatment and spoken/display text.
+- expectText, termMap and realityMap entries are complete once used.
+- Marketing hype words are rejected; the same static slide layout is never repeated twice in a row.
+
+Everything else is advice, reported as REVIEW so a strong author can overrule it:
+first-line jargon, three inward camera moves in a row, a film with no named state change,
+dense or slow-opening copy, and on-screen terms with no anchored termMap entry.
 """
 
 from __future__ import annotations
@@ -25,14 +21,6 @@ import sys
 from pathlib import Path
 
 STATIC_LAYOUTS = {"card", "side-by-side", "title-card", "bullets", "slide"}
-CONTINUOUS_LAYOUTS = {
-    "one-stage",
-    "growing-diagram",
-    "shared-axis",
-    "reframe-stage",
-    "world-canvas",
-    "continuous-stage",
-}
 CONTINUOUS_TRANSFORMS = {
     "morph",
     "contact-mechanism",
@@ -43,17 +31,7 @@ CONTINUOUS_TRANSFORMS = {
     "zoom-through",
     "zoom-isolation",
 }
-SIGNATURE_TREATMENTS = CONTINUOUS_TRANSFORMS | {
-    "polarity-flip",
-    "misconception-strike",
-    "visual-stat-proof",
-    "kinetic-statement",
-    "pause-guess",
-    "visual-callback",
-    "postcard-recap",
-}
 INWARD_CAMERAS = {"push", "punch"}
-ACCENT_CAMERAS = {"punch", "slam", "whip"}
 BANNED_HYPE = {
     "unlock",
     "seamless",
@@ -64,16 +42,6 @@ BANNED_HYPE = {
     "effortless",
     "effortlessly",
 }
-ABSOLUTE_WORDS = [
-    r"\balways\b",
-    r"\bnever\b",
-    r"\bimpossible\b",
-    r"\bforever\b",
-    r"\b100%\b",
-    r"\u6c38\u8fdc",
-    r"\u7edd\u5bf9",
-    r"\u4e0d\u53ef\u80fd",
-]
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
@@ -131,12 +99,10 @@ def main() -> int:
     beats = data.get("beats", [])
     term_map = data.get("termMap", [])
     reality_map = data.get("realityMap", [])
-    silent = bool(data.get("silent", False))
 
     if not isinstance(beats, list) or len(beats) == 0:
         add_block("empty_beats", "beats.json must contain a non-empty 'beats' array.")
 
-    # Validate One Thing per Term map
     mapped_terms: dict[str, dict] = {}
     for entry in term_map:
         term = str(entry.get("term", "")).strip()
@@ -147,12 +113,9 @@ def main() -> int:
             continue
         mapped_terms[normalize(term)] = entry
 
-    # Validate optional Reality Map entries when provided
+    # The reality map is optional, but when an author keeps one its entries must be complete.
     if not isinstance(reality_map, list):
-        add_block(
-            "invalid_reality_map",
-            "'realityMap' must be a list of {realThing, visualForm, invariant} entries when provided.",
-        )
+        add_block("invalid_reality_map", "'realityMap' must be a list of {realThing, visualForm, invariant} entries when provided.")
     else:
         for entry in reality_map:
             rt = str(entry.get("realThing", "")).strip()
@@ -165,12 +128,10 @@ def main() -> int:
                 )
 
     seen_ids: set[str] = set()
-    spoken_so_far_norm = ""
     static_count = 0
     prev_layout = None
     treatments_seen: set[str] = set()
     inward_streak = 0
-    accent_cam_count = 0
 
     for idx, b in enumerate(beats):
         bid = str(b.get("id", f"index_{idx}")).strip()
@@ -188,56 +149,46 @@ def main() -> int:
 
         layout = str(b.get("layout", "")).strip().lower()
         treatment = str(b.get("treatment", "")).strip().lower()
-        act = str(b.get("act", "")).strip().lower()
         camera = str(b.get("camera", "")).strip().lower()
 
         treatments_seen.add(treatment)
         if layout in STATIC_LAYOUTS:
             static_count += 1
 
-        # Block repeated static slide layouts; allow continuous or custom stage layouts freely
         if prev_layout and layout == prev_layout and layout in STATIC_LAYOUTS:
             add_block("adjacent_duplicate_static_layout", f"Beat '{bid}' repeats static layout '{layout}'.", bid)
         prev_layout = layout
 
-        # Camera grammar checks (advisory review, not hard block)
         if camera in INWARD_CAMERAS:
             inward_streak += 1
             if inward_streak >= 3:
                 add_review(
                     "consecutive_inward_camera",
-                    f"Beat '{bid}' triggers 3 consecutive inward camera zooms ({camera}); consider breaking with hold, glide, or pull.",
+                    f"Beat '{bid}' makes three consecutive inward moves ({camera}); break with hold, glide or pull.",
                     bid,
                 )
         else:
             inward_streak = 0
-        if camera in ACCENT_CAMERAS:
-            accent_cam_count += 1
 
-        # First sentence jargon check (advisory review so concrete code/CLI openers are allowed)
         if idx == 0 and mapped_terms:
             s1_norm = normalize(first_sentence(spoken))
             for norm_term, entry in mapped_terms.items():
                 if norm_term and len(norm_term) >= 3 and norm_term in s1_norm:
                     add_review(
                         "jargon_in_line_1",
-                        f"Opening sentence uses mapped term '{entry['term']}'; verify it is immediately grounded on screen.",
+                        f"Opening sentence uses mapped term '{entry['term']}'; make sure the object is on screen immediately.",
                         bid,
                     )
 
-        spoken_so_far_norm += normalize(spoken) + normalize(str(b.get("tts_text", "")))
-
-        # Check every on-screen term is mapped and spoken
         for raw_term in b.get("onScreenTerms", []):
             nt = normalize(str(raw_term))
-            if not nt:
-                continue
-            if nt not in mapped_terms:
-                add_block("unmapped_term", f"On-screen term '{raw_term}' is missing from termMap (One Thing per Term).", bid)
-            if not silent and nt not in spoken_so_far_norm:
-                add_block("unspoken_screen_term", f"On-screen term '{raw_term}' appears before being spoken aloud.", bid)
+            if nt and nt not in mapped_terms:
+                add_review(
+                    "unanchored_term",
+                    f"On-screen term '{raw_term}' has no termMap entry naming the object and action it stands for.",
+                    bid,
+                )
 
-        # Optional tests for concrete readouts on the rendered landing frame.
         expected = b.get("expectText", {})
         if not isinstance(expected, dict) or any(
             not re.fullmatch(r"#[A-Za-z_][\w-]*", key) or key == "#caption-line"
@@ -248,52 +199,23 @@ def main() -> int:
         if idx == 0:
             en, cjk = count_units(first_sentence(spoken))
             if en / 3 + cjk / 5 > 3.5:
-                add_review("slow_hook", "Lead with a visible contradiction or prediction before the setup. Check the first 3s.", bid)
-        if len(b.get("sfx", [])) > 1:
-            add_review("busy_sound", "Keep only impacts that distinguish state changes, not every spoken term.", bid)
+                add_review("slow_hook", "The opening sentence is long; pose the question before the setup.", bid)
 
-        # Pacing density check
         en_w, cjk_c = count_units(spoken)
         if en_w / 3 + cjk_c / 5 > 8:
-            add_review("dense_beat", f"Beat '{bid}' has {en_w} EN words / {cjk_c} CJK chars; consider splitting into 2 beats.", bid)
+            add_review("dense_beat", f"Beat '{bid}' has {en_w} EN words / {cjk_c} CJK chars; consider splitting it.", bid)
 
-        # Banned marketing hype check
         low = spoken.lower()
         for hype in BANNED_HYPE:
             if re.search(rf"\b{re.escape(hype)}\b", low):
-                add_block("banned_hype_word", f"Beat '{bid}' uses banned hype word '{hype}'.", bid)
+                add_block("banned_hype_word", f"Beat '{bid}' uses hype word '{hype}'.", bid)
 
-        # Absolute word review check
-        for pat in ABSOLUTE_WORDS:
-            if re.search(pat, spoken, re.IGNORECASE):
-                add_review("absolute_claim", f"Beat '{bid}' uses absolute phrasing matching /{pat}/; confirm exact truth in facts.md.", bid)
-
-        # Optional Pause-to-Guess hold check (enforced whenever pause-guess is used)
-        if treatment == "pause-guess" or act == "pause-guess":
-            hold = float(b.get("pauseAfterSec", 0))
-            if hold < 2.8:
-                add_block("short_pause_guess", f"Pause-to-Guess beat '{bid}' must set pauseAfterSec >= 2.8 (found {hold}).", bid)
-
-    # Global minimalist expressiveness & camera grammar checks
     n = len(beats)
-    if n >= 3 and static_count / n > (1.0 / 3.0 + 1e-6):
-        add_block(
-            "static_card_cap_exceeded",
-            f"Static-card layouts used on {static_count}/{n} beats (> 33.3% cap).",
-        )
-
-    if n >= 4 and accent_cam_count / n > (1.0 / 3.0 + 1e-6):
-        add_review(
-            "excessive_camera_accents",
-            f"Accent camera moves (punch/slam/whip) used on {accent_cam_count}/{n} beats (> 33%); reserve fast moves for key reveals.",
-        )
-
-    matched_signatures = sorted(treatments_seen & SIGNATURE_TREATMENTS)
     matched_transforms = sorted(treatments_seen & CONTINUOUS_TRANSFORMS)
     if n >= 5 and not matched_transforms:
         add_review(
             "missing_spatial_transform",
-            f"Films with >= 5 beats usually benefit from a concrete state change or transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
+            f"Films with >= 5 beats usually contain a named state change ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
         )
 
     report = {
@@ -302,7 +224,6 @@ def main() -> int:
         "termCount": len(mapped_terms),
         "realityMapCount": len(reality_map) if isinstance(reality_map, list) else 0,
         "staticCardRatio": round(static_count / max(1, n), 3),
-        "signatureTreatments": matched_signatures,
         "continuousTransforms": matched_transforms,
         "blockCount": len(blocks),
         "reviewCount": len(reviews),

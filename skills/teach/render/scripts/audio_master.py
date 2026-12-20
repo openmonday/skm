@@ -26,7 +26,7 @@ from pathlib import Path
 
 SR = 44100
 SKILL_DIR = Path(__file__).resolve().parent.parent
-CACHE_DIR = Path(os.environ.get("TEACH_RENDER_CACHE", str(Path.home() / ".cache" / "teach-render")))
+CACHE_DIR = Path(os.environ.get("RENDER_CACHE") or os.environ.get("TEACH_RENDER_CACHE") or str(Path.home() / ".cache" / "render"))
 
 def norm_tok(s: str) -> str:
     return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", s.lower())

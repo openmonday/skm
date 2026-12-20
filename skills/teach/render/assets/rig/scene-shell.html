@@ -54,7 +54,12 @@
       const clock = window.__CLOCK__ ? window.__CLOCK__.forScene("s01-main") : null;
       const tl = gsap.timeline({ paused: true });
 
-      // Draw state zero synchronously. Derive every later state from the voice clock.
+      // One plain state object drives every attribute, so before, during and after
+      // are the same drawing code. Draw state zero synchronously here, then tween
+      // the state from the voice clock:
+      //   HFMotion.drive(tl, state, { step: 1 }, clock.B("b02", "word"), { duration: 0.6, draw });
+      //   HFMotion.springTo(tl, "#settling", { scale: 1 }, clock.S("b02", -0.2));
+      //   HFMotion.focusOn(tl, "#active", "#context", at, { dim: 0.34 });
 
       window.__timelines = window.__timelines || {};
       window.__timelines["s01-main"] = tl;
