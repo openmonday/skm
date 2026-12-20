@@ -4,12 +4,12 @@
 
 ## Calibrate on actual frames
 
-Open [the proof sheet](../assets/examples/proofs.jpg) at native size to calibrate all four light-mode materials and typographic restraint. **Complexity is never a quality metric**: the first three panels are dense only because those mechanisms span several subsystems; the fourth (`claude-linen`) shows the spare register when one command and three byte slots prove the idea faster.
+Open [the proof sheet](../assets/examples/proofs.jpg) at native size to calibrate all four light-mode materials and typographic restraint. **Complexity is never a quality metric**: these proof panels show how each material holds together when a mechanism spans several subsystems; when a single object or two curves prove the idea faster, keep the frame spare and delete everything else.
 
 - **Top-left — Unix pipeline & kernel ring buffer (`drafting-vellum`):** a multi-process CLI/OS diagram stays legible across a clear User/Kernel boundary with FD tables and ring buffer slots.
 - **Top-right — CPU L1 cache line (`swiss-paper`):** print-grade hierarchy comparing logical layout against physical memory lines and cycle cost.
 - **Bottom-left — JS event loop & microtask barrier (`mineral-slate`):** architectural framing for code execution beside queues and stack state.
-- **Bottom-right — Shell newline bytes (`claude-linen`):** one terminal line, three byte slots, a serif readout — the calm, spare register for code, CLI and concept explanations.
+- **Bottom-right — Git content-addressed object DAG (`claude-linen`):** warm ivory editorial paper, Instrument Serif display, sage-green shared Merkle links and terracotta only on the new commit, tree and blob.
 
 Seekable HTML examples: [ring-buffer-wrap.html](../assets/examples/ring-buffer-wrap.html), [signal-aliasing-sampling.html](../assets/examples/signal-aliasing-sampling.html), [python-list-aliasing.html](../assets/examples/python-list-aliasing.html), [shell-echo-newline.html](../assets/examples/shell-echo-newline.html) (plus technique snippets [dynamic-axis-rescale.html](../assets/examples/dynamic-axis-rescale.html) and [misconception-strike-shift.html](../assets/examples/misconception-strike-shift.html)). Always choose the **simplest** model that still shows the real cause without faking it.
 
