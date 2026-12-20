@@ -1,67 +1,64 @@
 # Direct the eye
 
-Minimalism removes competing explanations, not the detail that makes a subject recognizable. A pointer has a tip and a destination. A slot has capacity, an edge, an address and a state. A plot has a scale and points that really sit on the curve. Invest in these details instead of drawing a frame around them.
+**Crafted minimalism is not bare minimalism.** Removing clutter does not mean leaving naked text and wireframe arrows floating on a flat `#000` void. Minimalism means *few elements, high craft per element*: a real tonal ground with directional light, machined surfaces for real CS artifacts (memory slots, stack frames, terminals, code viewports, packet headers), crisp 1px rim catch-lights, optical hierarchy, and physically weighted motion. Invest craft in the subject itself instead of decorative filler.
 
 ## Calibrate on actual frames
 
-Open [the proof strips](../assets/examples/proofs.jpg) at native size. Read each row left to right. These are selected frames from working landscape and portrait scenes, not layouts to apply by default.
+Open [the proof strips](../assets/examples/proofs.jpg) at native size to study **pedagogical framing** (one constant, one isolating change), not as a ceiling on surface finish. Notice how row 1 earns depth through tactile extrusion and rim light, whereas flat wireframes feel unfinished without surface hierarchy:
 
-- [Ring buffer](../assets/examples/one-stage-mechanism.html): **same indices, different state**. Look at the two zeroes in the first and last frames. They stay on the same baseline; the silhouette, recessed vs raised sectors and central count do the explaining. The cutout makes space for the count. The needles touch two sides of one index, not an unrelated legend. This earns depth without gratuitous 3D.
-- [Sampling](../assets/examples/math-morph-stage.html): **different signals, same readings**. Here depth would make the evidence worse. The black dots remain fixed; a second curve passes through every dot. Before adding a new measurement, cut to **why** the original readings agree. In 1/6 second, the arms turn 1/6 and 7/6 of a circle. The extra whole turn disappears at the measurement instant. Trace the tip height on the same time scale. Then return to the original plot: one extra observation halfway between two samples separates the waves. The two colored points are computed at `t=1/4`, not positioned by eye. The viewpoint never has to move.
-- [Python aliasing](../assets/examples/code-identity.html): **same input, different instruction**. In portrait, the active line of code, relationship and output form a vertical reading order. Mutating a slot leaves the arrows intact; rebinding creates a new referent. To reproduce: `b01` show the two names, `b02` edit through `b`, `b03` reset then replace `b`. Assert `#value` reads `0`, `1`, `0` respectively.
+- [Ring buffer](../assets/examples/one-stage-mechanism.html): **same indices, different state**. Look at the two zeroes in the first and last frames. They stay on the same baseline; the extruded silhouette, recessed vs raised sectors, directional lid/wall contrast and central count do the explaining. This is the target level of tactile minimalism.
+- [Sampling](../assets/examples/math-morph-stage.html): **different signals, same readings**. On light paper, crisp vector contrast and exact computed geometry carry the proof. Every sample dot sits at its exact analytical coordinate.
+- [Python aliasing](../assets/examples/code-identity.html): **same input, different instruction**. See the HTML source for how a minimal code explanation gains finish through a machined dark slate, subtle rim light, dimmed inactive lines, spotlighted active expression, and tactile object slots rather than floating raw text.
 
-None of these demonstrations work with `title + small diagram + bullet recap`. Each gives the eye a constant and a change. If a moment looks empty, first enlarge or recompose the *relationship*, not the heading. If it looks busy, remove duplicate representations before removing meaningful detail.
+None of these demonstrations work with `title + small diagram + bullet recap`. Each gives the eye a constant and a change. If a moment looks empty or cheap, do not add decorative badges—upgrade the **materiality, lighting, surface hierarchy, and framing** of the mechanism itself.
 
 ## Decide the shot, then the tool
 
-Start with a fast sketch of the actual output shape, including the longest label and caption. Name the first place the eye lands and where it travels next. For the hardest beat, try two arrangements in the sketch: can one enter through a detail instead of an overview? Choose the one where the learner's question is easiest to see.
+Start with a fast sketch of the actual output shape, including the longest label and caption. Name the first place the eye lands and where it travels next. Choose the framing where the learner's question is easiest to see, and pick the cleanest rendering medium (DOM/CSS, inline SVG, Canvas 2D, Three.js, or a WebGL2 post-pass).
 
-| The viewer needs to see | Build this | Tool and failure to avoid |
+| The viewer needs to see | Build this | Tool and craft guidance |
 | --- | --- | --- |
-| Identity, references, memory, packet flow | Show the actual addressable structure. Preserve physical positions for comparison; move a single reference, boundary or payload. | Inline SVG groups and paths. Use HTML for large typeset values. Avoid identical circles connected by a conveyor belt. |
-| Why an instruction had this effect | Run a tiny real program. Enlarge the active expression; turn one operand into its runtime value, held at the use site. Preserve surrounding code only where it establishes scope. | DOM/monospace text and a computed trace. No IDE chrome or scrolling tiny code. For long code, cut to the decisive line. |
-| Magnitude, distribution, convergence | Plot from the same data as the voice. Let a comparison share an axis or a fixed baseline. Label units directly on the scale. | SVG for dozens of marks, D3 for scales and paths, Canvas for dense pixels. Do not rescale two series independently or pass a decorative curve off as data. |
-| A geometric operation | Mark a point, basis or cross-section. Show an old outline and the computed new object with the same pivot. Reframe to the result, not to a title. | SVG for planar work. If depth, occlusion or camera motion is the explanation, project actual vertices with a shared camera or use Three.js. A tween between unrelated polygons is not a derivation. |
-| An algebraic change | Match one factor to the physical action; let the substituted value take the factor's place. Keep its baseline fixed. | Typeset simple expressions directly; use KaTeX for complex notation. Avoid showing three copies of the expression and a separate legend. |
+| Identity, references, memory, packet flow | Show the actual addressable structure as machined slots, plates, or extruded cells with crisp addresses (`0x00`, `0x04`) and terminal pins. Preserve physical positions for comparison; move one reference, boundary, or payload. | Inline SVG or Canvas 2D with subtle top-edge rim highlights and recessed/raised state contrast. Avoid bare circles connected by plain wireframe arrows. |
+| Code, CLI pipelines, shell & framework internals | Run a tiny real program or command. Place code inside a clean, rim-lit slate (`.plate`) with quiet line numbers, subtle syntax-role tinting (`--color-code-dim`, `--color-code-key`, `--color-code-str`), and a soft spotlight band on the active line or piped stage. Turn one expression into its runtime value in place. | DOM/monospace text + SVG connectors driven by a computed trace. Avoid fake macOS traffic-light chrome or scrolling walls of tiny text, and avoid floating raw monospace text in an empty void. |
+| Magnitude, distribution, convergence | Plot from the same data as the voice. Share an axis or fixed baseline; label units directly on the scale with crisp ruled ticks. | SVG for crisp marks, D3 for scales/paths, Canvas 2D for dense fields. Never rescale two series independently or pass a decorative curve off as data. |
+| A geometric or architectural operation | Mark a point, basis, layer, or cross-section. Show the prior outline as a quiet ghost and project the new state from the same pivot. | SVG for planar work; Canvas 2D or Three.js (with `--browser-gpu`) when true depth, isometric layers, or camera orbit clarifies occlusion. |
+| An algebraic change | Match one factor to the physical action; let the substituted value take the factor's place on a fixed baseline. | Typeset simple expressions directly; use KaTeX for complex notation. |
 
-Use a cut when the question changes (overview to close-up, program to output, object to camera view). Match a shared point, edge or baseline across the cut. A continuous *idea* does not require a fixed full-stage layout or a growing collection of labels. Retire spent context. A single held view can be stronger than a fake push.
+Use a cut when the question changes (overview to close-up, command to kernel buffer, source code to heap). Match a shared point, edge or baseline across the cut. Retire spent context cleanly.
 
-## Build a hierarchy that survives reduction
+## Craft the surface: refined minimalism, not wireframe austerity
 
-- **Silhouette first.** For a key demonstration start around 55-80% of the available width **or** 50-75% of the height. Count the meaningful visible marks, not a full-bleed SVG, grid, title, or empty parent. A tiny focal point is fine when its trajectory or reference geometry carries the frame. If it could double in size without losing information, try that before adding another element.
-- **Three depths of attention.** Stable ground; quiet but readable reference marks; one high-contrast active change. Use shape, position or stroke as well as hue. Give a solid a cut face or rim only if it reveals depth, occupancy or orientation. No ambient particles, card shells, filler grids, progress UI, corner tags, clip art or unmotivated glows.
-- **Typeset for the delivered image.** At 360px wide, 28px on a 1920px canvas becomes just 5.25px. Target at least 10-12px for necessary labels at that width, more for CJK or fine math. Measure after camera scale, not just CSS. Try these starting sizes:
+- **Four-layer tonal hierarchy.** Never dump white text onto dead flat black:
+  1. **Illuminated ground:** `--color-ground` lifted by a soft, off-center directional radial glow (`--color-stage-glow`, 3–6% luminance shift) plus whisper-quiet static micro-grain (`opacity: 0.025`, eliminates H.264 banding on dark grounds).
+  2. **Structural plates:** `--color-surface` with a crisp `1px solid var(--color-rim)` top/edge catch-light and soft grounded ambient shadow (`--shadow-plate`) for code panes, terminals, memory lanes, or stack frames.
+  3. **Active substrate:** `--color-surface-2` or subtle directional bevel shading (lighter top face, darker side wall) to distinguish occupied, allocated, or currently executing elements.
+  4. **Single decisive signal:** `--color-accent` reserved for the active pointer, live write, executing expression, or divergence—optionally backed by a tight, physically motivated edge light or subtle specular sweep (never diffuse rainbow neon).
+- **Silhouette and negative space.** Make the primary mechanism command 55–80% of the stage width or 50–75% of height. Leave breathing room around the subject so margins frame where motion will travel. Align key edges to a clean structural grid; avoid accidental hairline tangencies.
+- **Avoid both traps:** skip cheesy filler (floating ambient particles, fake browser/OS chrome, unsolicited corner badges, generic drop-shadowed SaaS cards with bullet points) *and* skip barren austerity (unstyled raw text, flat unlit boxes, zero depth cues).
+- **Typeset for clarity at 360px.** Verify readability at phone width (360px wide) rather than obeying rigid pixel quotas. On a 1920px canvas, critical labels generally need to stay legible after 5.3x downscaling (typically >= 44–56px for primary labels/code, >= 32–40px for quiet secondary indices/addresses, larger for display callouts; scale proportionally for 1080x1920 portrait). Keep evidence clear of the caption rail (landscape above `y=920`, sides `>= 96px`; portrait between `y=180` and `y=1480`, sides `>= 80px`).
+- **Typographic precision.** Use `font-variant-numeric: tabular-nums` on every counter, address, timestamp, and byte readout. Pair strong weight contrast (e.g., tight 800-weight display or 600-weight monospace hero against 400-weight muted metadata). For CJK, use Noto Sans/Serif SC with natural punctuation, no forced Latin tracking, and no per-character cascade.
 
-  | Format | Key labels / live values | Focal type | Active strokes / quiet guides | Reserve for captions |
-  | --- | --- | --- | --- | --- |
-  | 1920x1080 | 56-72 / 84-144px | 108-170px | 6-12 / 2-4px | Keep evidence above y=920, sides clear by 96px |
-  | 1080x1920 | 40-54 / 72-120px | 92-148px | 5-10 / 2-3px | Evidence between y=180 and 1480, sides clear by 80px |
+## Palette is a material system
 
-  If the text no longer fits, shorten it or cut closer. Recompose portrait as a vertical progression, not a scaled-down landscape frame. Respect platform overlays. Check the widest number, longest translated label and any two-line captions in the actual browser.
-- **Make the typography part of the diagram.** Align labels to the part they name, right-align changing numbers, use tabular digits, and optically center signs and subscripts. Keep units nearby. One display face plus one supporting family is usually enough. Avoid fake bold serif math and decorative mono text. For CJK, use the available Noto SC weights, natural punctuation, no forced Latin tracking, no per-character cascade. Keep English only for real identifiers or requested bilingual teaching.
-- **Compose negative space.** Margins should hold the subject together or anticipate where something will move. Do not strand a postage stamp in a void. Align the two or three important edges. Avoid almost touching, hairline tangencies and ambiguous crossings. A label that belongs to a point should move with it or deliberately detach on a leader.
+The scaffold supplies local fonts and refined surface tokens for three focused minimalist palettes. Tune luminance and subtle accents to the subject rather than inventing a new theme every shot:
 
-## Palette is not a storyboard
-
-The scaffold supplies local fonts and CSS tokens. Pick one ground for contrast and tune it to the subject. More available CSS variables do not mean more colors on screen.
-
-| Scaffold | Useful starting point | Intent |
+| Scaffold | Surface & light character | Best suited for |
 | --- | --- | --- |
-| `obsidian-line` | `#09090B`, `#FAFAFA`, `#FF4D2E`; Inter Tight + Inter | Dense state or memory; carve a solid form out of the dark, show the active write. |
-| `swiss-paper` | `#F7F5F0`, `#111114`, `#E03E1A`; Inter Tight + Inter | Data and precise comparisons. Add cobalt only for a second series. |
-| `luminous-math` | `#0B0D12`, `#F4F6FA`, `#4FD1FF`; Inter + optional Instrument Serif/KaTeX | Geometric constructions. Link a symbol to the actual point, not a rainbow of isolated letters. |
+| `obsidian-line` | Anodized charcoal (`#09090B` -> `#121318` -> `#1A1C24`), warm signal orange `#FF4D2E`, subtle white rim catch-light | Systems internals, memory layout, CLI/kernel pipelines, low-level architecture |
+| `swiss-paper` | Warm editorial stock (`#F7F5F0` -> `#FFFFFF` -> `#EFECE4`), deep ink `#111114`, vermilion `#E03E1A` + cobalt `#1D4ED8` | Data structures, benchmarks, sampling/math plots, precise side-by-side comparisons |
+| `luminous-math` | Deep studio slate (`#0B0D12` -> `#121722` -> `#192030`), crisp cyan `#4FD1FF`, cool rim catch-light | Code execution traces, framework internals, geometric & algorithmic derivations |
 
-Color means the same thing from shot to shot. A second hue earns its place only for a comparison or a second independent variable. Verify contrast on either ground. Do not invert the world simply because the script says "but".
+Color keeps one semantic meaning from shot to shot. Introduce a second hue only for a genuine comparison or independent variable.
 
-## Animate the operation
+## Animate with physical weight
 
-1. **Anticipation:** make the relevant state visible first. A 0.3-0.6s breath can make a prediction possible. The viewer needs time to decide where to look.
-2. **Action:** map one normalized parameter to the real transformation. Preserve invariants through the entire move. For discrete algorithms snap at commit; interpolate only the pointer or highlight between steps. Use linear timing for real elapsed time. Let a path terminate on the target and the target respond there. `clock.B` defaults to one frame before the word; if contact should land on the word, start travel earlier by its actual duration.
-3. **Consequence:** keep the settled result still long enough to compare. Hold the camera while the subject moves or the viewer reads. For a deliberate reframe, try 0.6-1.1s `sine.inOut`; for a short reveal, 0.25-0.45s `power3.out`; clear spent context in 0.18-0.3s. Overlap only if the eye can follow both. There is no required number of different effects.
-4. **Change of scale:** one decisive close-up can replace ten labels. When returning to the original shot use the original geometry, not a second opposing flow diagram. End with the result still visible, not a fade to empty.
+1. **Anticipation:** establish the starting state cleanly for 0.25–0.5s so the viewer registers where to look before the mutation fires.
+2. **Physical motion:** prefer crisp, critically-damped or lightly underdamped springs (`HFBeat.springValue`, `expo.out`, `power3.out`, or custom cubic Beziers) over sluggish linear or generic `power2.inOut` slides. For discrete CPU/algorithm commits, snap the state cleanly at contact while letting the pointer, highlight bar, or container resize settle with tactile spring weight. For fast spatial sweeps, enable composition motion blur (`data-motion-blur="on"`).
+3. **Optical focus & consequence:** when isolating a line of code or subsystem, softly dim inactive context (`opacity: 0.35–0.5`) rather than deleting context abruptly. Hold settled results long enough to read and compare—stillness after a decisive move is deliberate design, not dead air.
+4. **Change of scale:** one decisive camera reframe or close-up beats ten labels. When returning to the overview, return to the exact prior geometry. End with the final evidence composed and visible, never fading to blank.
 
-`layout` describes the stage (`one-stage`, `shared-axis`, `reframe-stage`, `growing-diagram`). `treatment` names the operation (`state-trace`, `controlled-comparison`, `contact-mechanism`, `axis-rescale`, `morph`, `zoom-reframe`, `visual-callback`, `pause-guess`). `camera` describes the edit (`hold`, `cut`, `glide`, `push`, `pull`; `punch`, `slam` or `whip` are rare accents). A color flip or strike-through cannot prove a claim.
+`layout` describes the stage (`one-stage`, `shared-axis`, `reframe-stage`, `growing-diagram`). `treatment` names the operation (`state-trace`, `controlled-comparison`, `contact-mechanism`, `axis-rescale`, `morph`, `zoom-reframe`, `visual-callback`, `pause-guess`). `camera` describes the edit (`hold`, `cut`, `glide`, `push`, `pull`; `punch`, `slam` or `whip` are rare accents).
 
 ## Poster
 
-Design `cover.html` separately using the same visual evidence. Pose the concrete question or expose the contradiction. One short hook, one recognizable hero, no generic rule, badge or paragraph. Try 104px+ display in landscape or 124px+ in portrait. Keep about 100px clear in landscape; portrait 90px sides, 180px top, 160px bottom. At 180px width the subject should still be identifiable. A text geometry audit does not check whether the picture earns the click.
+Design `cover.html` separately using the same material language and visual evidence. Pose the concrete question or expose the contradiction with one short hook and one tactile hero object (no generic badges, paragraphs, or raw unstyled screenshots). Keep generous outer margins (landscape ~100px; portrait 90px sides, 180px top, 160px bottom) and verify the hero reads cleanly at 180px thumbnail width.

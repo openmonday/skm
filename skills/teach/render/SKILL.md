@@ -1,26 +1,26 @@
 ---
 name: render
-description: Make a minimalist computer-science teaching video from a concrete question or misconception. Deliver a narrated or silent MP4, timed SRT, standalone poster PNG and editable HyperFrames project.
+description: Make a crafted minimalist computer-science teaching video from a concrete question or misconception. Deliver a narrated or silent MP4, timed SRT, standalone poster PNG and editable HyperFrames project.
 disable-model-invocation: true
-argument-hint: "Optional: mechanism or <topic>/<slug>, plus --aspect 9:16 or --silent"
+argument-hint: "Optional: mechanism or <topic>/<slug>, plus --aspect 9:16, --fps 60, --motion-blur, or --silent"
 ---
 
 # Render
 
 **Teach one thing the viewer can predict on a new input.** Design the demonstration before the narration. Aim for a moment worth replaying because the viewer sees *why* their prediction fails. Animation, captions and sound serve that moment. A finished render, passing tests and a tasteful palette do not establish that the lesson works.
 
-Work through all steps in one invocation, including internal previews and repairs. No intermediate approvals. Match the learner's language. Do not promise audience metrics.
+Work through all steps autonomously by default, including internal previews and repairs. If the user asks to steer visual style or iterate on look-and-feel, pause once after the Step 3 hero proof (or launch `hyperframes preview "$P"`) so they can approve the visual direction before finishing the full render. Match the learner's language. Do not promise audience metrics.
 
 ## 1. Pick a question and a visible experiment
 
 - Use the argument or the sticking point in the conversation. Prefer an explicit `<topic>/<slug>`, then the relevant active node in `courses/*/plan.json`, then infer kebab-case names, reusing an existing topic. Read `courses/<topic>/profile.md` and relevant lesson sources if present. Ask once only when the subject or destination cannot be determined.
 - Read [story and pedagogy](references/story-and-pedagogy.md). Choose two **different demonstrations**, not two themes. For each: what does the viewer predict, what one operation changes the outcome, and what will we see? Choose the one a muted viewer can verify with less setup. If both are labels and arrows, change the example. If the result is surprising but the reason is invisible, [isolate the missing step](references/story-and-pedagogy.md#when-a-surprising-result-is-not-yet-an-explanation).
-- **Open [these rendered frames](assets/examples/proofs.jpg) as an image** before designing. Read [visual direction](references/visual-and-motion.md). Borrow how each sequence isolates a change, not its particular layout, subject or colors. Choose a shot that would stop working if the nouns were replaced with another topic. Draw it large enough to read without zooming.
-- Resolve the actual skill directory as `R`, `A=courses/<topic>/<slug>/assets`, `P=$A/<slug>-project`, `PY=${TEACH_RENDER_CACHE:-$HOME/.cache/teach-render}/venv/bin/python`. Default `16:9` (1920x1080); `--aspect 9:16` means recompose for 1080x1920. Both are 30 fps. Run `hyperframes doctor --json`; if needed provision the local cache with `bash "$R/scripts/setup_env.sh"`. Do not reinstall working tools.
+- **Open [these rendered frames](assets/examples/proofs.jpg) as an image** before designing to calibrate *pedagogical framing* (isolating one change against a constant), not as a ceiling on visual finish. Read [visual direction](references/visual-and-motion.md) for **crafted minimalism** (surface elevation, directional light, rim catch-lights, anti-banding grain, tactile code/CLI/system plates) rather than barren wireframes. Choose a shot that would stop working if the nouns were replaced with another topic.
+- Resolve the actual skill directory as `R`, `A=courses/<topic>/<slug>/assets`, `P=$A/<slug>-project`, `PY=${TEACH_RENDER_CACHE:-$HOME/.cache/teach-render}/venv/bin/python`. Default `16:9` (1920x1080) at `30` fps; `--aspect 9:16` recomposes for 1080x1920, `--fps 60` gives smoother spring/code/UI motion, and `--motion-blur` enables shutter blur on fast movers. Run `hyperframes doctor --json`; if needed provision the local cache with `bash "$R/scripts/setup_env.sh"`. Do not reinstall working tools.
 
 ## 2. Prove the shot on paper, then lock the voice
 
-Scaffold a **new** project once, choosing `obsidian-line`, `swiss-paper` or `luminous-math` as a starting palette. Request `--libs katex,rough,d3,three` selectively, only for a concrete visual need. On revisions preserve existing work, and inspect the current project instead of scaffolding over it.
+Scaffold a **new** project once, choosing `obsidian-line`, `swiss-paper` or `luminous-math` as a starting material palette. Pass `--fps 60` or `--motion-blur` when smooth spring motion or fast sweeps benefit, and request `--libs katex,rough,d3,three` selectively only for a concrete visual need. On revisions preserve existing work, and inspect the current project instead of scaffolding over it.
 
 ```bash
 node "$R/scripts/scaffold_project.mjs" "$P" --aspect 16:9 --archetype obsidian-line --title "<question>"
@@ -47,7 +47,7 @@ Gate 1 checks structure; verify truth yourself. Gate 2 checks independent speech
 
 Read [HyperFrames and QA](references/hyperframes-and-qa.md). Author the actual mechanism in `compositions/`, not a mockup. Use one state model to drive geometry, labels, code and comparison. A new shot is welcome when the viewer needs another scale or viewpoint. Keep a recognizable point of reference. No permanent title/formula/status rails.
 
-1. Lay out the **opening, hardest transition and payoff** on the voice clock first. Wire host(s) in `index.html`. Use direct `clock.T/E/S/P/B/Wd` calls with literal IDs, not wrappers. Frame 0 must be a composed image. Include captions in the proof.
+1. Lay out the **opening, hardest transition and payoff** on the voice clock first. Wire host(s) in `index.html`. Prefer direct `clock.T/E/S/P/B/Wd` calls where practical so static anchor checking catches typos; data-driven loops and helpers are allowed too (verify their runtime timing in the proof frames). Frame 0 must be a composed image. Include captions in the proof.
 2. Run this cheap proof with the relevant beat IDs **before** filling in the rest:
    ```bash
    node "$R/scripts/beat_compiler.mjs" "$P" --sync-html --check
@@ -75,6 +75,7 @@ Use the chosen aspect for the cover too. Gates 3-4 check render integrity and mo
 
 ```bash
 hyperframes render "$P" --quality delivery --fps 30 -o "$A/<slug>.mp4"
+# Use --fps 60 when scaffolded at 60 fps; add --resolution 4k (or portrait-4k) for DPR supersampling.
 ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate:format=duration,size -of json "$A/<slug>.mp4"
 node "$R/scripts/motion_gate.mjs" "$P" --mp4 "$A/<slug>.mp4" --json
 "$PY" "$R/scripts/review_frames.py" "$P" --mp4 "$A/<slug>.mp4"

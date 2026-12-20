@@ -2,32 +2,77 @@
      b01 two names; b02 mutate a slot; b03 restore the input, then rebind b. -->
 <template>
   <style>
-    #root { position:absolute; inset:0; overflow:hidden; background:#12101d;
-      color:#f8f7ff; font:600 94px var(--font-mono); }
-    #source { position:absolute; left:118px; top:208px; line-height:1.36; }
-    #op { color:#72edda; min-height:1.36em; }
+    #root {
+      position:absolute; inset:0; overflow:hidden;
+      background:
+        radial-gradient(960px 840px at 50% 42%, rgba(79,209,255,0.08), transparent 70%),
+        #0b0d12;
+      color:#f4f6fa; font:600 66px var(--font-mono); font-variant-numeric:tabular-nums;
+    }
+    #source {
+      position:absolute; left:88px; right:88px; top:190px;
+      padding:36px 44px; border-radius:22px;
+      background:#121722; border:1px solid rgba(180,215,255,0.12);
+      box-shadow:0 24px 64px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.07);
+      line-height:1.45;
+    }
+    .line { display:flex; align-items:center; gap:26px; padding:4px 14px; border-radius:10px; }
+    .ln { color:#556077; font-size:42px; width:44px; text-align:right; }
+    .dim { color:#8b95a8; }
+    #op-row { background:rgba(79,209,255,0.10); border:1px solid rgba(79,209,255,0.22); min-height:1.45em; }
+    #op { color:#4fd1ff; }
     #objects { position:absolute; inset:0; width:100%; height:100%; }
-    #objects text { text-anchor:middle; font:700 126px var(--font-mono); }
-    #objects path { stroke-linecap:round; stroke-linejoin:round; stroke-width:11; fill:none; }
-    #result { position:absolute; top:1250px; left:118px; color:#c2bbdb; font-size:108px; }
-    #value { color:#fff; font-weight:700; }
+    #objects text { text-anchor:middle; font:700 84px var(--font-mono); }
+    #objects path { stroke-linecap:round; stroke-linejoin:round; stroke-width:9; fill:none; }
+    .lane-label { font:600 30px var(--font-body) !important; letter-spacing:0.12em; fill:#6b768c; }
+    #result {
+      position:absolute; top:1330px; left:88px; right:88px;
+      padding:28px 44px; border-radius:18px;
+      background:#121722; border:1px solid rgba(180,215,255,0.10);
+      display:flex; justify-content:space-between; align-items:center;
+      color:#98a4bc; font-size:74px;
+    }
+    #value { color:#f4f6fa; font-weight:700; }
   </style>
   <div id="root" data-composition-id="s01-main" data-width="1080" data-height="1920">
-    <div id="source">a = [0]<br>b = a<div id="op"></div></div>
+    <div id="source">
+      <div class="line"><span class="ln">1</span><span>a <span class="dim">=</span> [0]</span></div>
+      <div class="line"><span class="ln">2</span><span>b <span class="dim">=</span> a</span></div>
+      <div class="line" id="op-row"><span class="ln">3</span><span id="op"></span></div>
+    </div>
     <svg id="objects" viewBox="0 0 1080 1920">
-      <g class="scene-hero" fill="#f8f7ff">
-        <text x="164" y="806">a</text>
-        <text x="164" y="1116" fill="#72edda">b</text>
-        <path id="a-ref" stroke="#f8f7ff"/>
-        <path id="b-ref" stroke="#72edda"/>
-        <g id="original"><path stroke="#c2bbdb" d="M-98 -98H-135V98H-98 M98 -98H135V98H98"/>
-          <text id="item" y="45">0</text></g>
-        <g id="fresh" transform="translate(791 1070)" fill="#72edda" opacity="0">
-          <path stroke="#72edda" d="M-98 -98H-135V98H-98 M98 -98H135V98H98"/>
-          <text y="45">1</text></g>
+      <defs>
+        <linearGradient id="slot-bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1c2436"/>
+          <stop offset="100%" stop-color="#121722"/>
+        </linearGradient>
+        <linearGradient id="slot-new" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#163042"/>
+          <stop offset="100%" stop-color="#10202e"/>
+        </linearGradient>
+      </defs>
+      <g class="scene-hero" fill="#f4f6fa">
+        <text class="lane-label" x="190" y="695">NAMES</text>
+        <text class="lane-label" x="780" y="695">LIST OBJECTS</text>
+        <rect x="114" y="750" width="152" height="128" rx="18" fill="#141a26" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+        <text x="190" y="842">a</text>
+        <rect x="114" y="1044" width="152" height="128" rx="18" fill="#132635" stroke="rgba(79,209,255,0.45)" stroke-width="2"/>
+        <text x="190" y="1136" fill="#4fd1ff">b</text>
+        <circle cx="266" cy="814" r="10" fill="#f4f6fa"/>
+        <circle cx="266" cy="1108" r="10" fill="#4fd1ff"/>
+        <path id="a-ref" stroke="#f4f6fa"/>
+        <path id="b-ref" stroke="#4fd1ff"/>
+        <g id="original">
+          <rect x="-148" y="-92" width="296" height="184" rx="22" fill="url(#slot-bg)" stroke="rgba(255,255,255,0.18)" stroke-width="3"/>
+          <text id="item" y="29">0</text>
+        </g>
+        <g id="fresh" transform="translate(780 1108)" fill="#4fd1ff" opacity="0">
+          <rect x="-148" y="-92" width="296" height="184" rx="22" fill="url(#slot-new)" stroke="#4fd1ff" stroke-width="3"/>
+          <text y="29">1</text>
+        </g>
       </g>
     </svg>
-    <div id="result">a[0] = <span id="value">0</span></div>
+    <div id="result"><span>a[0]</span><span id="value">0</span></div>
   </div>
   <script>
     (function () {
@@ -36,7 +81,7 @@
       const byId = id => document.getElementById(id);
       const state = {mutate:0, split:0};
       function arrow(from,to) {
-        return `M256 ${from} C430 ${from}, 420 ${to}, 585 ${to} l-32 -26 M585 ${to} l-32 26`;
+        return `M276 ${from} C448 ${from}, 440 ${to}, 616 ${to} l-26 -20 M616 ${to} l-26 20`;
       }
       function draw() {
         const {mutate,split} = state;
@@ -46,15 +91,16 @@
         if (split >= .5) b = [1];
         const shared = a === b;
         byId('op').textContent = mutate > .01 ? 'b[0] = 1' : split > .01 ? 'b = [1]' : '';
+        byId('op-row').style.opacity = (mutate > .01 || split > .01) ? '1' : '0.35';
         byId('item').textContent = a[0];
         byId('value').textContent = a[0];
-        byId('item').setAttribute('fill', a[0] ? '#72edda' : '#f8f7ff');
-        byId('original').setAttribute('transform', `translate(791 ${915-155*split})`);
+        byId('item').setAttribute('fill', a[0] ? '#4fd1ff' : '#f4f6fa');
+        byId('original').setAttribute('transform', `translate(780 ${960-146*split})`);
         byId('fresh').setAttribute('opacity', shared ? 0 : Math.min(1,2*split-1));
-        byId('a-ref').setAttribute('d', arrow(760, 868-108*split));
+        byId('a-ref').setAttribute('d', arrow(814, 922-108*split));
         // Lift the old lead before the new one lands: never imply a third list.
         byId('b-ref').setAttribute('opacity', Math.abs(2*split-1));
-        byId('b-ref').setAttribute('d', arrow(1070, shared ? 962-155*split : 1070));
+        byId('b-ref').setAttribute('d', arrow(1108, shared ? 998-146*split : 1108));
       }
       draw();
       tl.to(state, {mutate:1, duration:.85, ease:'none', onUpdate:draw}, clock.T("b02"));

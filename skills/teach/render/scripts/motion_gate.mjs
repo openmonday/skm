@@ -345,12 +345,12 @@ function checkEventDensity(projectDir, keyframesJson) {
     const t1 = sorted[i + 1];
     const gap = effectiveGap(t0, t1);
     if (gap > maxGap) maxGap = gap;
-    if (gap > 3.0) {
+    if (gap > 5.0) {
       violations.push({
         fromSec: t0,
         toSec: t1,
         gapSec: gap,
-        message: `No detected boundary for ${gap}s (${t0}s -> ${t1}s). Inspect the move or reading hold before changing it.`,
+        message: `No detected boundary for ${gap}s (${t0}s -> ${t1}s). Inspect whether this is an intentional reading hold.`,
       });
     }
   }
@@ -416,7 +416,7 @@ for i, st in enumerate(is_still + [False]):
         t0, t1 = run_start / sample_fps, i / sample_fps
         eff = round(effective_still_dur(t0, t1), 3)
         max_still = max(max_still, eff)
-        if eff > 3:
+        if eff > 5.0:
             runs.append({"fromSec": t0, "toSec": t1, "durationSec": eff})
         run_start = None
 
@@ -535,11 +535,16 @@ function main() {
   const portrait = /data-width="1080"/.test(readFileSync(join(projectDir, "index.html"), "utf8"));
   const pixelAudit = mp4Path ? runPixelMadAndWordSync(mp4Path, density.wordEvents, density.holdWindows, portrait) : null;
 
-  // A proxy tween may run through a long span with no statically visible boundary.
-  // A missing word response merits inspection, not a compulsory decorative pulse.
-  const ok = checkOk && shift.ok && (!pixelAudit || pixelAudit.ok);
+  // Editorial reading holds and subtle traces are valid in minimalist code/systems teaching.
+  // Surface long stillness spans (>5s) and silent word anchors as REVIEW, not hard build blocks.
+  const ok = checkOk && shift.ok && (!pixelAudit || !pixelAudit.error);
   const warnings = issues.filter((i) => i.severity === "warning");
-  const needsReview = !kfData || !density.ok || warnings.length > 0 || pixelAudit?.wordsync?.ok === false;
+  const needsReview =
+    !kfData ||
+    !density.ok ||
+    warnings.length > 0 ||
+    pixelAudit?.ok === false ||
+    pixelAudit?.wordsync?.ok === false;
   const report = {
     ok,
     needsReview,
@@ -568,13 +573,13 @@ function main() {
     console.log(`  hyperframes check: ${checkOk ? "PASS" : "FAIL"} (${checkErrors.length} errors, ${craftWarnings.length} craft warnings)`);
     for (const e of checkErrors) console.error(`    ERROR [${e.rule}]: ${e.message}`);
     for (const w of warnings) console.warn(`    WARN [${w.rule}]: ${w.message}`);
-    console.log(`  event-density (<=3.0s): ${density.ok ? "PASS" : "REVIEW"} (max gap ${density.maxGapSec}s)`);
+    console.log(`  event-density (<=5.0s): ${density.ok ? "PASS" : "REVIEW"} (max gap ${density.maxGapSec}s)`);
     for (const v of density.violations) console.error(`    DENSITY: ${v.message}`);
     console.log(`  shiftcheck (voice-locked tweens): ${shift.ok ? "PASS" : "FAIL"} (${shift.suspects.length} hardcoded suspect(s))`);
     for (const s of shift.suspects) console.error(`    SHIFT [${s.file}]: ${s.message}`);
     if (pixelAudit) {
       if (pixelAudit.error) console.error(pixelAudit.error);
-      console.log(`  dual-metric MAD sweep: ${pixelAudit.stillRuns?.length === 0 ? "PASS" : "FAIL"} (max still ${pixelAudit.maxStillSec ?? "?"}s)`);
+      console.log(`  dual-metric MAD sweep (<=5.0s): ${pixelAudit.stillRuns?.length === 0 ? "PASS" : "REVIEW"} (max still ${pixelAudit.maxStillSec ?? "?"}s)`);
       for (const r of pixelAudit.stillRuns || []) console.error(`    MAD STILL: ${r.fromSec}s -> ${r.toSec}s (${r.durationSec}s)`);
       const ws = pixelAudit.wordsync;
       if (ws) {

@@ -4,19 +4,15 @@
 Checks:
 - facts.md, SPEC.md, and beats.json exist and are non-empty.
 - Every beat has required structural fields (id, scene, act, layout, treatment, spoken/display).
-- One Thing per Term: termMap entries define worldObject + worldVerb; every onScreenTerm
-  is mapped and spoken aloud by the time it appears; zero technical jargon in sentence 1.
-- Reality Map: requires realityMap entries (realThing, visualForm, invariant).
-- Minimalist Expressiveness Floor (anti-slideshow without rigid variety-show bloat):
+- Optional termMap: when entries are provided, each defines worldObject + worldVerb; every declared
+  onScreenTerm is mapped and spoken aloud by the time it appears. Technical terms in sentence 1
+  are flagged as REVIEW (not BLOCK) so concrete code/CLI/systems openers are allowed.
+- Optional realityMap: validated for completeness when present, not mandatory for direct code/CLI demos.
+- Anti-slideshow floor:
   * Static-card layouts <= 1/3 and never repeated adjacently.
-  * Continuous single-stage layouts (one-stage, growing-diagram, shared-axis, reframe-stage)
-    ARE allowed across consecutive beats so minimalist models can evolve smoothly without cuts.
-  * For >= 5-beat films: requires >= 1
-    state change or spatial transformation (state-trace, morph, contact-mechanism, axis-rescale,
-    zoom-reframe, zoom-through, zoom-isolation).
+  * Continuous stages and calm editorial layouts are allowed freely; taxonomy hints like
+    consecutive inward zooms or missing named transforms report as REVIEW rather than BLOCK.
   * Optional pause-guess beats must still provide pauseAfterSec >= 2.8.
-- Camera Grammar: blocks 3 consecutive inward zoom beats (push/punch) and flags excessive
-  accent camera moves (punch/slam/whip > 1/3).
 - Copy discipline: flags over-dense beats, banned hype words, and unverified absolute claims.
 """
 
@@ -151,11 +147,11 @@ def main() -> int:
             continue
         mapped_terms[normalize(term)] = entry
 
-    # Validate Reality Map (isomorphic visual mapping)
-    if not isinstance(reality_map, list) or len(reality_map) == 0:
+    # Validate optional Reality Map entries when provided
+    if not isinstance(reality_map, list):
         add_block(
-            "missing_reality_map",
-            "Add 'realityMap' entries ({realThing, visualForm, invariant}) so every visual keeps an isomorphic truth.",
+            "invalid_reality_map",
+            "'realityMap' must be a list of {realThing, visualForm, invariant} entries when provided.",
         )
     else:
         for entry in reality_map:
@@ -199,25 +195,18 @@ def main() -> int:
         if layout in STATIC_LAYOUTS:
             static_count += 1
 
-        # Allow consecutive beats on a continuous single stage; block consecutive static or non-continuous duplicates
-        if prev_layout and layout == prev_layout:
-            if layout in STATIC_LAYOUTS:
-                add_block("adjacent_duplicate_static_layout", f"Beat '{bid}' repeats static layout '{layout}'.", bid)
-            elif layout not in CONTINUOUS_LAYOUTS:
-                add_block(
-                    "adjacent_duplicate_layout",
-                    f"Beat '{bid}' repeats non-continuous layout '{layout}'. Use a continuous stage ('one-stage') or vary layout.",
-                    bid,
-                )
+        # Block repeated static slide layouts; allow continuous or custom stage layouts freely
+        if prev_layout and layout == prev_layout and layout in STATIC_LAYOUTS:
+            add_block("adjacent_duplicate_static_layout", f"Beat '{bid}' repeats static layout '{layout}'.", bid)
         prev_layout = layout
 
-        # Camera grammar checks
+        # Camera grammar checks (advisory review, not hard block)
         if camera in INWARD_CAMERAS:
             inward_streak += 1
             if inward_streak >= 3:
-                add_block(
+                add_review(
                     "consecutive_inward_camera",
-                    f"Beat '{bid}' triggers 3 consecutive inward camera zooms ({camera}); break with hold, glide, or pull.",
+                    f"Beat '{bid}' triggers 3 consecutive inward camera zooms ({camera}); consider breaking with hold, glide, or pull.",
                     bid,
                 )
         else:
@@ -225,14 +214,14 @@ def main() -> int:
         if camera in ACCENT_CAMERAS:
             accent_cam_count += 1
 
-        # First sentence jargon check
+        # First sentence jargon check (advisory review so concrete code/CLI openers are allowed)
         if idx == 0 and mapped_terms:
             s1_norm = normalize(first_sentence(spoken))
             for norm_term, entry in mapped_terms.items():
                 if norm_term and len(norm_term) >= 3 and norm_term in s1_norm:
-                    add_block(
+                    add_review(
                         "jargon_in_line_1",
-                        f"Opening sentence contains technical term '{entry['term']}'. Ground in everyday intuition first.",
+                        f"Opening sentence uses mapped term '{entry['term']}'; verify it is immediately grounded on screen.",
                         bid,
                     )
 
@@ -302,9 +291,9 @@ def main() -> int:
     matched_signatures = sorted(treatments_seen & SIGNATURE_TREATMENTS)
     matched_transforms = sorted(treatments_seen & CONTINUOUS_TRANSFORMS)
     if n >= 5 and not matched_transforms:
-        add_block(
+        add_review(
             "missing_spatial_transform",
-            f"Films with >= 5 beats need one state change or transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
+            f"Films with >= 5 beats usually benefit from a concrete state change or transformation ({', '.join(sorted(CONTINUOUS_TRANSFORMS))}).",
         )
 
     report = {

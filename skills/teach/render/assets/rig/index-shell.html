@@ -21,16 +21,24 @@
     <style>
       :root {
         --color-ground: #09090b;
+        --color-surface: #121318;
+        --color-surface-2: #1a1c24;
         --color-ink: #fafafa;
         --color-muted: #a1a1aa;
         --color-hairline: #2e2e35;
+        --color-rim: rgba(255, 255, 255, 0.09);
+        --color-stage-glow: rgba(255, 255, 255, 0.045);
+        --shadow-plate: 0 20px 56px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
         --color-accent: #ff4d2e;
         --color-accent-2: #ffd166;
         --color-success: #34d399;
         --color-error: #fb7185;
+        --color-code-dim: #6e7382;
+        --color-code-key: #c4b5fd;
+        --color-code-str: #6ee7b7;
         --color-flip-ground: #f7f5f0;
         --color-flip-ink: #111114;
-        --caption-bg: rgba(9, 9, 11, 0.86);
+        --caption-bg: rgba(18, 19, 24, 0.88);
         --caption-ink: #fafafa;
         --font-display: 'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif;
         --font-body: 'Inter', 'Noto Sans SC', sans-serif;
@@ -76,18 +84,21 @@
       #caption-line {
         background: var(--caption-bg);
         color: var(--caption-ink);
+        border: 1px solid var(--color-rim);
+        border-radius: 12px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
         font-family: var(--font-body);
-        font-size: 50px;
+        font-size: 48px;
         font-weight: 600;
         line-height: 1.32;
         letter-spacing: -0.01em;
-        padding: 10px 24px;
+        padding: 12px 26px;
         text-align: center;
         max-width: 1480px;
         opacity: 0;
       }
       body.portrait #caption-line {
-        padding: 10px 16px;
+        padding: 10px 18px;
         font-size: 40px;
         max-width: 920px;
       }
@@ -122,7 +133,7 @@
       ></div>
 
       <!-- Theme-aware minimal caption rail (track 2) driven deterministically from __BEATS_DATA__ -->
-      <div id="caption-rail" data-layout-allow-caption-zone="true">
+      <div id="caption-rail" data-layout-allow-caption-zone="true" data-motion-blur="off">
         <div id="caption-line"></div>
       </div>
 

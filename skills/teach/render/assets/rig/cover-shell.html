@@ -8,9 +8,14 @@
     <style>
       :root {
         --color-ground: #09090b;
+        --color-surface: #121318;
+        --color-surface-2: #1a1c24;
         --color-ink: #fafafa;
         --color-muted: #a1a1aa;
         --color-hairline: #2e2e35;
+        --color-rim: rgba(255, 255, 255, 0.09);
+        --color-stage-glow: rgba(255, 255, 255, 0.045);
+        --shadow-plate: 0 20px 56px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
         --color-accent: #ff4d2e;
         --font-display: 'Inter Tight', 'Space Grotesk', 'Noto Sans SC', sans-serif;
         --font-mono: 'JetBrains Mono', monospace;
@@ -32,7 +37,9 @@
         grid-template-columns: 1.05fr 0.95fr;
         gap: 72px;
         align-items: center;
-        background: var(--color-ground);
+        background:
+          radial-gradient(1100px 720px at 70% 42%, var(--color-stage-glow), transparent 70%),
+          var(--color-ground);
       }
       body.portrait {
         width: 1080px;

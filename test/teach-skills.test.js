@@ -461,7 +461,26 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   assert.ok(!existsSync(join(scafDir, 'assets', 'audio', 'sfx')));
   assert.match(readFileSync(join(scafDir, 'index.html'), 'utf8'), /#F7F5F0/);
 
-  // Verify script_check rejects jargon in line 1, banned hype, consecutive inward camera zooms, and weak 5-beat slide deck
+  // Direct code/CLI opener without realityMap and with technical term in line 1 should pass Gate 1 (with advisory review only)
+  const directCodeBeats = {
+    fps: 60,
+    language: 'en',
+    archetype: 'obsidian-line',
+    termMap: [{ term: 'pipe', worldObject: 'kernel ring buffer', worldVerb: 'blocks writer at 64KB' }],
+    beats: [
+      { id: 'b01', scene: 's01-main', act: 'hook', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Why does pipe block at 64KB?', onScreenTerms: ['pipe'] },
+      { id: 'b02', scene: 's01-main', act: 'mechanism', layout: 'one-stage', treatment: 'state-trace', camera: 'hold', spoken: 'Because the kernel buffer is full.', onScreenTerms: [] },
+    ],
+  };
+  writeFileSync(join(proj, 'beats.json'), JSON.stringify(directCodeBeats));
+  const directRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
+  assert.equal(directRes.status, 0, directRes.stdout || directRes.stderr);
+  const directJson = JSON.parse(directRes.stdout);
+  assert.equal(directJson.ok, true);
+  assert.ok(directJson.reviews.some(r => r.code === 'jargon_in_line_1'));
+
+  // Verify script_check still blocks banned hype, incomplete realityMap entries, and repeated static slides,
+  // while surfacing style/taxonomy checks as advisory reviews
   const badBeats = {
     ...validBeats,
     realityMap: [{ realThing: 'lookup', visualForm: '', invariant: '' }],
@@ -476,13 +495,15 @@ test('render skill scripts validate minimalist beats, reality map, camera gramma
   writeFileSync(join(proj, 'beats.json'), JSON.stringify(badBeats));
   const badRes = spawnSync('python3', [script('render', 'script_check.py'), proj, '--json'], { encoding: 'utf8' });
   assert.equal(badRes.status, 1);
-  const badCodes = JSON.parse(badRes.stdout).blocks.map(b => b.code);
-  assert.ok(badCodes.includes('jargon_in_line_1'));
+  const badJson = JSON.parse(badRes.stdout);
+  const badCodes = badJson.blocks.map(b => b.code);
+  const reviewCodes = badJson.reviews.map(r => r.code);
   assert.ok(badCodes.includes('banned_hype_word'));
   assert.ok(badCodes.includes('incomplete_reality_map'));
   assert.ok(badCodes.includes('adjacent_duplicate_static_layout'));
-  assert.ok(badCodes.includes('consecutive_inward_camera'));
-  assert.ok(badCodes.includes('missing_spatial_transform'));
+  assert.ok(reviewCodes.includes('jargon_in_line_1'));
+  assert.ok(reviewCodes.includes('consecutive_inward_camera'));
+  assert.ok(reviewCodes.includes('missing_spatial_transform'));
 });
 
 test('render phrase matching avoids CJK single-char & short-word collisions and shiftcheck ignores nested args', async t => {
@@ -616,9 +637,10 @@ print(json.dumps({
   const hasNumpy = spawnSync('python3', ['-c', 'import numpy'], { encoding: 'utf8' }).status === 0;
   if (hasFfmpeg && hasNumpy) {
     const mp4 = join(dir, 'wordsync-test.mp4');
+    // 8s clip with motion at 1.0-1.4s -> 6.6s still tail (> 5.0s review threshold)
     const mk = spawnSync('ffmpeg', [
       '-v', 'error', '-y',
-      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=6:r=10',
+      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=8:r=10',
       '-vf', "drawbox=x=100:y=100:w=200:h=160:color=white@1:t=fill:enable='between(t,1.0,1.4)'",
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4,
     ], { encoding: 'utf8' });
@@ -641,9 +663,33 @@ print(json.dumps({
     assert.equal(wsTest.status, 0, wsTest.stderr);
     const wsJson = JSON.parse(wsTest.stdout);
     assert.equal(wsJson.ok, false);
+    assert.equal(wsJson.stillRuns.length, 1);
     assert.equal(wsJson.wordsync.checkedCount, 2);
     assert.equal(wsJson.wordsync.missed.length, 1);
     assert.equal(wsJson.wordsync.missed[0].phrase, 'frozen');
+
+    // A calm 4s editorial hold (5.5s clip, motion 1.0-1.4s -> 4.1s tail <= 5.0s) passes cleanly
+    const holdMp4 = join(dir, 'editorial-hold.mp4');
+    const mkHold = spawnSync('ffmpeg', [
+      '-v', 'error', '-y',
+      '-f', 'lavfi', '-i', 'color=c=#09090B:s=640x360:d=5.5:r=10',
+      '-vf', "drawbox=x=100:y=100:w=200:h=160:color=white@1:t=fill:enable='between(t,1.0,1.4)'",
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', holdMp4,
+    ], { encoding: 'utf8' });
+    assert.equal(mkHold.status, 0, mkHold.stderr);
+    const holdTest = spawnSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `import { spawnSync } from 'node:child_process';
+       import { existsSync } from 'node:fs';
+       const src = ${JSON.stringify(mgSrc)};
+       const fnBlock = src.slice(src.indexOf('function runCmd'), src.indexOf('function splitTopLevelArgs'))
+         + '\\n' + src.slice(src.indexOf('function runPixelMadAndWordSync'), src.indexOf('function main'));
+       const fn = new Function('spawnSync', 'existsSync', 'VENV_PY', fnBlock + '; return runPixelMadAndWordSync;')(spawnSync, existsSync, 'python3');
+       console.log(JSON.stringify(fn(${JSON.stringify(holdMp4)}, [], [])));`,
+    ], { encoding: 'utf8' });
+    assert.equal(holdTest.status, 0, holdTest.stderr);
+    assert.equal(JSON.parse(holdTest.stdout).ok, true);
   }
 });
 
@@ -679,10 +725,16 @@ test('render worked example and each visual reference have auditable literal clo
     assert.equal(compiled.status, 0, `${file}: ${compiled.stdout || compiled.stderr}`);
     assert.ok(JSON.parse(compiled.stdout).anchorCheck.checkedCalls >= 2, file);
   }
-  writeFileSync(scene, '<script>const T = id => clock.T(id); T("missing");</script>');
-  const opaque = check();
-  assert.equal(opaque.status, 1);
-  assert.equal(JSON.parse(opaque.stdout).anchorCheck.errors[0].kind, 'opaque_clock');
+  // Data-driven/wrapped clock calls pass with an advisory warning; real literal typos still fail
+  writeFileSync(scene, '<script>const T = id => clock.T(id); T("b01");</script>');
+  const dynamic = check();
+  assert.equal(dynamic.status, 0, dynamic.stdout || dynamic.stderr);
+  assert.equal(JSON.parse(dynamic.stdout).anchorCheck.warnings[0].kind, 'dynamic_clock');
+
+  writeFileSync(scene, '<script>clock.T("missing");</script>');
+  const unknown = check();
+  assert.equal(unknown.status, 1);
+  assert.equal(JSON.parse(unknown.stdout).anchorCheck.errors[0].kind, 'unknown_beat');
 });
 
 test('render review samples speech landings and holds; wrong and absent values fail even with matching captions', () => {

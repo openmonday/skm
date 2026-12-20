@@ -20,7 +20,7 @@ Caption lines favor complete clauses and real word ends. Keep a prediction and i
 
 ## Foley and mastering
 
-Start with speech and silence. If sound helps distinguish an irreversible change, place a restrained cue after confirming the visual timing. Do not assign sound by beat count. The [bundled CC0 clips](../assets/audio/sfx/LICENSES.md) rotate through takes. Example for a contact landing 0.45s after the spoken word:
+Lead with clear speech, then add restrained, tactile cues that give state changes physical weight—think machined switch clicks rather than noisy sound effects. Place cues only after confirming visual timing, and never assign sound mechanically by beat count. The [bundled CC0 clips](../assets/audio/sfx/LICENSES.md) rotate through takes. Example for a contact landing 0.45s after the spoken word:
 
 ```json
 {"sfx":[{"type":"click", "at":"word:commit", "offsetSec":0.45, "gainDb":-6}]}
