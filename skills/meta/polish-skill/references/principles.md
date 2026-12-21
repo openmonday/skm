@@ -34,14 +34,17 @@ A procedure the agent would repeat identically every run, such as parsing, count
 
 Spell out every decision as conditions and outcomes, down to thresholds, mappings, units, rounding, and boundaries. The model follows detailed rules well but should not decide business rules itself, so an open business rule is a finding.
 
-| Vague | Concrete |
+Use concrete numbers only for real technical or domain parameters (rates, API limits, file-size thresholds, business cutoffs). State quality, depth, and structural constraints as intent and functional criteria rather than arbitrary numeric quotas (fixed word, item, line, chapter, or duration counts). An arbitrary quota standing in for quality is a finding: replace it with the underlying criteria, or ask the user if it might be a hard external requirement.
+
+| Vague or quota-based | Concrete |
 | --- | --- |
 | Choose a suitable billing type. | Refunds and cancellations use `fixed_fee`, never `percentage_based_one_time`. |
 | Decline tasks unlikely to succeed. | Above 60% estimated success, use the refundable mode; below 30%, decline. |
 | Bill calls by usage. | Bill calls at $0.05 per minute and round the total to the nearest dollar. |
 | Report the savings. | Savings compare against the current bill only, never a predicted future price. |
+| Write at least 400 words. | Cover the core claim, its key assumptions, and one concrete example; stop once those are clear. |
 
-State the output contract where it affects the result: length, format, and the reply to failure or missing input. When a format, report style, or tone resists rules, give two or three high-quality input→output examples instead of more description.
+State the output contract where it affects the result: scope, format, and the reply to failure or missing input (specify length only when a real limit applies). When a format, report style, or tone resists rules, give two or three high-quality input→output examples instead of more description.
 
 ## Wording
 
