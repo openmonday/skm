@@ -4,19 +4,19 @@ This directory is SKM's default skill root. Skills are discovered recursively by
 
 ## Development
 
-Install with `skm add @dev` or select individual skills, such as `skm add init to-issues implement`. Run `/init` in the target project to initialize the local workspace. The setup script normally excludes `.ir/` using Git's `info/exclude`; already tracked files remain tracked. Existing content and legacy directories are preserved.
+Install with `skm add @dev` or select individual skills, such as `skm add setup to-issues implement`. Run `/setup` in the target project to initialize the local workspace. The setup script normally excludes `.ir/` using Git's `info/exclude`; already tracked files remain tracked. Existing content and legacy directories are preserved.
 
 | Skill         | Purpose                                                                           |
 | ------------- | --------------------------------------------------------------------------------- |
 | `workflow`    | Orchestrate the full `.ir/` pipeline from the main session via focused subagents  |
-| `init`        | Set up the `.ir/` workspace                                                       |
+| `setup`       | Set up the `.ir/` workspace                                                       |
 | `draw-map`    | Build the map, or bring every module folder in line with committed code           |
 | `research`    | Investigate a topic using relevant code and reference material                    |
 | `to-issues`   | Split the discussion into small issues, each with a spec and an interface         |
 | `implement`   | Implement one issue as one commit                                                 |
 | `code-review` | Review an issue branch, merge it, update the map, and flag affected issues        |
 
-A standard workflow is `/init` once → `/draw-map` → `/research` (optional) → `/to-issues` → `/implement` once per ready issue → `/code-review`, or use `/workflow` to have the main session orchestrate these stages with subagents. Run `/draw-map` again after commits that did not go through an issue. Consult each skill for prerequisites and verification.
+A standard workflow is `/setup` once → `/draw-map` → `/research` (optional) → `/to-issues` → `/implement` once per ready issue → `/code-review`, or use `/workflow` to have the main session orchestrate these stages with subagents. Run `/draw-map` again after commits that did not go through an issue. Consult each skill for prerequisites and verification.
 
 ```text
 .ir/

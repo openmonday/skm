@@ -3,7 +3,7 @@
 `.ir/` is the intermediate representation between natural-language intent and code: issues describe the change, modules describe the code that must hold, and terms fix the vocabulary used by both.
 
 ```text
-/init
+/setup
       |
   /draw-map
       |
@@ -21,7 +21,7 @@ Run `/workflow` from the main session to orchestrate these stages across subagen
 | Skill                  | Reads                                                           | Produces                                                                                             |
 | ---------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `workflow`             | `.ir/` state, conversation                                      | orchestrated subagent execution across the pipeline stages                                           |
-| `init`                 |                                                                 | `.ir/` workspace, excluded through `.git/info/exclude`                                               |
+| `setup`                |                                                                 | `.ir/` workspace, excluded through `.git/info/exclude`                                               |
 | `draw-map`             | committed code                                                  | `.ir/mods/` module folders that cover every file, with current `since` and logged breaches           |
 | `research`             | reference projects, map                                         | `.ir/issues/<slug>/<topic>.md`                                                                       |
 | `to-issues`            | the conversation, code, map                                     | `.ir/issues/<slug>/spec.md` and `interface.md` for each small issue, with open questions             |
