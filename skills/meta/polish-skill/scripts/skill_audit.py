@@ -67,16 +67,38 @@ def sentences(text):
     return [p.lower().split() for p in parts if words(p) >= MIN_WORDS]
 
 
+def strip_fences(text):
+    """Replace fenced code blocks with spaces while preserving line structure."""
+    return re.sub(r'```.*?```', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+
+
 def preamble(body):
     """Return the SKILL.md text before the first numbered step, where nothing is scoped to a step."""
-    first = STEP.search(body)
-    return body[:first.start()] if first else body
+    cleaned = strip_fences(body)
+    first = STEP.search(cleaned)
+    return cleaned[:first.start()] if first else cleaned
 
 
 def steps(body):
     """Return (heading, word count) for each numbered step section of SKILL.md."""
-    return [(part.split('\n', 1)[0][3:].strip(), words(part))
-            for part in SECTION.split(body) if STEP.match(part)]
+    cleaned = strip_fences(body)
+    parts = []
+    # Split only on level-2 headings outside fenced code blocks, while counting original words per section.
+    starts = [m.start() for m in SECTION.finditer(cleaned)]
+    lines_orig = body.splitlines(keepends=True)
+    lines_clean = cleaned.splitlines(keepends=True)
+    # Map cleaned char offset -> line index to slice original text accurately.
+    offsets, pos = [], 0
+    for line in lines_clean:
+        offsets.append(pos)
+        pos += len(line)
+    line_starts = [offsets.index(s) for s in starts if s in offsets]
+    for i, li in enumerate(line_starts):
+        end_li = line_starts[i + 1] if i + 1 < len(line_starts) else len(lines_orig)
+        chunk = ''.join(lines_orig[li:end_li])
+        if STEP.match(chunk):
+            parts.append((chunk.split('\n', 1)[0][3:].strip(), words(chunk)))
+    return parts
 
 
 def loaded_up_front(text):

@@ -52,6 +52,26 @@ class StepSizeTests(unittest.TestCase):
         self.assertIn('2. Write', result.stdout)
         self.assertNotIn('Report', result.stdout.split('Steps (2)')[1])
 
+    def test_ignores_numbered_headings_inside_fenced_code_blocks(self):
+        body = '\n'.join([
+            '## 1. Real',
+            '',
+            '```markdown',
+            '## 1. Fake',
+            '## 2. Also fake',
+            '```',
+            '',
+            '## 2. Second',
+            '',
+            'Done.',
+        ])
+        result = audit(body)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn('Steps (2)', result.stdout)
+        self.assertIn('1. Real', result.stdout)
+        self.assertIn('2. Second', result.stdout)
+        self.assertNotIn('Fake', result.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

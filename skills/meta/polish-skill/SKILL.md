@@ -69,10 +69,10 @@ Optimize for **minimum sufficient context on the common path** and **phase focus
 
 Move content to `references/` (instructions) or `assets/` (output templates) when any of these apply:
 - **Conditional disclosure:** a branch, optional workflow, specialized feature, or deep lookup table that many runs can skip.
-- **Late-stage output templates or schemas:** formatting templates, file schemas, or long style examples needed only at a late write/artifact step after extended investigation or multi-turn interaction — keeping them out of `SKILL.md` keeps earlier phases focused on the work itself and puts the format rules in the model's recent context right before writing.
+- **Late-stage phase guides or output templates:** instructions, formatting templates, file schemas, or worked examples needed only after an earlier investigation or verification gate — keeping them out of `SKILL.md` keeps earlier phases focused, prevents skipping the gate, and puts those rules in recent context right when needed.
 - **Bulky single-step reference:** genuinely large material (typically hundreds of lines or a heavy schema/API reference) that harms scannability of the surrounding SOP.
 
-Link each external file inside the earliest step that can need it, state the condition for reading it, never link it earlier, and never restate its contents in `SKILL.md`.
+Before moving a section out, verify earlier steps can pass their **Done** gate without peeking at it. Link each external file inside the earliest step that can need it, state the condition for reading it, never link it earlier, and never restate its contents in `SKILL.md`.
 
 ### Rules
 
