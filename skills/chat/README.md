@@ -16,7 +16,7 @@ Install with `skm add @chat` or pick individual skills.
 | `retro` | Review recent bugs, rework, and rollbacks for shared root causes |
 | `align` | Ask concise clarifying questions upfront to align on preferences |
 | `reflect` | Map your ideas in the session to established industry terms and patterns |
-| `critic` | Build and verify a feature via a Generator-Critic `discuss` room |
-| `pair` | Run a Multi-Agent Debate in a `discuss` room and return the final solution |
+| `critic` | Build and verify a feature using a multi-agent Generator-Critic loop |
+| `pair` | Run a Multi-Agent Debate between independent agents and return the agreed solution |
 | `show-me` | Explain the current topic visually with diagrams, sketches, or focused HTML |
 | `wait-what` | Re-pitch the last message more simply with missing context |

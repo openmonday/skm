@@ -1,7 +1,12 @@
 ---
 name: pair
-description: Run a Multi-Agent Debate in a discuss room and return the final solution.
+description: Run a Multi-Agent Debate between independent agents and return the agreed solution.
 disable-model-invocation: true
 ---
 
-Use a `discuss` room to run a Multi-Agent Debate (`gemini-4-neon` low + `gpt-6.3-astra` low) and give me the final agreed solution.
+Solve this problem using a **Multi-Agent Debate**:
+
+1. Use the harness's native multi-agent team/collaboration tool if available; otherwise coordinate two independent subagents iteratively.
+2. Have two independent agents investigate the relevant context, propose competing or complementary approaches, challenge each other's assumptions and trade-offs, and iterate until they converge on an agreed solution (or escalate a blocking decision).
+3. If the harness supports per-agent model selection, prefer distinct models for the two participants; otherwise use the available default model(s).
+4. Return the final agreed solution along with the key trade-offs resolved.
