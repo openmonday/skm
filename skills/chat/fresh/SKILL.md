@@ -1,5 +1,5 @@
 ---
-name: recast
+name: fresh
 description: Audit cognitive load for a strong newcomer and propose simplifications.
 disable-model-invocation: true
 ---

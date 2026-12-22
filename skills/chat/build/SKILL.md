@@ -1,5 +1,5 @@
 ---
-name: critic
+name: build
 description: Build and verify a feature using a multi-agent Generator-Critic loop.
 disable-model-invocation: true
 ---

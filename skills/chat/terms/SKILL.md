@@ -1,5 +1,5 @@
 ---
-name: reflect
+name: terms
 description: Name the established concepts and patterns behind the user's ideas in this session.
 disable-model-invocation: true
 ---

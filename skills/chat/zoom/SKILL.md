@@ -1,5 +1,5 @@
 ---
-name: wider
+name: zoom
 description: Step above the problem via cross-domain analogies or a higher-level abstraction.
 disable-model-invocation: true
 ---

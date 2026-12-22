@@ -1,5 +1,5 @@
 ---
-name: pair
+name: plan
 description: Run a Planner–Reviewer collaboration between two agents and return the agreed solution.
 disable-model-invocation: true
 ---

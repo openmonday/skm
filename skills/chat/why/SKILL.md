@@ -1,5 +1,5 @@
 ---
-name: root
+name: why
 description: Question the problem framing and surface the real underlying need.
 disable-model-invocation: true
 ---

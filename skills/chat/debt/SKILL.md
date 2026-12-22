@@ -1,5 +1,5 @@
 ---
-name: audit
+name: debt
 description: Inspect Git history and evolution to spot removable legacy baggage.
 disable-model-invocation: true
 ---
