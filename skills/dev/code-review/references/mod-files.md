@@ -33,6 +33,15 @@ outputs:
 ```markdown
 # <Module title>: rules
 
+## Rules
+
+- <rule>: <reason>
+
+## Breaches
+
+- <commit-hash> <file>: <what broke and which rule>
+```
+
 ## Example
 
 `.ir/mods/auth/sessions/interface.md`:

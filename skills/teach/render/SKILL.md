@@ -22,7 +22,7 @@ Run real code or compute exact values before writing a single line of narration.
 
 Start a new chapter when a sub-question reaches a natural payoff and the next question needs a different view. Stop when the original question has an answer the viewer can verify.
 
-Read [cinematography](references/cinematography.md) and [chapters and audio](references/chapters-and-audio.md).
+Read [chapters and audio](references/chapters-and-audio.md).
 
 ## 2. Scaffold and lock the voice clock
 
@@ -45,11 +45,14 @@ Read the printed `timeline.json` for word timings. Pass `--silent` to both `sync
 
 ## 3. Direct each chapter
 
-Follow the [authoring contract](references/authoring-contract.md). Keep the audio-visual split strict: **the screen shows the live state of the object** (geometry, memory, code diff, protocol packets, formulas, nouns and numbers), while **the voice carries the causal explanation**. Never turn chapters into prose slides.
+Follow the [authoring contract](references/authoring-contract.md). Keep the audio-visual split strict: **the screen shows the live state of the object** (geometry, memory cells, code tokens, packets, formulas, short labels, numbers), while **the voice carries the causal explanation**. Never turn chapters into prose slides.
 
-Adapt [code and memory](assets/recipes/code-and-memory.html) or [system flow](assets/recipes/system-flow.html) to the chapter clock. Use `HFStage` for safe-area layout slots, `HFCode` for source edits, `HFUI` for runtime state, `HFSignal` + `HFPlane` for continuous parametric linkage, and `HFCamera` for changes of focus.
+Adapt [code and memory](assets/recipes/code-and-memory.html) (spotlight the assignment with `code.focusLines`, pull back to expose `HFUI.memory`) or [system flow](assets/recipes/system-flow.html) (hold on `HFUI.terminal`, sweep toward `HFUI.graph`, draw the path, then send the request) to the chapter clock. Preserve identity across changes using `HFStage` for safe-area slots, `HFCode` (`code.morphTo`) for edits, `HFUI` (`callout`, `plot`, `terminal`, `memory`, `graph`) for runtime state, and `HFSignal` + `HFPlane` for continuous parametric linkage.
 
-Run the Squint Test on Frame 0: one unmistakable protagonist. Reveal each supporting element only when narration invokes it. Let the camera settle before the decisive change.
+- **Squint Test on Frame 0:** shrink the opening frame to a thumbnail—one unmistakable protagonist without reading a caption. Start closer or hide competing objects, reveal each dependency only when narration invokes it, and retire context once the learner can predict the next step.
+- **Dwell and sweep:** create `HFCamera.create("#camera-stage")` after laying out actors, frame the opening with `cam.setInitial(target, { zoom })`, and move with `cam.focus(tl, target, at)` or `cam.fit(tl, targets, at)` (both return landing time). Schedule the decisive write or transfer after landing and let the viewer read the result before moving again.
+- **Paper, ink, and type:** use paper ground for open space, white surface for distinct objects, warm accent for the current action, blue for relationships, green for resolution, and red for errors; pair color with a label, position, or shape (dark mode flips tokens, not hierarchy). Set headlines in Instrument Serif 400, explanations in Inter, and code/tables in JetBrains Mono. Check the smallest meaningful label and longest caption/chapter title over the widest shot; recompose portrait shots around the action instead of shrinking a landscape layout.
+- **Visual-first covers (`cover.html`):** never build a text-heavy quote card. Pair one high-recognition anchor—a captured climax frame (`render.mjs hero` → `assets/hero-frame.png`), a zoomed artifact with a crisp arrow, or a stark visual contrast/flow—with a bold title and an ultra-short hook.
 
 Before rendering MP4, run the zero-vision-token geometry probe to catch overflows, subtitle-lane collisions, and label overlaps in under a second:
 
@@ -57,7 +60,7 @@ Before rendering MP4, run the zero-vision-token geometry probe to catch overflow
 node "$R/scripts/render.mjs" check "$P" --chapter c01
 ```
 
-Fix any reported coordinate defects, or capture a climax frame for `cover.html` with `render.mjs hero "$P" --chapter c01` and spot-check visuals with `render.mjs frames "$P" --chapter c01`.
+Fix any reported coordinate defects, capture a climax frame for `cover.html` with `render.mjs hero "$P" --chapter c01`, and spot-check visuals with `render.mjs frames "$P" --chapter c01`.
 
 ## 4. Build and deliver the complete film
 
