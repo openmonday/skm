@@ -20,6 +20,7 @@ The skill root is the directory containing the category subdirectories directly:
 
 ```text
 skills/
+├── chat/
 ├── dev/
 │   ├── draw-map/
 │   │   └── SKILL.md
@@ -42,10 +43,10 @@ Top-level category directories automatically form groups containing all skills d
 skm init
 
 # Install explicit skill names
-skm add grill-me implement
+skm add to-issues implement
 
 # Copy complete skill directories when symlinks are unavailable
-skm add --copy grill-me implement
+skm add --copy to-issues implement
 skm add @dev --copy
 
 # Install groups by shorthand or --group

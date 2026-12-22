@@ -1,24 +1,22 @@
 # Skills
 
-This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. Top-level subdirectories automatically form the `dev`, `teach`, `web`, `meta`, and `misc` groups.
+This directory is SKM's default skill root. Skills are discovered recursively by `SKILL.md`; their directory basenames are their short names. Top-level subdirectories automatically form the `dev`, `chat`, `teach`, `web`, `meta`, and `misc` groups.
 
 ## Development
 
-Install with `skm add @dev` or select individual skills, such as `skm add init grill-me implement`. Run `/init` in the target project to initialize the local workspace. The setup script normally excludes `.ir/` using Git's `info/exclude`; already tracked files remain tracked. Existing content and legacy directories are preserved.
+Install with `skm add @dev` or select individual skills, such as `skm add init to-issues implement`. Run `/init` in the target project to initialize the local workspace. The setup script normally excludes `.ir/` using Git's `info/exclude`; already tracked files remain tracked. Existing content and legacy directories are preserved.
 
-| Skill         | Purpose                                                                    |
-| ------------- | -------------------------------------------------------------------------- |
-| `init`        | Set up the `.ir/` workspace                                                |
-| `research`    | Investigate a topic using relevant code and reference material             |
-| `grill-me`    | Optionally clarify requirements, or answer an issue's open questions       |
-| `to-issues`   | Split the discussion into small issues, each with a spec and an interface  |
-| `implement`   | Implement one issue as one commit                                          |
-| `code-review` | Review an issue branch, merge it, update the map, and flag affected issues |
-| `draw-map`    | Build the map, or bring every module folder in line with committed code    |
-| `show-me`     | Explain an idea with a focused visual                                      |
-| `wait-what`   | Re-explain an idea that was unclear                                        |
+| Skill         | Purpose                                                                           |
+| ------------- | --------------------------------------------------------------------------------- |
+| `workflow`    | Orchestrate the full `.ir/` pipeline from the main session via focused subagents  |
+| `init`        | Set up the `.ir/` workspace                                                       |
+| `draw-map`    | Build the map, or bring every module folder in line with committed code           |
+| `research`    | Investigate a topic using relevant code and reference material                    |
+| `to-issues`   | Split the discussion into small issues, each with a spec and an interface         |
+| `implement`   | Implement one issue as one commit                                                 |
+| `code-review` | Review an issue branch, merge it, update the map, and flag affected issues        |
 
-A possible workflow is `/draw-map` once → `/research` (optional) → `/grill-me` (optional) → `/to-issues` → `/implement` once per ready issue → `/code-review`. Run `/draw-map` again after commits that did not go through an issue. Consult each skill for prerequisites and verification.
+A standard workflow is `/init` once → `/draw-map` → `/research` (optional) → `/to-issues` → `/implement` once per ready issue → `/code-review`, or use `/workflow` to have the main session orchestrate these stages with subagents. Run `/draw-map` again after commits that did not go through an issue. Consult each skill for prerequisites and verification.
 
 ```text
 .ir/
@@ -27,6 +25,10 @@ A possible workflow is `/draw-map` once → `/research` (optional) → `/grill-m
 ├── issues/<issue-slug>/ # spec.md, interface.md, and <topic>.md research as needed
 └── repos/               # reference code and libraries
 ```
+
+## Chat
+
+Install with `skm add @chat` for short conversational lenses, visual/re-explanation helpers, and `discuss`-room patterns used while talking with AI during daily coding. See [Chat skills](chat/README.md) for the full list.
 
 ## Teach
 

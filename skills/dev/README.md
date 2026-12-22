@@ -9,8 +9,6 @@
       |
   /research (optional)
       |
-  /grill-me (optional)
-      |
   /to-issues
       |
   /implement  <-- once per ready issue, in blocker order
@@ -18,16 +16,17 @@
   /code-review  --> map updated for the changed modules; affected unfinished issues get an open question
 ```
 
+Run `/workflow` from the main session to orchestrate these stages across subagents automatically.
+
 | Skill                  | Reads                                                           | Produces                                                                                             |
 | ---------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `init`           |                                                                 | `.ir/` workspace, excluded through `.git/info/exclude`                                             |
-| `draw-map`             | committed code                                                  | `.ir/mods/` module folders that cover every file, with current `since` and logged breaches          |
-| `research`             | reference projects, map                                         | `.ir/issues/<slug>/<topic>.md`                                                                    |
-| `grill-me`             | code, map, an issue's open questions                            | a shared understanding of the plan                                                                   |
-| `to-issues`            | the conversation, code, map                                     | `.ir/issues/<slug>/spec.md` and `interface.md` for each small issue, with open questions           |
-| `implement`            | one ready issue, the code and map rules of its modules             | one commit on `issue/<slug>` in a git worktree                                                    |
-| `code-review`          | branch diff, the issue's `spec.md` and `interface.md`           | review, merge into `main`, updated map folders, open questions on affected issues, cleanup          |
-| `show-me`, `wait-what` | the conversation                                                | a visual or a simpler re-explanation, at any point                                                   |
+| `workflow`             | `.ir/` state, conversation                                      | orchestrated subagent execution across the pipeline stages                                           |
+| `init`                 |                                                                 | `.ir/` workspace, excluded through `.git/info/exclude`                                               |
+| `draw-map`             | committed code                                                  | `.ir/mods/` module folders that cover every file, with current `since` and logged breaches           |
+| `research`             | reference projects, map                                         | `.ir/issues/<slug>/<topic>.md`                                                                       |
+| `to-issues`            | the conversation, code, map                                     | `.ir/issues/<slug>/spec.md` and `interface.md` for each small issue, with open questions             |
+| `implement`            | one ready issue, the code and map rules of its modules          | one commit on `issue/<slug>` in a git worktree                                                       |
+| `code-review`          | branch diff, the issue's `spec.md` and `interface.md`           | review, merge into `main`, updated map folders, open questions on affected issues, cleanup           |
 
 ## Inside and outside
 
@@ -40,6 +39,6 @@ Every module, and every issue, is described by two files: an outside view that o
 
 Interface entries share one form everywhere, `` - `<signature>` (`<path>`): <behavior> ``, and rules share `- <rule>: <reason>`. `/to-issues` reads both map files of the modules an issue changes and only `interface.md` of the modules around them; `/implement` then reads the issue, the `rules.md` of its modules, and the Boundary entries instead of neighbor code. After the merge, `/code-review` copies the issue's rules and interface changes into the map folders of its modules.
 
-To record an issue quickly, skip `/grill-me` and run `/to-issues`: undecided points become open questions. Answer them later with `/grill-me` on that issue, then update it with `/to-issues`. The same loop handles issues that `/code-review` marks as affected by a merge.
+To record an issue quickly, run `/to-issues`: undecided points become open questions. Answer them in conversation later, then update the issue with `/to-issues`. The same loop handles issues that `/code-review` marks as affected by a merge.
 
 Each skill assumes the earlier ones have done their job. Run `/draw-map` after commits that did not go through an issue, so the map describes the new code.
