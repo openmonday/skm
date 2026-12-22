@@ -36,14 +36,12 @@ Infer what the request, the material, or an existing `plan.json` already states.
 
 Work backward from `proof` at the agreed **target depth**. Let the subject’s prerequisites determine the number of landmarks. Never pad or compress the path to hit a target count.
 
-<path_rules>
 - **Necessity:** include a `landmark` only if removing it breaks `proof` or leaves part of it a black box.
 - **Capability landmarks, not chapter headings:** merge steps that cannot be verified independently on an unseen problem or build. Name each `landmark` for the capability it tests (e.g., *"Trace TCP byte-stream framing and implement a receiver that survives partial reads"*, not *"Chapter 3: TCP"*). Ground objectives in `sources` when given.
 - **Do not pre-plan branches:** never create `concept` or `lab` detail branches on day 0. Those sprout around each landmark when real gaps, contrasts, or coding tasks emerge during study.
 - **Dependencies:** order landmarks with `requires` from earliest prerequisite to `proof`.
 - **Dates only when dated:** only assign target `day` dates on `landmark` nodes if a `deadline` was agreed and the learner wants milestone dates; otherwise omit `day` until each node is finished.
 - **Exclusions:** omit landmarks that `profile.md`, `notes/<topic>/`, or the learner's request show they already command.
-</path_rules>
 
 If the goal does not fit before an agreed `deadline`, show the landmark load and ask whether to trim scope, lower target depth, or extend the deadline (recommending one), and wait.
 

@@ -45,8 +45,6 @@ The bar for every file: a capable new hire who reads it knows exactly what to do
 
 Write sequential work as a numbered procedure, like a standard operating procedure. Each step has a goal, what to do when it fails, and a checkable **Done** condition for moving on. Put each rule in the step where it applies, so the agent handles a problem from the step it is in instead of searching every rule.
 
-<example>
-
 ```markdown
 ## 1. Validate
 
@@ -60,8 +58,6 @@ Back up config files. Stream files larger than 1 MB.
 
 **Done:** the file is ready to process.
 ```
-
-</example>
 
 A procedure the agent would repeat identically every run, such as parsing, counting, or validating, belongs in `scripts/`. The step says what the script prints, not how it works.
 

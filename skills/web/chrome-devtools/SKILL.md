@@ -22,12 +22,10 @@ If attachment fails, stop and report the failing command without the endpoint. D
 
 Match the URL and title, then run `chrome-devtools select_page PAGE_ID` before the action. If ambiguous, ask which tab to inspect. Record the baseline and choose the smallest capture that answers the question.
 
-<captures>
 - Console: compare `chrome-devtools list_console_messages PAGE_ID` before and after the action.
 - Network: compare `chrome-devtools list_network_requests PAGE_ID`; inspect only the relevant request with `chrome-devtools get_network_request PAGE_ID --reqid ID`.
 - CSS: get a fresh UID from `chrome-devtools take_snapshot PAGE_ID`, then run `chrome-devtools get_css_styles PAGE_ID UID`. Identify the winning declaration, not just the stylesheet value.
 - Performance: check `chrome-devtools performance_start_trace --help` for reload options. Start the trace before the slow action and stop it with `chrome-devtools performance_stop_trace PAGE_ID` if still recording.
-</captures>
 
 **Done:** the intended tab is selected and the required baseline or recording is ready.
 

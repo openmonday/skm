@@ -17,15 +17,11 @@ Find the files the idea touches and read their code. Run `scripts/mods_of.py <fi
 
 Each round, ask every open decision whose prerequisites are settled, then wait for the answers. Find facts yourself; ask the user only for decisions. Name any rule in `rules.md` the idea would break.
 
-<round-format>
-
 ```
 💬 **Q1** - **<question title>**: <question body, including the choices>
 
 💡 <your recommended answer, worded so "yes" accepts it>
 ```
-
-</round-format>
 
 When the `ask_user` tool is available, ask each round with it instead: one question per open decision, with the choices as options and your recommended answer as `recommended` (preselected). Otherwise use the format above.
 
