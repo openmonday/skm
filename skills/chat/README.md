@@ -13,9 +13,10 @@ Install with `skm add @chat` or pick individual skills.
 | `argue` | Assume the best plan is wrong, attack it adversarially, and re-evaluate |
 | `debt` | Inspect Git history and evolution to spot removable legacy baggage |
 | `fresh` | Audit cognitive load for a strong newcomer and propose simplifications |
+| `trim` | Separate essential complexity from unnecessary architectural complexity when refactoring and prioritize fixes |
 | `retro` | Review recent bugs, rework, and rollbacks for shared root causes |
 | `align` | Ask concise clarifying questions upfront to align on preferences |
-| `terms` | Map your ideas in the session to established industry terms and patterns |
+| `terms` | Check whether an idea matches prior art, a mature paradigm, or an established term |
 | `build` | Build and verify a feature using a multi-agent Generator-Critic loop |
 | `plan` | Run a Planner-Reviewer collaboration between two agents and return the agreed solution |
 | `show-me` | Explain the current topic visually with diagrams, sketches, or focused HTML |
